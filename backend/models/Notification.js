@@ -13,7 +13,14 @@ const notificationSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ['message', 'like', 'product', 'system', 'comment', 'follow']
+    // 'order': buyer/seller order events (services/v2/orderEvents.js)
+    enum: ['message', 'like', 'product', 'system', 'comment', 'follow', 'order']
+  },
+  // Order events: "order:<orderId>:<event>:<recipientId>", so each is saved (and pushed) once.
+  eventKey: {
+    type: String,
+    unique: true,
+    sparse: true
   },
   title: {
     type: String,
@@ -34,7 +41,9 @@ const notificationSchema = new mongoose.Schema({
     conversationId: String,
     productId: String,
     commentId: String,
-    userId: String
+    userId: String,
+    orderId: String,
+    event: String
   },
   createdAt: {
     type: Date,

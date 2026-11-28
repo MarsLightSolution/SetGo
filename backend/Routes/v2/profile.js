@@ -4,7 +4,7 @@ const express = require("express");
 const verifyJWT = require("../../middlewares/auth.middlewares");
 const { selfOrAdmin, asSelf, limiter, noSecrets } = require("../../middlewares/v2Guards.middleware");
 const P = require("../../controller/Profilecontroller");
-const { getUserProfile, changePassword } = require("../../controller/v2/account.controller");
+const { getUserProfile, changePassword, setLanguage } = require("../../controller/v2/account.controller");
 const { getShippingAddress, saveShippingAddress } = require("../../controller/v2/shipping.controller");
 
 const router = express.Router();
@@ -25,6 +25,8 @@ router.patch("/change-password", limiter(10), changePassword);
 // Saved checkout address of the logged-in user (GET answers with a profile pre-fill if none).
 router.get("/shipping-address", getShippingAddress);
 router.put("/shipping-address", limiter(30), saveShippingAddress);
+// Language for notifications (en/az/ru).
+router.patch("/language", limiter(30), setLanguage);
 router.delete("/deleteuser/:id", own, P.deleteUserAccount);
 router.get("/newsletter/:id", own, P.toggleNewsletterPreference);
 router.get("/messageforuser/:id", own, P.toggleMessagePreference);

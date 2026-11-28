@@ -158,6 +158,8 @@ const userSchema = new mongoose.Schema(
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     pushToken: { type: String, default: null },
     pushPlatform: { type: String, default: null },
+    // App language (en/az/ru) for notifications; set by the v2 push-token / language endpoints.
+    language: { type: String, enum: ["en", "az", "ru"] },
   },
   { timestamps: true }
 );
