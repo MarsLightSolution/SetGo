@@ -71,6 +71,16 @@ export async function registerPushToken() {
   if (!Device.isDevice) return null;
 
   try {
+    // Android 13+: create the channel before asking, as the Expo docs do (the permission
+    // prompt is tied to having a notification channel).
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'default',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+    }
+
     const { status: existing } = await Notifications.getPermissionsAsync();
     let finalStatus = existing;
 
@@ -82,14 +92,6 @@ export async function registerPushToken() {
     if (finalStatus !== 'granted') {
       log.info('Push notification permission denied');
       return null;
-    }
-
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-      });
     }
 
     const projectId = getProjectId();

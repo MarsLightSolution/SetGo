@@ -305,27 +305,10 @@ const Form = () => {
     requestLocationPermission();
   }, [formData.latitude, formData.longitude]);
 
-  // Request media and camera permissions
-  useEffect(() => {
-    (async () => {
-      if (Platform.OS !== "web") {
-        const { status: mediaStatus } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (mediaStatus !== "granted") {
-          Alert.alert(
-            "Permission Required",
-            "Camera roll permission is needed to upload images"
-          );
-        }
-        const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
-        if (cameraStatus !== "granted") {
-          Alert.alert(
-            "Permission Required",
-            "Camera permission is needed to take photos"
-          );
-        }
-      }
-    })();
-  }, []);
+  // Photo/camera permissions are not requested when this screen opens (that showed two system
+  // prompts plus "Permission Required" alerts before the user did anything, which App Review
+  // flags). The gallery uses the system photo picker, which needs no permission on iOS 14+ and
+  // Android 13+; the camera asks when the camera button is tapped (handleCamera).
 
   // Compress image
   const compressImage = async (uri) => {

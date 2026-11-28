@@ -28,6 +28,7 @@ import {
   TextInput,
   TouchableOpacity,
   Pressable,
+  Keyboard,
 } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import { AnimatedButton, AnimatedInput } from "../../../Components/ui";
@@ -60,7 +61,8 @@ export const PhoneModal = ({
       >
         <Pressable style={styles.backdrop} onPress={handleClose}>
           <View style={styles.modalContainer}>
-            <Pressable onPress={(e) => e.stopPropagation()}>
+            {/* Tapping the card closes the keyboard: the iOS number pad has no Done key */}
+            <Pressable onPress={(e) => { e.stopPropagation(); Keyboard.dismiss(); }}>
               <View style={styles.modal}>
                 {/* Modal Header */}
                 <View style={styles.modalHeader}>
