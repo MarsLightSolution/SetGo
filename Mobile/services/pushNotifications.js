@@ -108,7 +108,8 @@ export async function registerPushToken() {
     try {
       // Lazy require: api.js pulls in authStore; keep this module light at import time.
       const api = require('./api').default;
-      await api.post(API_ENDPOINTS.PUSH_TOKEN, { token: pushToken, platform: Platform.OS });
+      // lang: v2 servers send notifications in the app's language.
+      await api.post(API_ENDPOINTS.PUSH_TOKEN, { token: pushToken, platform: Platform.OS, lang: currentLang() });
       lastRegisteredToken = pushToken;
     } catch (err) {
       log.warn(`Backend rejected push token (HTTP ${err.response?.status ?? 'network'})`);
@@ -119,6 +120,31 @@ export async function registerPushToken() {
     // Push is non-essential: warn instead of error so it never red-boxes the app.
     log.warn('Failed to register push token:', err?.message || err);
     return null;
+  }
+}
+
+// The app language (en/az/ru), read lazily so this module stays light at import time.
+function currentLang() {
+  try {
+    const lang = String(require('../i18n').default?.language || '').slice(0, 2);
+    return ['en', 'az', 'ru'].includes(lang) ? lang : undefined;
+  } catch (_error) {
+    return undefined;
+  }
+}
+
+/**
+ * Tell a v2 server the app language (for notification texts) after the user changes it.
+ * Logged-out users and older servers are skipped; never throws.
+ */
+export async function syncLanguage(lang) {
+  if (!isApiV2() || !['en', 'az', 'ru'].includes(lang)) return;
+  try {
+    if (!(await getAuthToken())) return;
+    const api = require('./api').default;
+    await api.patch(API_ENDPOINTS.PROFILE_LANGUAGE, { lang }, { timeout: 5000 });
+  } catch (err) {
+    log.warn(`Language sync failed (HTTP ${err?.response?.status ?? 'network'})`);
   }
 }
 

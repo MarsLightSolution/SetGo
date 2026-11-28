@@ -20,6 +20,7 @@ const TYPE_ICON = {
   system:   { name: 'information-circle', color: '#6B7280' },
   comment:  { name: 'chatbox',          color: '#F59E0B' },
   follow:   { name: 'person-add',       color: '#8B5CF6' },
+  order:    { name: 'cube',             color: '#008235' },
 };
 
 function timeAgo(dateStr) {
@@ -41,7 +42,9 @@ export default function NotificationsScreen() {
 
   const handlePress = (item) => {
     if (!item.isRead) markRead.mutate(item._id);
-    if (item.metadata?.productId) router.push(`/product/${item.metadata.productId}`);
+    // Order notifications (placed, shipped, cancelled, ...) open the order.
+    if (item.metadata?.orderId) router.push(`/order/${item.metadata.orderId}`);
+    else if (item.metadata?.productId) router.push(`/product/${item.metadata.productId}`);
     else if (item.metadata?.conversationId) router.push('/Chat/chat');
   };
 

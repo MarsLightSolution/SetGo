@@ -52,10 +52,13 @@ export function useNotificationSocket(enabled = true) {
           if (userId) socket.emit('join-user', String(userId));
         }
       });
-      socket.on('notification', () => {
+      const refresh = () => {
         qc.invalidateQueries({ queryKey: notifKeys.list() });
         qc.invalidateQueries({ queryKey: notifKeys.unread() });
-      });
+      };
+      socket.on('notification', refresh);
+      // v2 servers: saved order notifications (buyer/seller) arrive as this event.
+      socket.on('v2:notification', refresh);
       socket.on('connect_error', (err) => {
         log.warn('Socket connect_error:', err?.message);
         captureException(err, { type: 'socket', module: 'Notifications', extra: { event: 'connect_error' } });
