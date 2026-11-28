@@ -1,8 +1,16 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import PaymentDialog from "../../pages/PaymentDialog";
 import ShareModal from "../../components/Popups/ShareModal";
 import { useTranslation } from "react-i18next";
+import { authFetch } from "../../utils/authFetch";
+
+// Azerbaijani postal code: AZ + 4 digits; "1000", "AZ 1000" and "az-1000" are accepted too.
+const POSTAL_RE = /^(?:AZ[\s-]*)?\d{4}$/i;
+export const normalizePostalCode = (v) => {
+  const m = /^(?:AZ[\s-]*)?(\d{4})$/i.exec(String(v || "").trim());
+  return m ? `AZ${m[1]}` : String(v || "").trim();
+};
 
 import leftadImage from "../../assets/images/ad01.png";
 import rightadImage from "../../assets/images/ad02.png";
@@ -21,6 +29,45 @@ const CheckoutPage = () => {
   const product = state?.product;
   const user = state?.user;
 
+  // Hooks stay above the early return below (React's rules of hooks).
+  const [form, setForm] = useState({
+    fullName: user?.profileName || user?.username || user?.name || "",
+    email: user?.email || "",
+    address: user?.deliveryAddress && user.deliveryAddress !== "NA" ? user.deliveryAddress : "",
+    city: "",
+    postalCode: "",
+  });
+  const [saveAddress, setSaveAddress] = useState(true);
+
+  // Pre-fill from the saved checkout address (or the profile, if none is saved yet). Fields the
+  // buyer already typed in are kept.
+  useEffect(() => {
+    if (!user?._id) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await authFetch("/api/v2/profile/shipping-address");
+        if (!res.ok) return;
+        const { data } = await res.json();
+        if (cancelled || !data) return;
+        setForm((f) => ({
+          fullName: f.fullName || data.name || "",
+          email: f.email || data.email || "",
+          address: f.address || data.address || "",
+          city: f.city || data.city || "",
+          postalCode: f.postalCode || data.postalCode || "",
+        }));
+        // Already saved: don't overwrite it unless the buyer asks to.
+        if (data.saved) setSaveAddress(false);
+      } catch (err) {
+        console.warn("Could not load the saved address:", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?._id]);
+
   // Validate product exists
   if (!product) {
     return (
@@ -37,14 +84,6 @@ const CheckoutPage = () => {
       </div>
     );
   }
-
-  const [form, setForm] = useState({
-    fullName: user?.name || "",
-    email: user?.email || "",
-    address: user?.address || "",
-    city: user?.city || "",
-    postalCode: user?.postalCode || "",
-  });
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -64,8 +103,8 @@ const CheckoutPage = () => {
       return;
     }
 
-    // Postal code validation (Azerbaijan: 4 digits)
-    if (!/^\d{4}$/.test(form.postalCode)) {
+    // Postal code validation (Azerbaijan: AZ + 4 digits; the server checks the same)
+    if (!POSTAL_RE.test(form.postalCode.trim())) {
       alert(t("checkout.postalCodeInvalid"));
       return;
     }
@@ -100,7 +139,8 @@ const CheckoutPage = () => {
           email: form.email,
           address: form.address,
           city: form.city,
-          postalCode: form.postalCode,
+          postalCode: normalizePostalCode(form.postalCode),
+          saveAddress,
         };
 
         setDialogUser(dialogData);
@@ -309,14 +349,26 @@ const CheckoutPage = () => {
                     placeholder={t("checkout.postalCodePlaceholder")}
                     value={form.postalCode}
                     onChange={(e) => {
-                      const value = e.target.value.replace(/\D/g, "").slice(0, 4);
+                      const value = e.target.value.toUpperCase().replace(/[^AZ0-9\s-]/g, "").slice(0, 8);
                       handleChange({ target: { name: "postalCode", value } });
                     }}
-                    maxLength={4}
+                    onBlur={() => handleChange({ target: { name: "postalCode", value: normalizePostalCode(form.postalCode) } })}
+                    maxLength={8}
+                    autoComplete="postal-code"
                     className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-green-400 transition"
                     required
                   />
                 </div>
+
+                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={saveAddress}
+                    onChange={(e) => setSaveAddress(e.target.checked)}
+                    className="h-4 w-4 accent-green-600"
+                  />
+                  {t("checkout.saveAddress")}
+                </label>
               </div>
 
               {/* Order Summary */}

@@ -23,6 +23,24 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "NA",
     },
+    // Saved checkout/shipping address (set through /api/v2/profile/shipping-address or the v2
+    // checkout's "save this address"). Separate from the free-text deliveryAddress above.
+    // select: false — a home address is only returned where a query asks for it explicitly
+    // (the v2 shipping-address endpoint), never by the routes that send whole user documents.
+    shippingAddress: {
+      type: new mongoose.Schema(
+        {
+          name: { type: String, trim: true, maxlength: 100 },
+          phone: { type: String, trim: true, maxlength: 20 },
+          address: { type: String, trim: true, maxlength: 300 },
+          city: { type: String, trim: true, maxlength: 100 },
+          postalCode: { type: String, trim: true, maxlength: 10 },
+          updatedAt: { type: Date },
+        },
+        { _id: false }
+      ),
+      select: false,
+    },
     phoneNumber: {
       type: String,
     },

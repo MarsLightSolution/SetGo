@@ -691,7 +691,7 @@
     "goBack": "Geri Qayıt",
     "fillAllFields": "Zəhmət olmasa, davam etməzdən əvvəl bütün sahələri doldurun.",
     "invalidEmail": "Zəhmət olmasa, etibarlı bir e-poçt ünvanı daxil edin.",
-    "postalCodeInvalid": "Poçt kodu 4 rəqəmli olmalıdır.",
+    "postalCodeInvalid": "Poçt kodu AZ və 4 rəqəmdən ibarət olmalıdır, məsələn AZ1000.",
     "pleaseLogIn": "Davam etmək üçün daxil olun.",
     "fetchUserDataFailed": "İstifadəçi məlumatları əldə edilmədi",
     "loadUserDataFailed": "İstifadəçi məlumatları yüklənmədi. Zəhmət olmasa, yenidən cəhd edin.",
@@ -708,14 +708,15 @@
     "emailPlaceholder": "E-poçt *",
     "addressPlaceholder": "Küçə Ünvanı *",
     "cityPlaceholder": "Şəhər *",
-    "postalCodePlaceholder": "Poçt Kodu (4 rəqəm) *",
+    "postalCodePlaceholder": "Poçt Kodu (məs. AZ1000) *",
     "productPrice": "Məhsulun Qiyməti",
     "tax": "Vergi (0%)",
     "total": "Cəmi",
     "loading": "Yüklənir...",
     "placeOrder": "Sifariş Ver",
     "allFieldsRequired": "* Bütün sahələr tələb olunur",
-    "cardPaymentDisclaimer": "Kart ödənişləri Azericard vasitəsilə təhlükəsiz şəkildə emal ediləcək. Biz müştərilərin kart məlumatlarını saxlamırıq və onlara giriş imkanımız yoxdur."
+    "cardPaymentDisclaimer": "Kart ödənişləri Azericard vasitəsilə təhlükəsiz şəkildə emal ediləcək. Biz müştərilərin kart məlumatlarını saxlamırıq və onlara giriş imkanımız yoxdur.",
+    "saveAddress": "Bu ünvanı profilimdə saxla"
   },
   "paymentResult": {
     "processing": { "title": "Ödənişiniz təsdiqlənir…", "message": "Bankdan təsdiq gözlənilir. Bu adətən bir neçə saniyə çəkir — zəhmət olmasa, bu səhifəni bağlamayın." },
