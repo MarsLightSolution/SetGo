@@ -61,6 +61,9 @@ import { API_ENDPOINTS } from "../config/api";
 
 const log = logger.create('PostForm');
 
+// "AZ1000" / "AZ 1000" / "1000" → "1000" (the field holds the 4 digits; the server stores those).
+const toPostalDigits = (v) => String(v || "").trim().replace(/^AZ[\s-]*/i, "").replace(/\D/g, "").slice(0, 4);
+
 const Form = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -208,7 +211,7 @@ const Form = () => {
           // Auto-fill form with shop data
           setFormData((prev) => ({
             ...prev,
-            postalCode: data.data.address?.postalCode || prev.postalCode,
+            postalCode: toPostalDigits(data.data.address?.postalCode) || prev.postalCode,
             location: data.data.address?.city || prev.location,
             streetNo: data.data.address?.street || prev.streetNo,
             latitude: data.data.location?.coordinates?.[1] || prev.latitude,
@@ -540,7 +543,9 @@ const Form = () => {
     else if (!/^\d+$/.test(formData.price)) currentErrors.price = "Price must be a number";
     if (!formData.description.trim()) currentErrors.description = "Description is required";
     if (!formData.postalCode.trim()) currentErrors.postalCode = "Postal code is required";
-    else if (!/^\d{6}$/.test(formData.postalCode)) currentErrors.postalCode = "Postal code must be 6 digits";
+    // Azerbaijani postal codes are 4 digits (AZ1000); the server rejects anything else. The app
+    // used to require 6 digits, so no ad could be posted.
+    else if (!/^\d{4}$/.test(formData.postalCode.trim())) currentErrors.postalCode = "Postal code must be 4 digits, e.g. 1000 (AZ1000)";
     if (formData.location.length > 50) currentErrors.location = "Location must be 50 characters or less";
 
     // Quantity validation
@@ -723,7 +728,7 @@ const Form = () => {
             condition: "",
             price: "",
             description: "",
-            postalCode: hasShop && userShop ? userShop.address?.postalCode || "" : "",
+            postalCode: hasShop && userShop ? toPostalDigits(userShop.address?.postalCode) : "",
             location: hasShop && userShop ? userShop.address?.city || "" : "",
             streetNo: hasShop && userShop ? userShop.address?.street || "" : "",
             showFullAddress: false,
@@ -1133,11 +1138,11 @@ const Form = () => {
               <TextInput
                 style={[styles.input, errors.postalCode && styles.inputError]}
                 value={formData.postalCode}
-                onChangeText={(text) => handleChange("postalCode", text)}
-                placeholder="123456"
+                onChangeText={(text) => handleChange("postalCode", toPostalDigits(text))}
+                placeholder="1000"
                 placeholderTextColor="#9CA3AF"
-                keyboardType="numeric"
-                maxLength={6}
+                keyboardType="number-pad"
+                maxLength={4}
               />
               {errors.postalCode && <Text style={styles.errorText}>{errors.postalCode}</Text>}
             </View>
