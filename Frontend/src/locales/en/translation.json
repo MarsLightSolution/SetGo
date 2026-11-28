@@ -1215,5 +1215,42 @@
         "body": "SATGO may update these Terms and will publish the revised version with its effective date. Material changes will be communicated through an appropriate platform notice or other available contact method.\n\nChanges will not retrospectively remove rights relating to completed transactions. Where legally required, SATGO will obtain agreement before applying a change.\n\nThese Terms are governed by the laws of the Republic of Azerbaijan, subject to any mandatory protections applicable to the user. Nothing prevents a user from seeking assistance from a competent authority or bringing a claim before a competent court.\n\nIf any provision conflicts with mandatory law, that law takes precedence."
       }
     ]
+  },
+  "chatbot": {
+    "title": "SatGo assistant",
+    "online": "Online • Ready to help",
+    "close": "Close chat",
+    "send": "Send",
+    "typing": "Typing...",
+    "greeting": "👋 Hi! I'm the SatGo assistant. Pick an option or type your question.",
+    "greetingGuest": "👋 Hi! I'm the SatGo assistant. Log in to ask about your orders — I can still help with everything else.",
+    "ordersPrompt": "📦 How can I help with your orders?",
+    "paymentPrompt": "💳 What payment issue are you facing?",
+    "elseHelp": "How else can I help?",
+    "enterOrderId": "Please enter your Order ID below:",
+    "orderIdLabel": "Order ID",
+    "orderIdPlaceholder": "Order ID (from My Orders)",
+    "typePlaceholder": "Type your question...",
+    "raiseQueryPrompt": "👉 Use the button below to contact support:",
+    "raiseQuery": "Raise a Query",
+    "loginPrompt": "Log in to see your orders:",
+    "login": "Log in",
+    "error": "⚠️ Sorry, something went wrong. Please try again later.",
+    "tooMany": "⚠️ Too many messages. Please wait a few minutes.",
+    "menu": {
+      "track": "Where is my order?",
+      "payment": "Payment issues",
+      "policy": "Return or refund policy",
+      "wallet": "Wallet help",
+      "report": "Report an ad or seller",
+      "contact": "Contact customer support",
+      "myOrders": "Show all my orders",
+      "trackOne": "Track a specific order",
+      "cancel": "Cancel an order",
+      "paymentFailed": "Payment failed",
+      "refundNotReceived": "Refund not received",
+      "addFunds": "Add funds to wallet",
+      "back": "Back"
+    }
   }
 }

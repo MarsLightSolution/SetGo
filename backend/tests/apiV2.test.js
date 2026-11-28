@@ -309,13 +309,63 @@ describe('chatbot', () => {
   test("order lookup only finds the caller's own orders", async () => {
     const [buyer, seller, stranger] = await Promise.all([makeUser(), makeUser(), makeUser()]);
     const order = await makeOrder(buyer, seller);
-    expect((await api('post', '/chatbot/ask').send({ question: 'Track a specific order', orderId: String(order._id) })).status).toBe(401);
+    // Not logged in: asked to log in, nothing about the order.
+    const anon = await api('post', '/chatbot/ask').send({ question: 'Track a specific order', orderId: String(order._id) });
+    expect(anon.status).toBe(200);
+    expect(anon.body).toMatchObject({ intent: 'track_order', redirectTo: 'login' });
+    expect(anon.body.answer).not.toMatch(/Paid|Baku/);
+    expect((await api('post', '/chatbot/ask').set('Authorization', 'Bearer nope').send({ question: 'hi' })).status).toBe(401);
+
     const mine = await api('post', '/chatbot/ask', buyer).send({ question: 'Track a specific order', orderId: String(order._id) });
-    expect(mine.body.answer).toMatch(/PAID/);
+    expect(mine.body.answer).toMatch(/Paid/);
+    expect(mine.body.answer).toMatch(/Payment: paid/);
+    expect(mine.body.link).toMatch(new RegExp(`/order/${order._id}$`));
     const theirs = await api('post', '/chatbot/ask', stranger).send({ question: 'Track a specific order', orderId: String(order._id) });
-    expect(theirs.body.answer).not.toMatch(/PAID|Baku/);
+    expect(theirs.body.answer).not.toMatch(/Paid|Baku/);
+    // An Order ID pasted into a typed question works too (own orders only).
+    const typed = await api('post', '/chatbot/ask', buyer).send({ question: `where is ${order._id}?` });
+    expect(typed.body.answer).toMatch(/Paid/);
+    const ask = await api('post', '/chatbot/ask', buyer).send({ question: 'Track a specific order' });
+    expect(ask.body.requireInput).toBe('orderId');
     const other = await api('post', '/chatbot/ask', stranger).send({ question: 'Wallet & Escrow help' });
     expect(other.body.success).toBe(true);
+  });
+
+  test('right contact details and policy; en/az/ru; typed questions; no login needed', async () => {
+    const ask = (body) => api('post', '/chatbot/ask').send(body);
+    const contact = await ask({ question: 'Contact customer support' });
+    expect(contact.body.answer).toMatch(/info@satgo\.az/);
+    expect(contact.body.answer).toMatch(/\+994 50 545 86 52/);
+    expect(contact.body.answer).not.toMatch(/yourshop|\+91/);
+    expect(contact.body.redirectTo).toBe('raiseQuery');
+
+    const policy = await ask({ question: 'Return or refund policy' });
+    expect(policy.body.answer).toMatch(/before the order is delivered/);
+    expect(policy.body.answer).not.toMatch(/15-day|5–7 business days/);
+    const wallet = await ask({ question: 'Wallet & Escrow help' });
+    expect(wallet.body.answer).not.toMatch(/holds payment|until delivery confirmation/);
+
+    expect((await ask({ question: 'Contact customer support', lang: 'az' })).body.answer).toMatch(/Müştəri dəstəyi/);
+    expect((await ask({ question: 'Contact customer support', lang: 'ru' })).body.answer).toMatch(/Служба поддержки/);
+
+    const cases = [
+      ['где мой возврат?', 'refund_status', /Возврат не пришёл/],
+      ['sifarişimi ləğv etmək istəyirəm', 'cancel_order', /Sifarişin ləğvi/],
+      ['the item arrived broken', 'damaged', /damaged/],
+      ['How do I return something?', 'refund_policy', /Refund & Cancellation/],
+      ['I want to report a scam', 'report', /Report an ad/],
+      ['Salam', 'greeting', /Salam/],
+      ['blah blah', 'unknown', /didn't quite understand/],
+      ['harada sifarişim', 'track_order', /daxil olun/],
+    ];
+    for (const [question, intent, text] of cases) {
+      const r = await ask({ question });
+      expect(r.body.intent).toBe(intent);
+      expect(r.body.answer).toMatch(text);
+    }
+    const prefill = await ask({ question: 'Cancel an order', orderId: String(new mongoose.Types.ObjectId()) });
+    expect(prefill.body.prefill.orderId).toMatch(/^[0-9a-f]{24}$/);
+    expect((await ask({ question: '' })).status).toBe(400);
   });
 });
 
