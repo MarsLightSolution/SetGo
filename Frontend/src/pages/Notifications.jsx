@@ -61,6 +61,8 @@ const Notifications = () => {
         return '❤️';
       case 'product':
         return '📦';
+      case 'order':
+        return '🛒';
       case 'system':
         return '🔔';
       default:
@@ -74,7 +76,9 @@ const Notifications = () => {
     }
     
     // Handle navigation based on notification type
-    if (notification.type === 'message' && notification.metadata?.conversationId) {
+    if (notification.type === 'order' && (notification.orderId || notification.metadata?.orderId)) {
+      navigate(`/order/${notification.orderId || notification.metadata.orderId}`);
+    } else if (notification.type === 'message' && notification.metadata?.conversationId) {
       navigate(`/chat?conversation=${notification.metadata.conversationId}`);
     } else if (notification.type === 'product' && notification.metadata?.productId) {
       navigate(`/product/${notification.metadata.productId}`);

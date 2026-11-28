@@ -127,19 +127,41 @@ exports.changePassword = async (req, res) => {
 // account's notifications no longer reach it.
 exports.registerPushToken = async (req, res) => {
   try {
-    const { token, platform } = req.body || {};
+    const { token, platform, lang } = req.body || {};
     if (typeof token !== "string" || !token || token.length > 512) {
       return res.status(400).json({ success: false, message: "token is required" });
     }
     await User.updateMany({ pushToken: token, _id: { $ne: req.user._id } }, { $set: { pushToken: null } });
     await User.updateOne(
       { _id: req.user._id },
-      { $set: { pushToken: token, pushPlatform: typeof platform === "string" ? platform.slice(0, 20) : "unknown" } }
+      {
+        $set: {
+          pushToken: token,
+          pushPlatform: typeof platform === "string" ? platform.slice(0, 20) : "unknown",
+          // The app's language, so notifications are sent in it.
+          ...(APP_LANGS.includes(lang) ? { language: lang } : {}),
+        },
+      }
     );
     return res.json({ success: true, message: "Push token registered" });
   } catch (err) {
     logger.error("[v2 registerPushToken] Error", { message: err.message });
     return res.status(500).json({ success: false, message: "Failed to register push token" });
+  }
+};
+
+const APP_LANGS = ["en", "az", "ru"];
+
+// PATCH /api/v2/profile/language { lang } — the language notifications are sent in.
+exports.setLanguage = async (req, res) => {
+  const { lang } = req.body || {};
+  if (!APP_LANGS.includes(lang)) return res.status(400).json({ success: false, message: "lang must be en, az or ru" });
+  try {
+    await User.updateOne({ _id: req.user._id }, { $set: { language: lang } });
+    return res.json({ success: true, data: { language: lang } });
+  } catch (err) {
+    logger.error("[v2 setLanguage] Error", { message: err.message });
+    return res.status(500).json({ success: false, message: "Could not save the language" });
   }
 };
 

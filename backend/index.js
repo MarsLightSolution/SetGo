@@ -250,5 +250,7 @@ server.listen(port, (err) => {
   } else {
     logger.info('Server running', { port });
     require('./services/cardPayments').startReconciliationLoop();
+    // Buyer/seller order notifications (saved + push), issue #210. Off unless enabled.
+    if (process.env.ORDER_NOTIFICATIONS === 'true') require('./services/v2/orderEvents').start();
   }
 });
