@@ -138,6 +138,8 @@ export const API_ENDPOINTS = {
   UPDATE_PASSWORD: (id) => pick(`${V2}/profile/updatepassword/${id}`, `${BASE_URL}/updatepassword/${id}`),
   // v2 only: own password, current password checked. Older servers: UPDATE_PASSWORD.
   CHANGE_PASSWORD: `${V2}/profile/change-password`,
+  // v2 only: the logged-in user's saved checkout address (or a pre-fill from the profile).
+  SHIPPING_ADDRESS: `${V2}/profile/shipping-address`,
   get EMAIL_VERIFY() { return pick(`${V2}/profile/emailverify`, `${BASE_URL}/emailverify`); },
   get VERIFY_PHONE_UPDATE() { return pick(`${V2}/profile/verifyphoneupdate`, `${BASE_URL}/verifyphoneupdate`); },
 
@@ -248,6 +250,8 @@ export const API_ENDPOINTS = {
 
   // --- Payments (payment-proxy.routes.js) - /api prefixed ---
   PAYMENT_INITIATE: `${API_URL}/payments/initiate`,
+  // v2 only: same checkout, plus detail checks (postal code AZ1000) and "save this address".
+  PAYMENT_INITIATE_V2: `${V2}/payments/initiate`,
   PAYMENT_ORDER: (orderId) => `${API_URL}/payments/order/${orderId}`,
   PAYMENT_ORDERS: `${API_URL}/payments/orders`,
   PAYMENT_CANCEL: (orderId) => `${API_URL}/payments/order/${orderId}/cancel`,

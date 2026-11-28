@@ -11,6 +11,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -21,15 +22,19 @@ import { useTranslation } from 'react-i18next';
 import logger from '../utils/logger';
 import api from '../services/api';
 import CardPaymentWebView from './CardPaymentWebView';
-import { API_ENDPOINTS } from '../config/api';
+import { API_ENDPOINTS, isApiV2 } from '../config/api';
 import { PENDING_PAYMENT_KEY } from '../hooks/usePendingPaymentCheck';
 
 const { width: _width } = Dimensions.get('window'); // Prefixed with _ since not currently used
 const POLL_INTERVAL_MS = 2500;
 const POLL_TIMEOUT_MS = 60 * 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Azerbaijan postal codes: 4 digits (same rule as the web checkout).
+// Azerbaijan postal codes are AZ + 4 digits. The field holds the 4 digits ("AZ" is shown in
+// front of it) and the order gets "AZ1000", like the web checkout.
 const POSTAL_RE = /^\d{4}$/;
+const postalDigits = (v) => String(v || '').trim().replace(/^AZ[\s-]*/i, '').replace(/\D/g, '').slice(0, 4);
+// Checkout-detail errors the v2 server returns with the field they belong to.
+const DETAIL_ERROR_CODES = ['MISSING_FIELDS', 'INVALID_EMAIL', 'INVALID_POSTAL_CODE', 'TOO_LONG'];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,7 +51,7 @@ const validateDetails = (d) => {
   if (!EMAIL_RE.test(d.email.trim())) errors.email = 'Enter a valid email';
   if (!d.address.trim()) errors.address = 'Address is required';
   if (!d.city.trim()) errors.city = 'City is required';
-  if (!POSTAL_RE.test(d.pincode.trim())) errors.pincode = 'Postal code must be 4 digits';
+  if (!POSTAL_RE.test(d.pincode.trim())) errors.pincode = 'Enter the 4 digits after AZ, e.g. AZ1000';
   return errors;
 };
 
@@ -88,22 +93,55 @@ const PaymentDialog = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [loadingWallet, setLoadingWallet] = useState(false);
   const [details, setDetails] = useState({ name: '', email: '', address: '', city: '', pincode: '' });
+  const [saveAddress, setSaveAddress] = useState(true);
   const [detailErrors, setDetailErrors] = useState({});
   const [gateway, setGateway] = useState(null);
   const [cardOrderId, setCardOrderId] = useState(null);
   const pollCancelledRef = useRef(false);
 
-  // Prefill checkout details from the profile whenever the dialog opens.
+  // Prefill checkout details whenever the dialog opens: first from the profile (the user object
+  // has profileName/username/deliveryAddress, not name/address/city/postalCode, so the form used
+  // to open empty), then from the saved checkout address on v2 servers.
   useEffect(() => {
-    if (!isVisible || !user) return;
+    if (!isVisible || !user) return undefined;
+    let cancelled = false;
+    const profileAddress = user.deliveryAddress && user.deliveryAddress !== 'NA' ? user.deliveryAddress : '';
     setDetails({
-      name: user.fullName || user.name || user.userName || '',
+      name: user.profileName || user.username || user.fullName || user.name || '',
       email: user.email || '',
-      address: user.address || '',
-      city: user.city || '',
-      pincode: String(user.postalCode || user.zipCode || ''),
+      address: profileAddress,
+      city: '',
+      pincode: '',
     });
     setDetailErrors({});
+    setSaveAddress(true);
+
+    if (isApiV2()) {
+      api.get(API_ENDPOINTS.SHIPPING_ADDRESS)
+        .then(({ data }) => {
+          const s = data?.data;
+          if (cancelled || !s) return;
+          // A saved checkout address wins over the profile pre-fill; otherwise only blanks are filled.
+          setDetails((d) => (s.saved
+            ? {
+              name: s.name || d.name,
+              email: d.email || s.email || '',
+              address: s.address || d.address,
+              city: s.city || d.city,
+              pincode: postalDigits(s.postalCode) || d.pincode,
+            }
+            : {
+              name: d.name || s.name || '',
+              email: d.email || s.email || '',
+              address: d.address || s.address || '',
+              city: d.city || s.city || '',
+              pincode: d.pincode || postalDigits(s.postalCode),
+            }));
+          if (s.saved) setSaveAddress(false); // already saved; don't overwrite unless asked
+        })
+        .catch((err) => logger.warn('Saved address not loaded:', err?.response?.status ?? err?.message));
+    }
+    return () => { cancelled = true; };
   }, [isVisible, user]);
 
   useEffect(() => () => { pollCancelledRef.current = true; }, []);
@@ -309,11 +347,26 @@ const PaymentDialog = ({
       productId: product._id,
       walletDeduction: Math.round(walletAmountToUse * 100) / 100,
       lang: (i18n?.language || 'az').slice(0, 2),
-      checkoutDetails: Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v.trim()])),
+      checkoutDetails: {
+        ...Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v.trim()])),
+        pincode: `AZ${details.pincode.trim()}`,
+        ...(user?.phoneNumber ? { phone: String(user.phoneNumber) } : {}),
+      },
+    };
+
+    // v2 checks the details again and can save the address; older servers only have the legacy route.
+    const initiate = async () => {
+      if (!isApiV2()) return api.post(API_ENDPOINTS.PAYMENT_INITIATE, payload);
+      try {
+        return await api.post(API_ENDPOINTS.PAYMENT_INITIATE_V2, { ...payload, saveAddress });
+      } catch (err) {
+        if (err?.response?.status !== 404) throw err;
+        return api.post(API_ENDPOINTS.PAYMENT_INITIATE, payload);
+      }
     };
 
     try {
-      const { data } = await api.post(API_ENDPOINTS.PAYMENT_INITIATE, payload);
+      const { data } = await initiate();
       const orderId = data?.data?.orderId;
 
       if (data?.success && data.completed) {
@@ -338,7 +391,14 @@ const PaymentDialog = ({
       setStatus('FAILURE');
       setErrorMessage(data?.message || 'Invalid payment response. Please try again.');
     } catch (err) {
-      logger.error('Payment error:', err?.response?.data || err?.message);
+      const body = err?.response?.data;
+      // A wrong field (e.g. postal code): show it under the field and let the buyer fix it.
+      if (err?.response?.status === 400 && DETAIL_ERROR_CODES.includes(body?.code) && body?.field in details) {
+        setDetailErrors({ [body.field]: body.message });
+        setStatus('READY');
+        return;
+      }
+      logger.error('Payment error:', body || err?.message);
       setStatus('FAILURE');
       setErrorMessage(errorMessageFrom(err, 'Payment failed. Please try again.'));
     }
@@ -643,22 +703,36 @@ const PaymentDialog = ({
                     { key: 'email', label: 'Email', props: { keyboardType: 'email-address', autoCapitalize: 'none', textContentType: 'emailAddress' } },
                     { key: 'address', label: 'Address', props: { textContentType: 'fullStreetAddress' } },
                     { key: 'city', label: 'City', props: { textContentType: 'addressCity' } },
-                    { key: 'pincode', label: 'Postal code (4 digits)', props: { keyboardType: 'number-pad', maxLength: 4, textContentType: 'postalCode' } },
-                  ].map(({ key, label, props }) => (
+                    { key: 'pincode', label: 'Postal code', prefix: 'AZ', placeholder: '1000', props: { keyboardType: 'number-pad', maxLength: 4, textContentType: 'postalCode' } },
+                  ].map(({ key, label, prefix, placeholder, props }) => (
                     <View key={key} style={styles.fieldWrap}>
                       <Text style={styles.fieldLabel}>{label}</Text>
-                      <TextInput
-                        style={[styles.fieldInput, detailErrors[key] && styles.fieldInputError]}
-                        value={details[key]}
-                        onChangeText={(v) => updateDetail(key, v)}
-                        placeholder={label}
-                        placeholderTextColor="#9ca3af"
-                        editable={status === 'READY'}
-                        {...props}
-                      />
+                      <View style={[styles.fieldRow, detailErrors[key] && styles.fieldInputError]}>
+                        {prefix ? <Text style={styles.fieldPrefix}>{prefix}</Text> : null}
+                        <TextInput
+                          style={styles.fieldRowInput}
+                          value={details[key]}
+                          onChangeText={(v) => updateDetail(key, key === 'pincode' ? postalDigits(v) : v)}
+                          placeholder={placeholder || label}
+                          placeholderTextColor="#9ca3af"
+                          editable={status === 'READY'}
+                          {...props}
+                        />
+                      </View>
                       {detailErrors[key] ? <Text style={styles.validationError}>{detailErrors[key]}</Text> : null}
                     </View>
                   ))}
+                  <View style={styles.saveRow}>
+                    <Text style={styles.saveLabel}>Save this address to my profile</Text>
+                    <Switch
+                      value={saveAddress}
+                      onValueChange={setSaveAddress}
+                      disabled={status !== 'READY'}
+                      trackColor={{ false: '#d1d5db', true: '#86efac' }}
+                      thumbColor={saveAddress ? '#16a34a' : '#f4f4f5'}
+                      ios_backgroundColor="#d1d5db"
+                    />
+                  </View>
                 </View>
 
                 {/* Payment Method Info */}
@@ -965,6 +1039,40 @@ const styles = StyleSheet.create({
   },
   fieldInputError: {
     borderColor: '#ef4444',
+  },
+  // Input with an optional fixed prefix ("AZ" before the postal code digits)
+  fieldRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+  },
+  fieldPrefix: {
+    fontSize: 15,
+    color: '#374151',
+    fontWeight: '600',
+    marginRight: 6,
+  },
+  fieldRowInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: '#111827',
+  },
+  saveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  saveLabel: {
+    flex: 1,
+    fontSize: 14,
+    color: '#374151',
+    marginRight: 12,
   },
   centerText: {
     textAlign: 'center',
