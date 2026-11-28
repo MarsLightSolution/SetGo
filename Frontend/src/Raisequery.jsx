@@ -38,7 +38,8 @@ export default function RaiseQuery() {
 
   const [formData, setFormData] = useState({
     issueType: initialIssueType,
-    orderId: "",
+    // Opened from the chatbot: /raise-query?issueType=...&orderId=<24-hex id>
+    orderId: /^[0-9a-f]{24}$/i.test(searchParams.get("orderId") || "") ? searchParams.get("orderId") : "",
     transactionId: "",
     walletId: "",
     sellerId: "",
