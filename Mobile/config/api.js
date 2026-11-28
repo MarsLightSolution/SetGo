@@ -140,6 +140,8 @@ export const API_ENDPOINTS = {
   CHANGE_PASSWORD: `${V2}/profile/change-password`,
   // v2 only: the logged-in user's saved checkout address (or a pre-fill from the profile).
   SHIPPING_ADDRESS: `${V2}/profile/shipping-address`,
+  // v2 only: the language notifications are sent in (en/az/ru).
+  PROFILE_LANGUAGE: `${V2}/profile/language`,
   get EMAIL_VERIFY() { return pick(`${V2}/profile/emailverify`, `${BASE_URL}/emailverify`); },
   get VERIFY_PHONE_UPDATE() { return pick(`${V2}/profile/verifyphoneupdate`, `${BASE_URL}/verifyphoneupdate`); },
 

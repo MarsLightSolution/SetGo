@@ -47,5 +47,7 @@ export const useOnboardingStore = create((set) => ({
     await AsyncStorage.setItem(LANGUAGE_KEY, lang);
     changeLanguage(lang);
     set({ language: lang });
+    // Notifications from the server follow the app language (v2 servers, logged in).
+    require('../services/pushNotifications').syncLanguage(lang);
   },
 }));
