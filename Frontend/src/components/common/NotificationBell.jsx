@@ -29,7 +29,9 @@ const NotificationBell = () => {
     }
     
     // Handle different notification types
-    if (notification.type === 'message' && notification.metadata?.conversationId) {
+    if (notification.type === 'order' && (notification.orderId || notification.metadata?.orderId)) {
+      navigate(`/order/${notification.orderId || notification.metadata.orderId}`);
+    } else if (notification.type === 'message' && notification.metadata?.conversationId) {
       // Navigate to chat
       navigate(`/chat?conversation=${notification.metadata.conversationId}`);
     } else if (notification.type === 'product' && notification.metadata?.productId) {
@@ -62,6 +64,8 @@ const NotificationBell = () => {
         return '❤️';
       case 'product':
         return '📦';
+      case 'order':
+        return '🛒';
       case 'system':
         return '🔔';
       default:
