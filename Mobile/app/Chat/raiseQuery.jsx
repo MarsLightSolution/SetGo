@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 import Toast from 'react-native-toast-message';
@@ -51,23 +51,31 @@ import logger from '../../utils/logger';
 
 const log = logger.create('RaiseQuery');
 
+// Issue types the chatbot may pre-select (same values as `issueTypes` below).
+const PREFILL_ISSUE_TYPES = [
+  'order_issue', 'payment_issue', 'tracking_issue', 'cancellation_issue',
+  'wallet_issue', 'seller_buyer_issue', 'ad_report', 'others',
+];
+
 export default function RaiseQuery() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  // Opened from the chatbot with the topic and order filled in: ?issueType=...&orderId=...
+  const params = useLocalSearchParams();
   const [userId, setUserId] = useState(null);
   const [showDropdown, setShowDropdown] = useState(false);
 
-  const [formData, setFormData] = useState({
-    issueType: 'order_issue',
-    orderId: '',
+  const [formData, setFormData] = useState(() => ({
+    issueType: PREFILL_ISSUE_TYPES.includes(params.issueType) ? params.issueType : 'order_issue',
+    orderId: /^[0-9a-f]{24}$/i.test(String(params.orderId || '')) ? String(params.orderId) : '',
     transactionId: '',
     walletId: '',
     sellerId: '',
     adId: '',
     message: '',
     images: [],
-  });
+  }));
 
   const [imageUris, setImageUris] = useState([]);
   const [loading, setLoading] = useState(false);

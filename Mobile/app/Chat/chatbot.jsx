@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import Toast from 'react-native-toast-message';
 import { getUserId } from '../../services/secureAuthService';
 import { useAuthStore } from '../../Store/authStore';
@@ -67,8 +68,10 @@ function Chatbot() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
+  const { t, i18n } = useTranslation();
   const scrollViewRef = useRef(null);
+  const [text, setText] = useState(''); // free-text question
 
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -93,13 +96,10 @@ function Chatbot() {
       if (id) {
         setUserId(id);
       }
-      const greeting = id
-        ? `👋 Hi ${user?.userName || 'there'}! I'm your SetGo assistant. How can I help you today?`
-        : '👋 Hi! I\'m your SetGo assistant. You\'re not logged in, so order tracking won\'t be available. I can still help with general questions!';
-      setMessages([{ sender: 'bot', text: greeting }]);
+      setMessages([{ sender: 'bot', text: t(id ? 'chatbot.greeting' : 'chatbot.greetingGuest') }]);
     } catch (error) {
       log.error('Error loading userId:', error);
-      setMessages([{ sender: 'bot', text: '👋 Hi! How can I help you today?' }]);
+      setMessages([{ sender: 'bot', text: t('chatbot.greeting') }]);
     } finally {
       setIsInitializing(false);
     }
@@ -127,6 +127,24 @@ function Chatbot() {
     'Back': 'arrow-back-outline',
   };
 
+  // Buttons send their English text (what the server understands) and show a translated label.
+  const MENU_LABELS = {
+    'Where is my order?': 'track',
+    'Payment issues': 'payment',
+    'Return or refund policy': 'policy',
+    'Wallet & Escrow help': 'wallet',
+    'Report an ad or seller': 'report',
+    'Contact customer support': 'contact',
+    'Show all my orders': 'myOrders',
+    'Track a specific order': 'trackOne',
+    'Cancel an order': 'cancel',
+    'Payment failed': 'paymentFailed',
+    'Refund not received': 'refundNotReceived',
+    'Add funds to wallet': 'addFunds',
+    'Back': 'back',
+  };
+  const menuLabel = (q) => t(`chatbot.menu.${MENU_LABELS[q]}`, { defaultValue: q });
+
   const MENUS = {
     main: [
       'Where is my order?',
@@ -151,25 +169,19 @@ function Chatbot() {
   };
 
   const handleQuestion = async (question) => {
-    setMessages((prev) => [...prev, { sender: 'user', text: question }]);
+    setMessages((prev) => [...prev, { sender: 'user', text: menuLabel(question) }]);
 
     if (question === 'Where is my order?') {
       setMenuStack((prev) => [...prev, currentMenu]);
       setCurrentMenu('order');
-      setMessages((prev) => [
-        ...prev,
-        { sender: 'bot', text: '📦 How can I help with your orders?' },
-      ]);
+      setMessages((prev) => [...prev, { sender: 'bot', text: t('chatbot.ordersPrompt') }]);
       return;
     }
 
     if (question === 'Payment issues') {
       setMenuStack((prev) => [...prev, currentMenu]);
       setCurrentMenu('payment');
-      setMessages((prev) => [
-        ...prev,
-        { sender: 'bot', text: '💳 What payment issue are you facing?' },
-      ]);
+      setMessages((prev) => [...prev, { sender: 'bot', text: t('chatbot.paymentPrompt') }]);
       return;
     }
 
@@ -177,48 +189,31 @@ function Chatbot() {
       const prevMenu = menuStack[menuStack.length - 1];
       setMenuStack(menuStack.slice(0, -1));
       setCurrentMenu(prevMenu || 'main');
-      setMessages((prev) => [
-        ...prev,
-        { sender: 'bot', text: 'How else can I assist you?' },
-      ]);
+      setMessages((prev) => [...prev, { sender: 'bot', text: t('chatbot.elseHelp') }]);
+      return;
+    }
+
+    // Order questions need a login; offer the login button instead of calling the server.
+    if ((question === 'Track a specific order' || question === 'Show all my orders') && !userId) {
+      setMessages((prev) => [...prev, { sender: 'bot', text: t('chatbot.loginPrompt'), action: 'login' }]);
       return;
     }
 
     if (question === 'Track a specific order') {
-      if (!userId) {
-        setMessages((prev) => [
-          ...prev,
-          { 
-            sender: 'bot', 
-            text: '⚠️ You need to be logged in to track orders. Please log in and try again.' 
-          },
-        ]);
-        showWarningToast('Please log in to track your orders');
-        return;
-      }
-      
       setShowOrderInput(true);
-      setMessages((prev) => [
-        ...prev,
-        { sender: 'bot', text: 'Please enter your Order ID below:' },
-      ]);
+      setMessages((prev) => [...prev, { sender: 'bot', text: t('chatbot.enterOrderId') }]);
       return;
     }
 
-    if (question === 'Show all my orders') {
-      if (!userId) {
-        setMessages((prev) => [
-          ...prev,
-          { 
-            sender: 'bot', 
-            text: '⚠️ You need to be logged in to view your orders. Please log in and try again.' 
-          },
-        ]);
-        showWarningToast('Please log in to view your orders');
-        return;
-      }
-    }
+    await fetchResponse(question);
+  };
 
+  // A typed question (any language); the server works out what is being asked.
+  const handleTextSubmit = async () => {
+    const question = text.trim();
+    if (!question || loading) return;
+    setMessages((prev) => [...prev, { sender: 'user', text: question }]);
+    setText('');
     await fetchResponse(question);
   };
 
@@ -236,7 +231,7 @@ function Chatbot() {
       return;
     }
 
-    setMessages((prev) => [...prev, { sender: 'user', text: `Order ID: ${trimmedOrderId}` }]);
+    setMessages((prev) => [...prev, { sender: 'user', text: `${t('chatbot.orderIdLabel')}: ${trimmedOrderId}` }]);
     setShowOrderInput(false);
 
     await fetchResponse('Track a specific order', trimmedOrderId);
@@ -250,7 +245,7 @@ function Chatbot() {
       // Shared client: attaches (and refreshes) the login token.
       const { data } = await api.post(
         API_ENDPOINTS.CHATBOT_ASK,
-        { question, orderId: orderIdParam, userId },
+        { question, orderId: orderIdParam, userId, lang: (i18n?.language || 'az').slice(0, 2) },
       );
 
       log.info('API Response:', data);
@@ -262,14 +257,16 @@ function Chatbot() {
           setTimeout(() => {
             setMessages((prev) => [
               ...prev,
-              {
-                sender: 'bot',
-                text: '👉 Click the button below to raise a query:',
-                action: 'raiseQuery',
-              },
+              { sender: 'bot', text: t('chatbot.raiseQueryPrompt'), action: 'raiseQuery', prefill: data.prefill },
             ]);
-          }, 1000);
+          }, 600);
+        } else if (data.redirectTo === 'login') {
+          setMessages((prev) => [...prev, { sender: 'bot', text: t('chatbot.loginPrompt'), action: 'login' }]);
         }
+      } else if (data.requireInput === 'orderId') {
+        // The server asks for an Order ID: not an error.
+        setMessages((prev) => [...prev, { sender: 'bot', text: data.answer }]);
+        setShowOrderInput(true);
       } else {
         // Backend returned success: false
         const errorMessage = data.answer || data.message || '⚠️ Sorry, I couldn\'t process that request.';
@@ -345,21 +342,17 @@ function Chatbot() {
     }
   };
 
-  const handleRaiseQuery = () => {
+  const handleRaiseQuery = (prefill) => {
     if (!userId) {
-      showWarningToast('Please log in to raise a query');
-      setMessages((prev) => [
-        ...prev,
-        { 
-          sender: 'bot', 
-          text: '⚠️ You need to be logged in to raise a query. Please log in first.' 
-        },
-      ]);
-      setTimeout(() => router.replace('/auth'), 2000);
+      showWarningToast(t('chatbot.loginPrompt'));
+      router.push('/auth');
       return;
     }
-    
-    router.push('/Chat/raiseQuery');
+    // The support form opens with the topic (and the order) the chatbot found.
+    const params = {};
+    if (prefill?.issueType) params.issueType = prefill.issueType;
+    if (prefill?.orderId) params.orderId = prefill.orderId;
+    router.push({ pathname: '/Chat/raiseQuery', params });
   };
 
   if (isInitializing) {
@@ -402,10 +395,10 @@ function Chatbot() {
             <Ionicons name="bag-handle-outline" size={28} color="#fff" />
           </View>
           <View>
-            <Text style={styles.headerTitle}>Your Shop Assistant</Text>
+            <Text style={styles.headerTitle}>{t('chatbot.title')}</Text>
             <View style={styles.statusContainer}>
               <View style={styles.statusDot} />
-              <Text style={styles.statusText}>Online • Ready to help</Text>
+              <Text style={styles.statusText}>{t('chatbot.online')}</Text>
             </View>
           </View>
         </View>
@@ -455,7 +448,7 @@ function Chatbot() {
                   <View style={styles.actionButtonWrapper}>
                     <TouchableOpacity
                       style={styles.raiseQueryButton}
-                      onPress={handleRaiseQuery}
+                      onPress={() => handleRaiseQuery(msg.prefill)}
                       activeOpacity={0.8}
                     >
                       <LinearGradient
@@ -465,7 +458,27 @@ function Chatbot() {
                         style={styles.raiseQueryGradient}
                       >
                         <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" />
-                        <Text style={styles.raiseQueryText}>Raise a Query</Text>
+                        <Text style={styles.raiseQueryText}>{t('chatbot.raiseQuery')}</Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {msg.action === 'login' && (
+                  <View style={styles.actionButtonWrapper}>
+                    <TouchableOpacity
+                      style={styles.raiseQueryButton}
+                      onPress={() => router.push('/auth')}
+                      activeOpacity={0.8}
+                    >
+                      <LinearGradient
+                        colors={['#059669', '#16a34a']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.raiseQueryGradient}
+                      >
+                        <Ionicons name="log-in-outline" size={18} color="#fff" />
+                        <Text style={styles.raiseQueryText}>{t('chatbot.login')}</Text>
                       </LinearGradient>
                     </TouchableOpacity>
                   </View>
@@ -477,7 +490,7 @@ function Chatbot() {
               <View style={styles.loadingWrapper}>
                 <View style={styles.loadingBubble}>
                   <ActivityIndicator size="small" color="#059669" />
-                  <Text style={styles.loadingText}>Typing...</Text>
+                  <Text style={styles.loadingText}>{t('chatbot.typing')}</Text>
                 </View>
               </View>
             )}
@@ -503,7 +516,7 @@ function Chatbot() {
               </TouchableOpacity>
               <TextInput
                 style={styles.textInput}
-                placeholder="Enter Order ID (e.g., ORD12345)"
+                placeholder={t('chatbot.orderIdPlaceholder')}
                 placeholderTextColor="#9ca3af"
                 value={orderId}
                 onChangeText={setOrderId}
@@ -558,11 +571,39 @@ function Chatbot() {
                       ]}
                       numberOfLines={2}
                     >
-                      {q}
+                      {menuLabel(q)}
                     </Text>
                   </View>
                 </TouchableOpacity>
               ))}
+              {/* Free-text question */}
+              <View style={[styles.inputContainer, styles.freeTextRow]}>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder={t('chatbot.typePlaceholder')}
+                  placeholderTextColor="#9ca3af"
+                  value={text}
+                  onChangeText={setText}
+                  returnKeyType="send"
+                  onSubmitEditing={handleTextSubmit}
+                  maxLength={500}
+                  editable={!loading}
+                />
+                <TouchableOpacity
+                  style={[styles.sendButton, (!text.trim() || loading) && styles.sendButtonDisabled]}
+                  onPress={handleTextSubmit}
+                  activeOpacity={0.8}
+                  disabled={!text.trim() || loading}
+                  accessibilityLabel={t('chatbot.send')}
+                >
+                  <LinearGradient
+                    colors={text.trim() && !loading ? ['#059669', '#16a34a'] : ['#9ca3af', '#9ca3af']}
+                    style={styles.sendGradient}
+                  >
+                    <Ionicons name="send" size={20} color="#fff" />
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
         </LinearGradient>
@@ -778,6 +819,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  // Free-text row under the menu buttons (full width of the wrapping grid)
+  freeTextRow: {
+    width: '100%',
+    marginTop: 4,
   },
   inputBackButton: {
     width: 40,
