@@ -20,5 +20,6 @@ router.use("/notifications", require("./notifications"));
 router.use("/redis", require("./redis"));
 router.use("/chatbot", require("./chatbot"));
 router.use("/catalog", require("./catalog"));
+router.use("/payments", require("./payments"));
 
 module.exports = router;

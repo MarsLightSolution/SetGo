@@ -163,11 +163,14 @@ const PaymentDialog = ({
         city: user.city,
         address: user.address,
         pincode: user.postalCode,
+        phone: user.phoneNumber,
       },
+      // v2 checkout: checks the details (postal code AZ1000) and, if ticked, saves the address.
+      saveAddress: user.saveAddress === true,
     };
 
     try {
-      const res = await authFetch("/api/payments/initiate", {
+      const res = await authFetch("/api/v2/payments/initiate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -186,7 +189,13 @@ const PaymentDialog = ({
       if (!res.ok || !data.success) {
         setStatus("FAILURE");
         setErrorMessage(
-          data.code === "ONLINE_PAYMENT_UNAVAILABLE"
+          data.code === "INVALID_POSTAL_CODE"
+            ? t("checkout.postalCodeInvalid")
+            : data.code === "INVALID_EMAIL"
+              ? t("checkout.invalidEmail")
+              : data.code === "MISSING_FIELDS"
+                ? t("checkout.fillAllFields")
+                : data.code === "ONLINE_PAYMENT_UNAVAILABLE"
             ? t("payment.onlinePaymentUnavailable")
             : data.code === "INCOMPLETE_CHECKOUT_DETAILS"
               ? t("payment.incompleteCheckoutDetails")

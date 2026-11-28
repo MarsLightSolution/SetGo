@@ -318,3 +318,54 @@ describe('chatbot', () => {
     expect(other.body.success).toBe(true);
   });
 });
+
+describe('checkout address (#206)', () => {
+  const details = (extra = {}) => ({ name: 'Ali Aliyev', email: 'ali@example.com', address: '5 Nizami St', city: 'Baku', pincode: '1000', ...extra });
+
+  test('postal code: 1000 / AZ 1000 / az-1000 → AZ1000; other formats rejected', () => {
+    const { normalizePostalCode } = require('../controller/v2/shipping.controller');
+    expect(['1000', 'AZ1000', 'AZ 1000', 'az-1000', ' AZ1000 '].map(normalizePostalCode)).toEqual(Array(5).fill('AZ1000'));
+    for (const bad of ['', '100', '10000', '123456', 'AB1000', 'AZ10a0']) expect(normalizePostalCode(bad)).toBeNull();
+  });
+
+  test('GET pre-fills from the profile; PUT saves; the address is hidden from other profile reads', async () => {
+    const [user, other] = await Promise.all([
+      makeUser({ profileName: 'Ali', phoneNumber: '+994501234567', deliveryAddress: '5 Nizami St' }),
+      makeUser(),
+    ]);
+    expect((await api('get', '/profile/shipping-address')).status).toBe(401);
+    const pre = await api('get', '/profile/shipping-address', user);
+    expect(pre.body.data).toMatchObject({ saved: false, name: 'Ali', email: user.email, phone: '+994501234567', address: '5 Nizami St', city: '', postalCode: '' });
+
+    expect((await api('put', '/profile/shipping-address', user).send({ name: 'Ali', address: 'x', city: 'Baku', postalCode: '123456' })).body.code).toBe('INVALID_POSTAL_CODE');
+    const put = await api('put', '/profile/shipping-address', user).send({ name: 'Ali', address: '7 Fuzuli St', city: 'Baku', postalCode: 'az 1001' });
+    expect(put.status).toBe(200);
+    expect(put.body.data).toMatchObject({ saved: true, address: '7 Fuzuli St', city: 'Baku', postalCode: 'AZ1001' });
+
+    const own = await api('get', `/profile/userdata/${user._id}`, user);
+    const seen = await api('get', `/profile/userdata/${user._id}`, other);
+    expect(own.body.data.shippingAddress).toBeUndefined();
+    expect(seen.body.data.shippingAddress).toBeUndefined();
+    expect((await User.findById(user._id)).shippingAddress).toBeUndefined(); // hidden unless asked for
+  });
+
+  test('v2 initiate: checks details, normalises the postal code, saves the address if asked', async () => {
+    const [buyer, seller] = await Promise.all([makeUser({ walletBalance: 50 }), makeUser()]);
+    const product = await makeProduct(seller);
+    const body = (extra) => ({ productId: String(product._id), walletDeduction: 10, checkoutDetails: details(), ...extra });
+
+    expect((await api('post', '/payments/initiate').send(body())).status).toBe(401);
+    const bad = await api('post', '/payments/initiate', buyer).send(body({ checkoutDetails: details({ pincode: '12345' }) }));
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatchObject({ code: 'INVALID_POSTAL_CODE', field: 'pincode' });
+    expect((await api('post', '/payments/initiate', buyer).send(body({ checkoutDetails: details({ email: 'nope' }) }))).body.code).toBe('INVALID_EMAIL');
+
+    const ok = await api('post', '/payments/initiate', buyer).send(body({ saveAddress: true, checkoutDetails: details({ pincode: 'AZ 1000', phone: '+994501112233' }) }));
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ success: true, completed: true });
+    const order = await Order.findById(ok.body.data.orderId ?? ok.body.data._id);
+    expect(order.checkoutDetails.pincode).toBe('AZ1000');
+    const saved = await User.findById(buyer._id).select('+shippingAddress');
+    expect(saved.shippingAddress).toMatchObject({ name: 'Ali Aliyev', address: '5 Nizami St', city: 'Baku', postalCode: 'AZ1000', phone: '+994501112233' });
+  });
+});

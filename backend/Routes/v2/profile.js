@@ -5,6 +5,7 @@ const verifyJWT = require("../../middlewares/auth.middlewares");
 const { selfOrAdmin, asSelf, limiter, noSecrets } = require("../../middlewares/v2Guards.middleware");
 const P = require("../../controller/Profilecontroller");
 const { getUserProfile, changePassword } = require("../../controller/v2/account.controller");
+const { getShippingAddress, saveShippingAddress } = require("../../controller/v2/shipping.controller");
 
 const router = express.Router();
 router.use(verifyJWT);
@@ -21,6 +22,9 @@ router.patch("/billingaddress/:id/billingAddress", own, P.updateBillingAddress);
 router.patch("/updatepassword/:id", own, P.updatePassword);
 // Own password only, current password required (the app's change-password screen).
 router.patch("/change-password", limiter(10), changePassword);
+// Saved checkout address of the logged-in user (GET answers with a profile pre-fill if none).
+router.get("/shipping-address", getShippingAddress);
+router.put("/shipping-address", limiter(30), saveShippingAddress);
 router.delete("/deleteuser/:id", own, P.deleteUserAccount);
 router.get("/newsletter/:id", own, P.toggleNewsletterPreference);
 router.get("/messageforuser/:id", own, P.toggleMessagePreference);
