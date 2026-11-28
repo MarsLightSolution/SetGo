@@ -319,5 +319,42 @@
     "city": "Şəhər",
     "postalCode": "Poçt kodu",
     "searchRadius": "Axtarış radiusu: {{km}} km"
+  },
+  "chatbot": {
+    "title": "SatGo köməkçisi",
+    "online": "Onlayn • Kömək etməyə hazır",
+    "close": "Çatı bağla",
+    "send": "Göndər",
+    "typing": "Yazır...",
+    "greeting": "👋 Salam! Mən SatGo köməkçisiyəm. Seçim edin və ya sualınızı yazın.",
+    "greetingGuest": "👋 Salam! Mən SatGo köməkçisiyəm. Sifarişləriniz barədə soruşmaq üçün daxil olun — digər suallarda yenə kömək edə bilərəm.",
+    "ordersPrompt": "📦 Sifarişlərinizlə bağlı necə kömək edə bilərəm?",
+    "paymentPrompt": "💳 Ödənişlə bağlı hansı problem var?",
+    "elseHelp": "Başqa necə kömək edə bilərəm?",
+    "enterOrderId": "Sifariş ID-nizi aşağıda daxil edin:",
+    "orderIdLabel": "Sifariş ID",
+    "orderIdPlaceholder": "Sifariş ID (Sifarişlərim bölməsindən)",
+    "typePlaceholder": "Sualınızı yazın...",
+    "raiseQueryPrompt": "👉 Dəstəklə əlaqə üçün aşağıdakı düymədən istifadə edin:",
+    "raiseQuery": "Sorğu göndər",
+    "loginPrompt": "Sifarişlərinizi görmək üçün daxil olun:",
+    "login": "Daxil ol",
+    "error": "⚠️ Bağışlayın, xəta baş verdi. Bir az sonra yenidən cəhd edin.",
+    "tooMany": "⚠️ Çox mesaj göndərildi. Bir neçə dəqiqə gözləyin.",
+    "menu": {
+      "track": "Sifarişim haradadır?",
+      "payment": "Ödəniş problemləri",
+      "policy": "Geri qaytarma siyasəti",
+      "wallet": "Pul kisəsi",
+      "report": "Elan və ya satıcı barədə şikayət",
+      "contact": "Müştəri dəstəyi",
+      "myOrders": "Bütün sifarişlərim",
+      "trackOne": "Sifarişi izlə",
+      "cancel": "Sifarişi ləğv et",
+      "paymentFailed": "Ödəniş alınmadı",
+      "refundNotReceived": "Geri ödəniş daxil olmayıb",
+      "addFunds": "Pul kisəsinə vəsait",
+      "back": "Geri"
+    }
   }
 }
