@@ -86,7 +86,8 @@ export default function RaiseQuery() {
 
   useEffect(() => {
     loadUserId();
-    requestPermissions();
+    // No photo permission prompt here: the system photo picker (iOS 14+, Android 13+) needs
+    // none, and asking before the user picks an image gets apps flagged in App Review.
   }, []);
 
   const loadUserId = async () => {
@@ -101,15 +102,6 @@ export default function RaiseQuery() {
     } catch (error) {
       if (__DEV__) log.debug('Error loading userId:', error);
       showErrorToast('Failed to load user data');
-    }
-  };
-
-  const requestPermissions = async () => {
-    if (Platform.OS !== 'web') {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        showErrorToast('Camera roll permission is required to upload images');
-      }
     }
   };
 

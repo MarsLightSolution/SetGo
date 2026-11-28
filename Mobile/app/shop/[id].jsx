@@ -133,11 +133,13 @@ export default function ShopProfileScreen() {
   const handleShare = async () => {
     try {
       const shopName = getLocalizedText(shop?.shopName);
-      await Share.share({
-        message: `Check out ${shopName} on SetGo!`,
-        url: WEB_LINKS.shop(shop?.slug || shop?._id), // website page, not the JSON API
-        title: shopName,
-      });
+      const shopUrl = WEB_LINKS.shop(shop?.slug || shop?._id); // website page, not the JSON API
+      // Android ignores `url`, so the link goes in the message there (iOS shares both).
+      await Share.share(
+        Platform.OS === 'ios'
+          ? { message: `Check out ${shopName} on SetGo!`, url: shopUrl }
+          : { message: `Check out ${shopName} on SetGo!\n${shopUrl}`, title: shopName }
+      );
     } catch (error) {
       log.error('Error sharing:', error);
     }

@@ -182,17 +182,12 @@ function ChatApp() {
 
   // ── On mount: restore cache + connect ───────────────────────
   useEffect(() => {
-    requestPermissions();
+    // No photo permission prompt on open: the system photo picker (iOS 14+, Android 13+)
+    // needs none, and asking up front gets apps flagged in App Review.
     restoreFromCache();
     loadPersistedUnreadCounts();
     autoConnect();
   }, []);
-
-  const requestPermissions = async () => {
-    if (Platform.OS !== 'web') {
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-    }
-  };
 
   const restoreFromCache = async () => {
     const userData = await getUserData();
