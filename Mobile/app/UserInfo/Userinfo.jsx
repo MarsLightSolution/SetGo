@@ -20,6 +20,7 @@ import { getUserId, getUserData } from '../../services/secureAuthService';
 import { useUserAds } from '../../hooks/useUserQuery';
 import { API_ENDPOINTS, IMAGE_BASE_URL } from '../../config/api';
 import api from '../../services/api';
+import { localizedText } from '../../utils/localizedText';
 
 const { width } = Dimensions.get('window');
 
@@ -38,11 +39,7 @@ const ApiService = {
 };
 
 // ==================== UTILITY FUNCTIONS ====================
-const getLocalizedText = (field) => {
-  if (!field) return '';
-  if (typeof field === 'string') return field;
-  return field.en || field.az || field.ru || '';
-};
+const getLocalizedText = (field) => localizedText(field);
 
 const getInitials = (name) => {
   if (!name) return 'NA';

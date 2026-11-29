@@ -24,6 +24,7 @@ import api from '../services/api';
 import CardPaymentWebView from './CardPaymentWebView';
 import { API_ENDPOINTS, isApiV2 } from '../config/api';
 import { PENDING_PAYMENT_KEY } from '../hooks/usePendingPaymentCheck';
+import { localizedText } from '../utils/localizedText';
 
 const { width: _width } = Dimensions.get('window'); // Prefixed with _ since not currently used
 const POLL_INTERVAL_MS = 2500;
@@ -60,7 +61,7 @@ const getTextValue = (textObj, fallback = '') => {
   if (!textObj) return fallback;
   if (typeof textObj === 'string') return textObj;
   if (typeof textObj === 'object') {
-    return textObj.en || textObj.az || textObj.ru || Object.values(textObj)[0] || fallback;
+    return localizedText(textObj) || fallback;
   }
   return fallback;
 };

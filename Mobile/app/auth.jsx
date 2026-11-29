@@ -21,6 +21,7 @@ import { BlurView } from 'expo-blur';
 import { validateLoginForm, validateSignupForm } from '../utils/validation';
 import logger from '../utils/logger';
 import { API_ENDPOINTS } from '../config/api';
+import { setPendingSignup } from '../services/pendingSignup';
 import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
@@ -104,9 +105,11 @@ export default function AuthScreen() {
         setEmail('');
         setPassword('');
         setShowLogin(true);
+        // The password stays in memory only (never in route params) for the automatic login.
+        setPendingSignup(email.trim().toLowerCase(), password);
         router.push({
           pathname: '/confirm',
-          params: { email: email.trim().toLowerCase(), password },
+          params: { email: email.trim().toLowerCase() },
         });
       } else {
         // Validation errors come as a generic message plus per-field details: show the reason.

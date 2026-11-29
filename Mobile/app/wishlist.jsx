@@ -16,6 +16,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { unlike } from "../Store/wishSlice";
 import { IMAGE_BASE_URL } from "../config/api";
 import { useTranslation } from "react-i18next";
+import ProductImage from '../Components/ProductImage';
 
 export default function WishlistScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
@@ -41,7 +42,7 @@ export default function WishlistScreen() {
       const picturePath = product.pictures[0].replace(/\\/g, "/");
       return `${IMAGE_BASE_URL}/${picturePath}`;
     }
-    return "https://via.placeholder.com/150";
+    return null; // ProductImage shows a placeholder
   };
 
   // IF NOT AUTHENTICATED
@@ -99,11 +100,7 @@ export default function WishlistScreen() {
                 onPress={() => router.push(`/product/${item._id}`)}
               >
                 <View style={styles.imageContainer}>
-                  <Image
-                    source={{ uri: getImageUrl(item) }}
-                    style={styles.productImage}
-                    resizeMode="cover"
-                  />
+                  <ProductImage uri={getImageUrl(item)} style={styles.productImage} />
                 </View>
                 <View style={styles.productInfo}>
                   <Text style={styles.productTitle} numberOfLines={1}>

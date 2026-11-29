@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { IMAGE_BASE_URL } from '../../config/api';
+import { localizedText } from '../../utils/localizedText';
 
 /**
  * ShopBanner - Displays shop information banner on product detail
@@ -17,11 +18,7 @@ const ShopBanner = React.memo(function ShopBanner({ shop, listingType }) {
     return null;
   }
 
-  const getLocalizedText = (field) => {
-    if (!field) return '';
-    if (typeof field === 'string') return field;
-    return field.en || field.az || field.ru || '';
-  };
+  const getLocalizedText = (field) => localizedText(field);
 
   const handleShopPress = () => {
     router.push(`/shop/${shop.slug || shop._id}`);

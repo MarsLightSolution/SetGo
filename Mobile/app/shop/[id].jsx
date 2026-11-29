@@ -23,6 +23,8 @@ import { API_ENDPOINTS, IMAGE_BASE_URL, WEB_LINKS } from '../../config/api';
 import { useAuthStore } from '../../Store/authStore';
 import logger from '../../utils/logger';
 import { useShopProfile, useShopProducts } from '../../hooks/useShopQuery';
+import { localizedText } from '../../utils/localizedText';
+import ProductImage from '../../Components/ProductImage';
 
 const log = logger.create('ShopProfile');
 
@@ -66,11 +68,7 @@ export default function ShopProfileScreen() {
   }, [shop?._id]);
 
   // Get localized text helper
-  const getLocalizedText = (field) => {
-    if (!field) return '';
-    if (typeof field === 'string') return field;
-    return field.en || field.az || field.ru || '';
-  };
+  const getLocalizedText = (field) => localizedText(field);
 
   const onRefresh = useCallback(() => {
     refetchShop();
@@ -184,7 +182,7 @@ export default function ShopProfileScreen() {
         const picturePath = product.pictures[0].replace(/\\/g, '/');
         return `${IMAGE_BASE_URL}/${picturePath}`;
       }
-      return 'https://via.placeholder.com/150';
+      return null; // ProductImage shows a placeholder
     };
 
     return (
@@ -193,11 +191,7 @@ export default function ShopProfileScreen() {
         onPress={() => router.push(`/product/${product._id}`)}
         activeOpacity={0.8}
       >
-        <Image
-          source={{ uri: getImageUrl() }}
-          style={styles.productImage}
-          resizeMode="cover"
-        />
+        <ProductImage uri={getImageUrl()} style={styles.productImage} />
         <View style={styles.productContent}>
           <Text style={styles.productTitle} numberOfLines={2}>
             {title || t('shop.noTitle')}

@@ -36,12 +36,9 @@ import { ProductLocationMap } from '../../Components/map';
 
 const { width } = Dimensions.get('window');
 import { API_ENDPOINTS, IMAGE_BASE_URL, fetchV2OrLegacy, WEB_LINKS } from '../../config/api';
+import { localizedText } from '../../utils/localizedText';
 
-const getLocalizedText = (field, lang = 'en') => {
-  if (!field) return '';
-  if (typeof field === 'string') return field;
-  return field[lang] || field.en || '';
-};
+const getLocalizedText = (field) => localizedText(field);
 
 // Memoized Image Component — expo-image gives disk caching (RN's Image only
 // caches in memory per-session), so repeat visits to a product load instantly

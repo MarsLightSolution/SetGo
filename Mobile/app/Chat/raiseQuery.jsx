@@ -73,7 +73,8 @@ export default function RaiseQuery() {
     walletId: '',
     sellerId: '',
     adId: '',
-    message: '',
+    // e.g. opened from the wallet's "Withdraw" button with the request already written
+    message: typeof params.message === 'string' ? params.message.slice(0, 1000) : '',
     images: [],
   }));
 
@@ -107,6 +108,8 @@ export default function RaiseQuery() {
         return;
       }
       setUserId(id);
+      // There is no separate wallet number: the wallet is the account, so its id is the user id.
+      setFormData((f) => (f.issueType === 'wallet_issue' && !f.walletId ? { ...f, walletId: String(id) } : f));
     } catch (error) {
       if (__DEV__) log.debug('Error loading userId:', error);
       showErrorToast('Failed to load user data');
@@ -337,7 +340,7 @@ export default function RaiseQuery() {
       issueType: value,
       orderId: '',
       transactionId: '',
-      walletId: '',
+      walletId: value === 'wallet_issue' && userId ? String(userId) : '',
       sellerId: '',
       adId: '',
     });
@@ -476,7 +479,7 @@ export default function RaiseQuery() {
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g., WAL123456789"
+                placeholder="Your account ID"
                 placeholderTextColor="#9ca3af"
                 value={formData.walletId}
                 onChangeText={(text) => handleChange('walletId', text)}

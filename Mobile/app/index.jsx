@@ -27,6 +27,8 @@ import { useFeedProducts, useGalleryProducts, useShops } from '../hooks/useFeedQ
 import { useQueryClient } from '@tanstack/react-query';
 import { feedKeys } from '../hooks/useFeedQuery';
 import { withErrorBoundary } from '../Components/ErrorBoundary';
+import { localizedText } from '../utils/localizedText';
+import ProductImage from '../Components/ProductImage';
 
 function HomeScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
@@ -103,11 +105,7 @@ function HomeScreen() {
   ];
 
   // Get localized text helper
-  const getLocalizedText = useCallback((field) => {
-    if (!field) return '';
-    if (typeof field === 'string') return field;
-    return field.en || field.az || field.ru || '';
-  }, []);
+  const getLocalizedText = useCallback((field) => localizedText(field), []);
 
 
   const handleSearch = useCallback(() => {
@@ -124,7 +122,7 @@ function HomeScreen() {
       const picturePath = product.pictures[0].replace(/\\/g, '/');
       return `${IMAGE_BASE_URL}/${picturePath}`;
     }
-    return 'https://via.placeholder.com/150';
+    return null; // ProductImage shows a placeholder
   }, []);
 
   const handleChatbotPress = useCallback(() => {
@@ -134,8 +132,8 @@ function HomeScreen() {
   // Ad Card Component
   const AdCard = ({ ad }) => {
     const imageUrl = getImageUrl(ad);
-    const title = typeof ad.title === 'object' ? ad.title.en : ad.title;
-    const description = typeof ad.description === 'object' ? ad.description.en : ad.description;
+    const title = localizedText(ad.title);
+    const description = localizedText(ad.description);
 
     const { wishlist } = useSelector((state) => state.wishlist);
     const isWishlisted = wishlist.some((item) => item._id === ad._id);
@@ -174,11 +172,7 @@ function HomeScreen() {
           />
         </TouchableOpacity>
         <View style={styles.adImage}>
-          <Image
-            source={{ uri: imageUrl }}
-            style={styles.adImageContent}
-            resizeMode="cover"
-          />
+          <ProductImage uri={imageUrl} style={styles.adImageContent} />
         </View>
         <View style={styles.adContent}>
           <Text style={styles.adTitle} numberOfLines={1}>
@@ -406,13 +400,9 @@ function HomeScreen() {
                   style={styles.galleryCard}
                   onPress={() => router.push(`/product/${ad._id}`)}
                 >
-                  <Image
-                    source={{ uri: getImageUrl(ad) }}
-                    style={styles.galleryImage}
-                    resizeMode="cover"
-                  />
+                  <ProductImage uri={getImageUrl(ad)} style={styles.galleryImage} />
                   <Text style={styles.galleryTitle} numberOfLines={1}>
-                    {typeof ad.title === 'object' ? ad.title.en : ad.title}
+                    {localizedText(ad.title)}
                   </Text>
                   <Text style={styles.galleryPrice}>₼ {ad.price}</Text>
                 </TouchableOpacity>
