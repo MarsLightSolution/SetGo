@@ -601,6 +601,8 @@
     "deleteFailed": "Axtarış sorğusu silinmədi."
   },
   "editForm": {
+    "photosReplaceHint": "Yeni şəkillər bütün indiki şəkilləri əvəz edir.",
+    "currentPhotosLabel": "İndiki şəkillər",
     "editAdTitle": "Elanı Redaktə et",
     "titleHelperText": "İpucu: Mənalı bir başlıqla daha yaxşı satırsınız",
     "streetNoLabel": "Küçə nömrəsi",
@@ -618,6 +620,8 @@
     "adUpdateError": "Elan yenilənmədi. Yenidən cəhd edin."
   },
   "transactionHistory": {
+    "walletHint": "Pul kisəsini artırmaq mümkün deyil. Ödəniş zamanı balansın çatmayan hissəsi kartla ödənilir.",
+    "withdrawRequest": "Pul kisəmdəki balansı (₼{{amount}}) çıxarmaq istəyirəm. Ödəniş üçün bank hesabım (IBAN):",
     "noUserId": "İstifadəçi ID-si tapılmadı. Əməliyyatlar əldə edilə bilməz.",
     "loadingTransactions": "Əməliyyatlar yüklənir...",
     "emptyState": "Əməliyyat tapılmadı.",

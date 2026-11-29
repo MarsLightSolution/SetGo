@@ -17,7 +17,6 @@ import {
 import imageCompression from "browser-image-compression";
 
 import { useTranslation } from 'react-i18next';
-import i18n from '../../i18n'; // Import i18n instance
 
 const EditForm = () => {
   const { t, i18n } = useTranslation();
@@ -25,8 +24,9 @@ const EditForm = () => {
   const navigate = useNavigate();
   const maxDescriptionLength = 1000;
   const fileInputRef = useRef(null);
+  // Values as loaded: only the fields the seller changed are sent (see handleSubmit).
+  const originalRef = useRef(null);
   const [formData, setFormData] = useState({
-    offerType: "offer",
     title: "",
     category: "",
     condition: "",
@@ -122,9 +122,21 @@ const EditForm = () => {
           const initialCategoryForForm = getDisplayCategoryFromBackendValue(product.category);
           // --- END CRITICAL FIX ---
 
+          originalRef.current = {
+            title: initialTitle,
+            category: initialCategoryForForm,
+            description: initialDescription,
+            name: initialName,
+            price: product.price?.toString() || "",
+            condition: product.condition || "",
+            postalCode: product.postalCode || "",
+            streetNo: product.street || "",
+          };
+
           setFormData((prev) => ({
             ...prev,
             ...product,
+            price: product.price?.toString() || "",
             title: initialTitle,
             category: initialCategoryForForm, // Set the category to the translated display value
             description: initialDescription,
@@ -183,7 +195,8 @@ const EditForm = () => {
 
     if (type === "file") {
         const selectedFiles = Array.from(files);
-        if (initialImageUrls.length + selectedFiles.length > 8) {
+        // New photos replace all current ones (that is what the server does), so only they count.
+        if (newlySelectedFiles.length + selectedFiles.length > 8) {
             showErrorToast(t("form.maxPicturesError"));
             if (fileInputRef.current) fileInputRef.current.value = null;
             return;
@@ -221,18 +234,11 @@ const EditForm = () => {
     }
   };
 
-  const removeImage = (type, index) => {
-    if (type === 'initial') {
-      const updatedUrls = [...initialImageUrls];
-      updatedUrls.splice(index, 1);
-      setInitialImageUrls(updatedUrls);
-    } else if (type === 'new') {
-      const updatedFiles = [...newlySelectedFiles];
-      const removedFile = updatedFiles.splice(index, 1)[0];
-      updatedFiles.splice(index, 1);
-      setNewlySelectedFiles(updatedFiles);
-      URL.revokeObjectURL(URL.createObjectURL(removedFile));
-    }
+  // Only newly chosen photos can be removed: the server can't remove single current photos.
+  // (This used to remove two photos per click, and "removing" a current photo did nothing.)
+  // Their preview URLs are revoked by the cleanup effect below.
+  const removeImage = (index) => {
+    setNewlySelectedFiles((prev) => prev.filter((_, i) => i !== index));
     if (fileInputRef.current) {
         fileInputRef.current.value = null;
     }
@@ -250,47 +256,37 @@ const handleSubmit = async (e) => {
   e.preventDefault();
 
   try {
+    const original = originalRef.current || {};
+    const value = (field) => String(formData[field] ?? "").trim();
+    const changed = (field) => value(field) !== String(original[field] ?? "").trim();
     const updatedData = new FormData();
 
-    // --- Multilingual fields ---
-    updatedData.append(`title[${i18n.language}]`, formData.title);
-    updatedData.append(`description[${i18n.language}]`, formData.description);
-    updatedData.append(`name[${i18n.language}]`, formData.name);
-
-    // Always send category in English (backend matches by en)
-    updatedData.append("category[en]", getEnglishCategoryValue(formData.category));
-
-    // --- Scalar fields ---
-    updatedData.append("price", formData.price);
-    updatedData.append("postalCode", formData.postalCode);
-    updatedData.append("street", formData.streetNo);
-    updatedData.append("condition", formData.condition);
-
-    // --- Boolean values ---
-    updatedData.append("isBuy", formData.offerType === "buy" ? "true" : "false");
-    updatedData.append("isSell", formData.offerType === "offer" ? "true" : "false");
-    updatedData.append("termsAccepted", formData.termsAccepted ? "true" : "false");
-    updatedData.append("subscribe", formData.subscribe ? "true" : "false");
-
-    // --- Location (lat/lng array) ---
-    if (formData.location?.coordinates?.length === 2) {
-      updatedData.append("location[type]", "Point");
-      updatedData.append("location[coordinates][]", formData.location.coordinates[0]); // longitude
-      updatedData.append("location[coordinates][]", formData.location.coordinates[1]); // latitude
+    // Edit endpoint (same as the app): an edited text is sent as typed, in the site language,
+    // and the server translates it into the other languages, like a new ad. Before, only the
+    // site language was updated and the other languages kept the old wording. Unchanged
+    // texts are not sent, so their translations stay as they are.
+    updatedData.append("inputLanguage", String(i18n.language || "en").slice(0, 2));
+    ["title", "description", "name"].forEach((field) => {
+      if (changed(field) && value(field)) updatedData.append(field, value(field));
+    });
+    // Category: the English name (what every ad stores), translated by the server.
+    if (changed("category") && value("category")) {
+      updatedData.append("category", getEnglishCategoryValue(formData.category));
     }
+    if (changed("price")) updatedData.append("price", value("price"));
+    if (changed("postalCode")) updatedData.append("postalCode", value("postalCode"));
+    if (changed("streetNo")) updatedData.append("street", value("streetNo"));
+    if (changed("condition")) updatedData.append("condition", value("condition"));
+    // isSell/isBuy are never sent: on the server isSell means "sold/paused", and this form
+    // sent isSell "true" on every save, so editing an ad hid it from the listings.
 
-    // --- Pictures (if new images uploaded) ---
-    if (formData.pictures && formData.pictures.length > 0) {
-      formData.pictures.forEach((pic) => {
-        if (pic instanceof File) {
-          updatedData.append("pictures", pic);
-        }
-      });
-    }
+    // New photos (they replace all current ones). They were kept in newlySelectedFiles but
+    // never sent, so photo changes were silently lost.
+    newlySelectedFiles.forEach((file) => updatedData.append("pictures", file));
 
     // --- API call ---
     const accessToken = localStorage.getItem("accessToken");
-    const response = await axios.put(`${import.meta.env.VITE_SERVER}/api/v2/products/product/${id}`, updatedData, {
+    const response = await axios.put(`${import.meta.env.VITE_SERVER}/api/v2/products/product/${id}/edit`, updatedData, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -420,7 +416,7 @@ const handleSubmit = async (e) => {
           {/* Upload Section */}
           <div className="mt-6">
             <label className="block font-medium mb-2 text-sm text-gray-700">
-              {t("editForm.uploadNewPicturesLabel")} // Use translated label
+              {t("editForm.uploadNewPicturesLabel")}
             </label>
 
             <div className="border-2 border-dashed border-gray-400 rounded-lg p-6 text-center cursor-pointer hover:border-green-600 transition-all">
@@ -438,28 +434,27 @@ const handleSubmit = async (e) => {
                 <CloudUploadIcon style={{ fontSize: 40, color: "gray" }} />
                 <span className="text-gray-600 text-sm mt-2">{t("form.uploadTip")}</span>
                 <span className="text-xs text-gray-500">{t("form.maxImagesTip")}</span>
+                {initialImageUrls.length > 0 && (
+                  <span className="text-xs text-gray-500 mt-1">{t("editForm.photosReplaceHint")}</span>
+                )}
               </label>
             </div>
 
-            {/* Preview Existing Images */}
-            {initialImageUrls.length > 0 && (
-                <div className="flex flex-wrap gap-3 mt-4">
+            {/* Current photos: kept unless new ones are chosen (then they are all replaced). The
+                server can't remove single photos, so there is no remove button on these. */}
+            {initialImageUrls.length > 0 && newlySelectedFiles.length === 0 && (
+                <div className="mt-4">
+                  <p className="text-sm text-gray-600 mb-2">{t("editForm.currentPhotosLabel")}</p>
+                  <div className="flex flex-wrap gap-3">
                     {initialImageUrls.map((url, index) => (
-                        <div key={`initial-${index}`} className="relative">
-                            <img
-                                src={`${import.meta.env.VITE_SERVER}/${url.replace(/\\/g, "/")}`}
-                                alt={`${t("editForm.existingImageAlt")} ${index + 1}`}
-                                className="w-24 h-24 object-cover rounded-md border"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => removeImage('initial', index)}
-                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center"
-                            >
-                                ×
-                            </button>
-                        </div>
+                        <img
+                            key={`initial-${index}`}
+                            src={`${import.meta.env.VITE_SERVER}/${url.replace(/\\/g, "/")}`}
+                            alt={`${t("editForm.existingImageAlt")} ${index + 1}`}
+                            className="w-24 h-24 object-cover rounded-md border"
+                        />
                     ))}
+                  </div>
                 </div>
             )}
 
@@ -475,7 +470,7 @@ const handleSubmit = async (e) => {
                     />
                     <button
                       type="button"
-                      onClick={() => removeImage('new', index)}
+                      onClick={() => removeImage(index)}
                       className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center"
                     >
                       ×
@@ -494,7 +489,7 @@ const handleSubmit = async (e) => {
               color="success"
               size="medium"
             >
-              {t("editForm.updateAdButton")} // Use translated button text
+              {t("editForm.updateAdButton")}
             </Button>
           </div>
         </form>

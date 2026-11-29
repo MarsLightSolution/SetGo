@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import i18n from "../i18n";
 import {
   Wallet,
@@ -16,6 +17,7 @@ import {
 
 const TransactionHistory = ({ forcedUserId }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [txns, setTxns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -152,14 +154,27 @@ const TransactionHistory = ({ forcedUserId }) => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-center gap-6 mb-10">
-  <button className="w-40 bg-lime-500 hover:bg-lime-600 text-white py-3 rounded-full font-medium transition">
-    {t("transactionHistory.addMoney", { defaultValue: "Add Money" })}
-  </button>
-  <button className="w-40 bg-red-500 hover:bg-red-600 text-white py-3 rounded-full font-medium transition">
-    {t("transactionHistory.withdrawMoney", { defaultValue: "Withdraw Money" })}
-  </button>
-</div>
+          {/* Same as the app: the wallet can't be topped up (the "Add Money" button did
+              nothing), and a withdrawal is a prefilled request to support. */}
+          <div className="flex flex-col items-center gap-3 mb-10">
+            {Number(walletBalance) > 0 && (!forcedUserId || forcedUserId === user) && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/raise-query?${new URLSearchParams({
+                      issueType: "wallet_issue",
+                      message: t("transactionHistory.withdrawRequest", { amount: Number(walletBalance).toFixed(2) }),
+                    })}`
+                  )
+                }
+                className="w-40 bg-red-500 hover:bg-red-600 text-white py-3 rounded-full font-medium transition"
+              >
+                {t("transactionHistory.withdrawMoney", { defaultValue: "Withdraw Money" })}
+              </button>
+            )}
+            <p className="text-sm text-gray-500 text-center max-w-md">{t("transactionHistory.walletHint")}</p>
+          </div>
 
 
          {/* Table */}

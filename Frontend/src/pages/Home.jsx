@@ -459,7 +459,10 @@ const Home = () => {
       }
 
       if (category) {
-        params.append("category", category)
+        // Send the English name (what both the website and the app store for every ad); the
+        // name shown is in the site language and may not match the stored translation.
+        const key = categoryKeys.find((k) => t(k) === category)
+        params.append("category", key ? t(key, { lng: "en" }) : category)
       }
 
       if (postalCode) {
@@ -470,7 +473,10 @@ const Home = () => {
         params.append("search", searchQuery)
       }
 
-      let endpoint = `${import.meta.env.VITE_SERVER}/api/products/getProducts`
+      // v2 feed: same parameters and response, but category and search match in every
+      // language (the old route matched the category in the site language only, against
+      // machine-translated names that often differ from the names shown here).
+      let endpoint = `${import.meta.env.VITE_SERVER}/api/v2/catalog/products`
       if (type === "nearby" && location?.latitude && location?.longitude && radius > 0) {
         endpoint = `${import.meta.env.VITE_SERVER}/api/products/nearby`
       }

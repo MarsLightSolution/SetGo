@@ -271,6 +271,85 @@ describe('products', () => {
     expect((await api('put', `/products/priority/${product._id}`, admin)).status).toBe(200);
     expect((await api('patch', `/products/mark-sold/${product._id}`, owner)).status).toBe(200);
   });
+
+  test('edit: edited texts are translated into every language; the ad is not marked sold', async () => {
+    const axios = require('axios');
+    // Fake translation: "<text> (<target>)".
+    axios.post.mockImplementation(async (url, body) => ({ data: { data: { translations: [{ translatedText: `${body.q} (${body.target})` }] } } }));
+    try {
+      const [owner, other] = await Promise.all([makeUser(), makeUser()]);
+      const product = await Product.create({
+        title: { en: 'Bike', az: 'Velosiped', ru: 'Велосипед' }, category: { en: 'Sport', az: 'İdman', ru: 'Спорт' },
+        price: 10, description: { en: 'A bike', az: 'Velosiped', ru: 'Велосипед' }, condition: 'Used',
+        postalCode: '1000', name: { en: 'Seller', az: 'Satıcı', ru: 'Продавец' }, termsAccepted: true, quantity: 1, owner: owner._id,
+      });
+      const edit = (user) => api('put', `/products/product/${product._id}/edit`, user);
+      expect((await edit(null).field('title', 'x')).status).toBe(401);
+      expect((await edit(other).field('title', 'x')).status).toBe(403);
+
+      const res = await edit(owner)
+        .field('title', 'Qırmızı velosiped')
+        .field('inputLanguage', 'az')
+        .field('category', 'Electronics')
+        .field('price', '25')
+        .field('isSell', 'true')
+        .field('isBuy', 'true');
+      expect(res.status).toBe(200);
+      const saved = await Product.findById(product._id).lean();
+      expect(saved.title).toEqual({ en: 'Qırmızı velosiped (en)', az: 'Qırmızı velosiped', ru: 'Qırmızı velosiped (ru)' });
+      expect(saved.category).toEqual({ en: 'Electronics', az: 'Electronics (az)', ru: 'Electronics (ru)' });
+      // not sent: unchanged, translations kept
+      expect(saved.description).toEqual({ en: 'A bike', az: 'Velosiped', ru: 'Велосипед' });
+      expect(saved.price).toBe(25);
+      expect(saved.isSell).toBe(false);
+      expect(saved.isBuy).not.toBe(true);
+
+      // translation down: the text as typed is saved for every language, the save still works
+      axios.post.mockRejectedValue(new Error('quota'));
+      expect((await edit(owner).field('description', 'Fast bike')).status).toBe(200);
+      expect((await Product.findById(product._id).lean()).description).toEqual({ en: 'Fast bike', az: 'Fast bike', ru: 'Fast bike' });
+    } finally {
+      axios.post.mockReset();
+      axios.post.mockResolvedValue({ data: {} });
+    }
+  });
+});
+
+describe('feed (public)', () => {
+  const make = (owner, extra) => Product.create({
+    price: 10, condition: 'Used', postalCode: '1000', name: { en: 'S' }, termsAccepted: true, quantity: 1, owner: owner._id, ...extra,
+  });
+  const ids = (res) => res.body.data.products.map((x) => String(x._id));
+
+  test('category and search match any language; own ads, sold and out of stock left out', async () => {
+    const [me, seller] = await Promise.all([makeUser(), makeUser()]);
+    const tag = `feed${Date.now()}`;
+    const lamp = await make(seller, {
+      title: { en: `Lamp ${tag}`, az: `Lampa ${tag}`, ru: `Лампа ${tag}` },
+      description: { en: 'Desk lamp', az: 'Masa lampası', ru: 'Настольная лампа' },
+      category: { en: 'Household & Furniture', az: 'Ev və Mebel', ru: 'Дом и мебель' },
+    });
+    const mine = await make(me, { title: { en: `Mine ${tag}` }, description: { en: 'x' }, category: { en: 'Household & Furniture' } });
+    const sold = await make(seller, { title: { en: `Sold ${tag}` }, description: { en: 'x' }, category: { en: 'Household & Furniture' }, isSell: true });
+
+    const feed = (params) => api('get', `/catalog/products?${new URLSearchParams({ limit: '50', ...params })}`);
+
+    // English category name with the app in Azerbaijani (the old route compared category.az only)
+    let res = await feed({ category: 'Household & Furniture', lang: 'az', search: tag });
+    expect(res.status).toBe(200);
+    expect(ids(res)).toContain(String(lamp._id));
+    expect(res.body.data.products.find((p) => String(p._id) === String(lamp._id)).title).toBe(`Lampa ${tag}`);
+    // Russian search text from an English app
+    expect(ids(await feed({ search: 'Настольная', lang: 'en' }))).toContain(String(lamp._id));
+    // own ads hidden when userId is sent; sold never shown
+    res = await feed({ search: tag, userId: String(me._id) });
+    expect(ids(res)).not.toContain(String(mine._id));
+    expect(ids(res)).not.toContain(String(sold._id));
+    expect(ids(await feed({ search: tag }))).toContain(String(mine._id));
+    // regex characters are plain text; bad numbers don't break it
+    expect((await feed({ search: '(a+)+$', limit: 'abc', page: '-3' })).status).toBe(200);
+    expect(ids(await feed({ category: '.*', search: tag }))).toEqual([]);
+  });
 });
 
 describe('chat', () => {

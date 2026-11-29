@@ -41,10 +41,12 @@ export default function RaiseQuery() {
     // Opened from the chatbot: /raise-query?issueType=...&orderId=<24-hex id>
     orderId: /^[0-9a-f]{24}$/i.test(searchParams.get("orderId") || "") ? searchParams.get("orderId") : "",
     transactionId: "",
-    walletId: "",
+    // A wallet belongs to one account: its id is the user's id (same as the app).
+    walletId: initialIssueType === "wallet_issue" ? localStorage.getItem("userId") || "" : "",
     sellerId: "",
     adId: searchParams.get("adId") || "",
-    message: "",
+    // Opened from the wallet's Withdraw button: /raise-query?issueType=wallet_issue&message=...
+    message: (searchParams.get("message") || "").slice(0, 500),
   });
 
   // ✅ FIXED: Store actual File objects separately from previews
