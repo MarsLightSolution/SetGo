@@ -182,6 +182,29 @@ export function onForegroundNotification(handler) {
 }
 
 /**
+ * The notification tap that launched the app from closed (null if none). It happens before
+ * any listener is added, so onNotificationResponse never sees it. Read once: it is cleared so
+ * the same tap does not open its screen again later. Never throws.
+ */
+export async function getLaunchNotificationResponse() {
+  const Notifications = getNotifications();
+  if (!Notifications) return null;
+  try {
+    const response = Notifications.getLastNotificationResponse
+      ? Notifications.getLastNotificationResponse()
+      : await Notifications.getLastNotificationResponseAsync();
+    if (response) {
+      if (Notifications.clearLastNotificationResponse) Notifications.clearLastNotificationResponse();
+      else await Notifications.clearLastNotificationResponseAsync?.();
+    }
+    return response || null;
+  } catch (_error) {
+    log.warn('Launch notification unavailable');
+    return null;
+  }
+}
+
+/**
  * Subscribe to notification tap (background/killed). Returns the remove() function.
  * Skipped in Expo Go (SDK 53+).
  */

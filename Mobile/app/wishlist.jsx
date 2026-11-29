@@ -21,7 +21,10 @@ export default function WishlistScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Titles/descriptions are stored per language ({ en, az, ru }): show the app language.
+  const localized = (v) =>
+    v && typeof v === "object" ? v[i18n.language] || v.en || v.az || v.ru || "" : v || "";
   const { isAuthenticated } = useAuthStore();
   const wishlistItems = useSelector((state) => state.wishlist.wishlist);
   const dispatch = useDispatch();
@@ -55,7 +58,7 @@ export default function WishlistScreen() {
           <Text style={styles.authRequiredText}>{t('wishlist.loginMessage')}</Text>
           <TouchableOpacity
             style={styles.loginButton}
-            onPress={() => router.push("../(auth)")}
+            onPress={() => router.push("/auth")}
           >
             <Text style={styles.loginButtonText}>{t('common.goToLogin')}</Text>
           </TouchableOpacity>
@@ -104,12 +107,10 @@ export default function WishlistScreen() {
                 </View>
                 <View style={styles.productInfo}>
                   <Text style={styles.productTitle} numberOfLines={1}>
-                    {typeof item.title === "object" ? item.title.en : item.title}
+                    {localized(item.title)}
                   </Text>
                   <Text style={styles.productDescription} numberOfLines={2}>
-                    {typeof item.description === "object"
-                      ? item.description.en
-                      : item.description}
+                    {localized(item.description)}
                   </Text>
                   <Text style={styles.productPrice}>₼ {item.price}</Text>
                   <Text style={styles.productCondition}>

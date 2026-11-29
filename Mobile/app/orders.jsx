@@ -261,7 +261,7 @@ export default function OrdersScreen() {
                 {/* Transactions List */}
                 <Text style={styles.sectionTitle}>{t('orders.recentTransactions')}</Text>
                 {transactions.map((txn, index) => (
-                  <View key={txn.transactionId} style={styles.transactionCard}>
+                  <View key={`${txn.transactionId || index}-${txn.direction}`} style={styles.transactionCard}>
                     <View style={styles.transactionLeft}>
                       <View style={styles.transactionIndex}>
                         <Text style={styles.transactionIndexText}>{index + 1}</Text>
