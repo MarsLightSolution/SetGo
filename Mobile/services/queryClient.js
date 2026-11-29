@@ -32,3 +32,14 @@ export const asyncStoragePersister = createAsyncStoragePersister({
   key: `setgo-query-cache-${CACHE_BUSTER}`,
   throttleTime: 1000, // write to storage at most once per second
 });
+
+/**
+ * After an ad is posted, edited, paused/sold, boosted or deleted: refetch every list and page
+ * that can show it (home feed, My Ads, product page, shop pages). Without this they kept
+ * showing the old state for minutes — and longer, since the cache is saved on the phone.
+ */
+export function invalidateAdCaches(productId) {
+  ['feed', 'user', 'shop', 'shops'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
+  if (productId) queryClient.invalidateQueries({ queryKey: ['product', 'detail', String(productId)] });
+  queryClient.invalidateQueries({ queryKey: ['product', 'related'] });
+}

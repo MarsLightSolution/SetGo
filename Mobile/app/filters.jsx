@@ -94,11 +94,11 @@ export default function FilterScreen() {
               <TextInput
                 style={styles.priceInput}
                 placeholder="0"
-                keyboardType="numeric"
+                keyboardType="number-pad"
                 value={localFilters.minPrice?.toString() || ''}
                 onChangeText={(text) => setLocalFilters({ 
                   ...localFilters, 
-                  minPrice: text ? parseInt(text) : null 
+                  minPrice: text.replace(/[^0-9]/g, '') ? Number(text.replace(/[^0-9]/g, '')) : null
                 })}
               />
             </View>
@@ -108,11 +108,11 @@ export default function FilterScreen() {
               <TextInput
                 style={styles.priceInput}
                 placeholder="10000"
-                keyboardType="numeric"
+                keyboardType="number-pad"
                 value={localFilters.maxPrice?.toString() || ''}
                 onChangeText={(text) => setLocalFilters({ 
                   ...localFilters, 
-                  maxPrice: text ? parseInt(text) : null 
+                  maxPrice: text.replace(/[^0-9]/g, '') ? Number(text.replace(/[^0-9]/g, '')) : null
                 })}
               />
             </View>

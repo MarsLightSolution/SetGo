@@ -13,7 +13,16 @@ export const feedKeys = {
 // ==================== FETCHERS ====================
 
 const fetchFeedProducts = async (filters) => {
-  const params = { page: 1, limit: 12, ...filters };
+  const { searchQuery, radius, ...rest } = filters || {};
+  const params = { page: 1, limit: 12, ...rest };
+  // The server reads `search` and `radiusInKm`. The app sent `searchQuery` / `radius`, which
+  // the server ignored, so typing in the home search box never filtered anything.
+  if (typeof searchQuery === 'string' && searchQuery.trim()) params.search = searchQuery.trim();
+  if (Number(radius) > 0 && params.latitude != null && params.longitude != null) params.radiusInKm = Number(radius);
+  // A min above the max matched nothing: swap them.
+  if (params.minPrice != null && params.maxPrice != null && Number(params.minPrice) > Number(params.maxPrice)) {
+    [params.minPrice, params.maxPrice] = [params.maxPrice, params.minPrice];
+  }
   // Strip empty values
   Object.keys(params).forEach((k) => {
     if (params[k] === '' || params[k] == null) delete params[k];

@@ -59,6 +59,7 @@ import { getFreshAuthToken } from "../services/api";
 import logger from "../utils/logger";
 import { API_ENDPOINTS } from "../config/api";
 import { localizedText } from '../utils/localizedText';
+import { invalidateAdCaches } from '../services/queryClient';
 
 const log = logger.create('PostForm');
 
@@ -721,6 +722,7 @@ const Form = () => {
             ? "Product added to your shop!"
             : "Ad published successfully!";
           showSuccessToast(successMessage);
+          invalidateAdCaches(); // the new ad shows in My Ads, the home feed and the shop now
 
           // Reset form
           setFormData({

@@ -14,6 +14,42 @@ import logger from '../../utils/logger';
 const log = logger.create('UserData');
 
 /**
+ * The delivery address is saved as one line of text (the website and checkout use it as text):
+ * "First Last[, Suffix], Street No, PostalCode, City" — the format the address form saves.
+ * It used to be read with JSON.parse, which always failed, so the form opened empty every time.
+ * Text in another shape (typed on the website) goes into Street for the user to complete.
+ */
+export function parseDeliveryAddress(value) {
+  if (!value || value === 'NA') return {};
+  if (typeof value === 'object') return value;
+  const text = String(value).trim();
+  try {
+    const obj = JSON.parse(text);
+    if (obj && typeof obj === 'object') return obj;
+  } catch (_e) {
+    // not JSON: the normal case
+  }
+  const parts = text.split(',').map((p) => p.trim());
+  if (parts.length === 4 || parts.length === 5) {
+    const [name, ...rest] = parts;
+    const suffix = parts.length === 5 ? rest.shift() : '';
+    const [streetLine, postalCode, location] = rest;
+    const nameWords = name.split(/\s+/);
+    const streetWords = streetLine.split(/\s+/);
+    return {
+      firstName: nameWords[0] || '',
+      lastName: nameWords.slice(1).join(' '),
+      suffix,
+      street: streetWords.length > 1 ? streetWords.slice(0, -1).join(' ') : streetLine,
+      houseNumber: streetWords.length > 1 ? streetWords[streetWords.length - 1] : '',
+      postalCode: postalCode || '',
+      location: location || '',
+    };
+  }
+  return { street: text };
+}
+
+/**
  * Custom hook for managing user data and initialization
  *
  * @returns {Object} User data state and methods
@@ -101,14 +137,7 @@ export const useUserData = () => {
       };
 
       if (storedUserData.deliveryAddress && storedUserData.deliveryAddress !== 'NA') {
-        try {
-          parsedDeliveryAddress =
-            typeof storedUserData.deliveryAddress === 'string'
-              ? JSON.parse(storedUserData.deliveryAddress)
-              : storedUserData.deliveryAddress;
-        } catch (e) {
-          log.debug('Could not parse delivery address');
-        }
+        parsedDeliveryAddress = { ...parsedDeliveryAddress, ...parseDeliveryAddress(storedUserData.deliveryAddress) };
       }
 
       // Update form data with stored user data

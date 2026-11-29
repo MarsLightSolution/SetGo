@@ -74,6 +74,8 @@ export const UsernameModal = ({
                     onChangeText={(val) => setTempUsername(val)}
                     icon="user"
                     placeholder="Enter your username"
+                    autoCapitalize="none"
+                    autoCorrect={false}
                   />
                 </View>
 

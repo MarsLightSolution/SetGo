@@ -21,6 +21,7 @@ import { useUserAds } from '../../hooks/useUserQuery';
 import { API_ENDPOINTS, IMAGE_BASE_URL } from '../../config/api';
 import api from '../../services/api';
 import { localizedText } from '../../utils/localizedText';
+import { invalidateAdCaches } from '../../services/queryClient';
 
 const { width } = Dimensions.get('window');
 
@@ -376,6 +377,7 @@ export default function UserProfile() {
   const handleAction = async (id, action, actionFn, successMessage) => {
     try {
       await actionFn(id);
+      invalidateAdCaches(id); // home feed, product page, shop pages too
       await refetchAds();
       Alert.alert('Success', successMessage);
     } catch (err) {

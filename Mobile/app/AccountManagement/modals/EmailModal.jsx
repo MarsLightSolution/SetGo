@@ -98,6 +98,10 @@ export const EmailModal = ({
                     onChangeText={(val) => setFormData({ ...formData, newEmail: val })}
                     icon="mail"
                     placeholder="new@email.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
                   />
 
                   {/* Password Confirmation */}

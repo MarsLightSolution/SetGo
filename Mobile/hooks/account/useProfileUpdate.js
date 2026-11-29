@@ -74,23 +74,24 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
 
     setLoading(true);
     try {
+      const newEmail = formData.newEmail.trim().toLowerCase();
       const result = await accountService.verifyEmail(
         userData._id,
         formData.emailPassword,
-        formData.newEmail
+        newEmail
       );
 
       let updatedUser = result;
       if (!result._id) {
-        updatedUser = { ...userData, email: formData.newEmail };
+        updatedUser = { ...userData, email: newEmail };
       }
 
       await saveAccountUser(updatedUser);
       setUserData(updatedUser);
       setFormData({
         ...formData,
-        email: formData.newEmail,
-        currentEmail: formData.newEmail,
+        email: newEmail,
+        currentEmail: newEmail,
         newEmail: '',
         emailPassword: '',
       });
