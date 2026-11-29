@@ -1,7 +1,8 @@
 import { Stack, usePathname, useRouter } from 'expo-router';
-import { Provider } from 'react-redux';
+import { Provider, useDispatch } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { store, persistor } from '../Store/store';
+import { setWishlistOwner } from '../Store/wishSlice';
 import { FilterProvider } from '../context/FilterContext';
 import { useAuthStore } from '../Store/authStore';
 import { useOnboardingStore } from '../Store/onboardingStore';
@@ -16,7 +17,7 @@ import Toast from 'react-native-toast-message';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, asyncStoragePersister } from '../services/queryClient';
 import { fetchAndCacheRemoteConfig, getMinRequiredVersion } from '../services/remoteConfig';
-import { registerPushToken, onForegroundNotification, onNotificationResponse } from '../services/pushNotifications';
+import { registerPushToken, onForegroundNotification, onNotificationResponse, getLaunchNotificationResponse } from '../services/pushNotifications';
 import { useNotificationSocket } from '../hooks/useNotificationQuery';
 import { usePendingPaymentCheck } from '../hooks/usePendingPaymentCheck';
 import Constants from 'expo-constants';
@@ -37,6 +38,9 @@ function _isVersionLower(current, minimum) {
   if (cb !== mb) return cb < mb;
   return cc < mc;
 }
+
+// The notification tap already opened (the launch tap is seen again after e.g. a re-login).
+let lastHandledNotification = null;
 
 function AppContent() {
   const router = useRouter();
@@ -90,16 +94,27 @@ function AppContent() {
   }, [initialized, onboardingChecked]);
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?._id || state.user?.userId);
+  const dispatch = useDispatch();
+
+  // The saved wishlist belongs to one account: another account logging in starts empty.
+  useEffect(() => {
+    if (userId) dispatch(setWishlistOwner(userId));
+  }, [userId, dispatch]);
 
   // Real-time notification updates via Socket
   useNotificationSocket(isAuthenticated);
   // A card payment left open when the app was closed: tell the buyer how it ended.
   usePendingPaymentCheck({ enabled: appReady && !showSplash && isAuthenticated, router });
   useEffect(() => {
-    if (!appReady || !isAuthenticated) return;
+    // After the splash: the screens (and so navigation) only exist from then on.
+    if (!appReady || showSplash || !isAuthenticated) return;
     registerPushToken();
     const removeFg = onForegroundNotification(() => {});
-    const removeTap = onNotificationResponse((response) => {
+    const openFromNotification = (response) => {
+      const id = response?.notification?.request?.identifier;
+      if (!response || (id && id === lastHandledNotification)) return;
+      lastHandledNotification = id;
       const data = response.notification.request.content.data;
       if (!data?.route) return;
       try {
@@ -110,9 +125,13 @@ function AppContent() {
         captureException(err, { type: 'deeplink', extra: { route: data.route } });
         router.push('/notifications');
       }
-    });
+    };
+    const removeTap = onNotificationResponse(openFromNotification);
+    // A tap that launched the app from closed happened before this listener existed, so the
+    // listener never sees it: open its screen (e.g. the order) from the launch response.
+    getLaunchNotificationResponse().then(openFromNotification);
     return () => { removeFg(); removeTap(); };
-  }, [appReady, isAuthenticated]);
+  }, [appReady, showSplash, isAuthenticated]);
 
   // After splash fades and app is ready, redirect first-time users to onboarding
   useEffect(() => {

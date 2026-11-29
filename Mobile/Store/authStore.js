@@ -13,6 +13,19 @@ import logger from '../utils/logger';
 
 const log = logger.create('Auth');
 
+// The data cache (notifications, orders, sales, wallet transactions, ...) is saved to the phone
+// so it survives restarts. Drop it at logout, or the next account to log in on this phone is
+// shown the previous account's data. Lazy require: queryClient must not load at import time here.
+function clearCachedUserData() {
+  try {
+    const { queryClient, asyncStoragePersister } = require('../services/queryClient');
+    queryClient.clear();
+    Promise.resolve(asyncStoragePersister.removeClient()).catch(() => {});
+  } catch (err) {
+    log.warn('Could not clear the data cache at logout:', err?.message || err);
+  }
+}
+
 export const useAuthStore = create((set, get) => ({
   user: null,
   isAuthenticated: false,
@@ -215,6 +228,8 @@ export const useAuthStore = create((set, get) => ({
       set({ isAuthenticated: false, user: null });
     } catch {
       set({ isAuthenticated: false, user: null });
+    } finally {
+      clearCachedUserData();
     }
   },
 

@@ -39,6 +39,10 @@ export default function AuthScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // Back to where login was asked for. After a session expiry (or logout) this screen replaced
+  // the previous one, so there may be nothing to go back to: then go Home instead of staying here.
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
   const toggleForm = (isLogin) => {
     setShowLogin(isLogin);
   };
@@ -58,7 +62,7 @@ export default function AuthScreen() {
 
       if (success) {
         showSuccessToast(message);
-        router.back();
+        leave();
       } else {
         showErrorToast(message);
       }
@@ -131,7 +135,7 @@ export default function AuthScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + 10 }]}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.backButton} onPress={leave}>
             <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           <View style={styles.logoContainer}>
