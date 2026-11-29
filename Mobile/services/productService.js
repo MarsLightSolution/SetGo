@@ -1,4 +1,4 @@
-import { API_ENDPOINTS } from '../config/api';
+import { API_ENDPOINTS, fetchV2OrLegacy } from '../config/api';
 import logger from '../utils/logger';
 
 const log = logger.create('Product');
@@ -14,14 +14,18 @@ export const productService = {
         }
       });
 
-      const url = `${API_ENDPOINTS.GET_PRODUCTS}?${queryParams.toString()}`;
-      
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+      // v2 feed when the server has it: category/search in any language, `lang` only picks the
+      // language of the texts (same as the website). The old route matches the category in
+      // the `lang` language only, and the app's categories are English names, so it gets no
+      // `lang` (it answers in English, as before).
+      const legacyParams = new URLSearchParams(queryParams);
+      legacyParams.delete('lang');
+      const init = { method: 'GET', headers: { 'Content-Type': 'application/json' } };
+      const response = await fetchV2OrLegacy(
+        `${API_ENDPOINTS.CATALOG_PRODUCTS}?${queryParams.toString()}`,
+        `${API_ENDPOINTS.GET_PRODUCTS}?${legacyParams.toString()}`,
+        init
+      );
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
