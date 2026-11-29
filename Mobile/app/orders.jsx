@@ -47,9 +47,9 @@ export default function OrdersScreen() {
   } = useSellerOrders(isAuthenticated && activeTab === 'sales');
 
   const transactions = txData?.transactions || [];
-  const walletBalance = txData?.walletBalance || 0;
-  const totalCredit = txData?.totalCredit || 0;
-  const totalDebit = txData?.totalDebit || 0;
+  const walletBalance = Number(txData?.walletBalance) || 0;
+  const totalCredit = Number(txData?.totalCredit) || 0;
+  const totalDebit = Number(txData?.totalDebit) || 0;
 
   const isFetching = { orders: ordersFetching, sales: salesFetching }[activeTab] ?? txFetching;
   const isRefetching = { orders: ordersRefetching, sales: salesRefetching }[activeTab] ?? txRefetching;
@@ -204,19 +204,14 @@ export default function OrdersScreen() {
         ) : (
           // TRANSACTIONS TAB
           <>
-            {isFetching && transactions.length === 0 ? (
+            {isFetching && !txData ? (
               <View style={styles.loadingContainer}>
                 <ActivityIndicator size="large" color="#008235" />
                 <Text style={styles.loadingText}>{t('orders.loadingTransactions')}</Text>
               </View>
-            ) : transactions.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Ionicons name="wallet-outline" size={64} color="#D1D5DB" />
-                <Text style={styles.emptyTitle}>{t('orders.noTransactions')}</Text>
-                <Text style={styles.emptyText}>{t('orders.noTransactionsSubtitle')}</Text>
-              </View>
             ) : (
               <>
+                {/* Balance first: a user with money but no transactions yet must still see it. */}
                 {/* Stats Cards */}
                 <View style={styles.statsContainer}>
                   <View style={[styles.statCard, styles.walletCard]}>
@@ -248,61 +243,81 @@ export default function OrdersScreen() {
                   </View>
                 </View>
 
-                {/* Action Buttons */}
-                <View style={styles.actionButtons}>
-                  <TouchableOpacity style={styles.addMoneyButton}>
-                    <Text style={styles.addMoneyButtonText}>{t('orders.addMoney')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.withdrawButton}>
+                {/* Wallet top-up isn't offered; payouts are handled by support, so "Withdraw"
+                    opens the support form with the request filled in. */}
+                {walletBalance > 0 && (
+                  <TouchableOpacity
+                    style={styles.withdrawButton}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/Chat/raiseQuery',
+                        params: {
+                          issueType: 'wallet_issue',
+                          message: t('orders.withdrawRequest', { amount: walletBalance.toFixed(2) }),
+                        },
+                      })
+                    }
+                  >
                     <Text style={styles.withdrawButtonText}>{t('orders.withdraw')}</Text>
                   </TouchableOpacity>
-                </View>
+                )}
+                <Text style={styles.walletHint}>{t('orders.walletHint')}</Text>
 
-                {/* Transactions List */}
-                <Text style={styles.sectionTitle}>{t('orders.recentTransactions')}</Text>
-                {transactions.map((txn, index) => (
-                  <View key={`${txn.transactionId || index}-${txn.direction}`} style={styles.transactionCard}>
-                    <View style={styles.transactionLeft}>
-                      <View style={styles.transactionIndex}>
-                        <Text style={styles.transactionIndexText}>{index + 1}</Text>
-                      </View>
-                      <View style={styles.transactionInfo}>
-                        <Text style={styles.transactionAmount}>
-                          ₼ {txn.amount.toFixed(2)}
-                        </Text>
-                        <Text style={styles.transactionDate}>
-                          {new Date(txn.createdAt).toLocaleDateString('en-GB')}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.transactionRight}>
-                      <View
-                        style={[
-                          styles.directionBadge,
-                          txn.direction.toLowerCase() === 'credit'
-                            ? styles.creditBadge
-                            : styles.debitBadge,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.directionText,
-                            txn.direction.toLowerCase() === 'credit'
-                              ? styles.creditText
-                              : styles.debitText,
-                          ]}
-                        >
-                          {txn.direction.toUpperCase()}
-                        </Text>
-                      </View>
-
-                      <View style={styles.txnStatusBadge}>
-                        <Text style={styles.txnStatusText}>{txn.status}</Text>
-                      </View>
-                    </View>
+                {transactions.length === 0 ? (
+                  <View style={styles.emptyState}>
+                    <Ionicons name="wallet-outline" size={64} color="#D1D5DB" />
+                    <Text style={styles.emptyTitle}>{t('orders.noTransactions')}</Text>
+                    <Text style={styles.emptyText}>{t('orders.noTransactionsSubtitle')}</Text>
                   </View>
-                ))}
+                ) : (
+                  <>
+                    {/* Transactions List */}
+                    <Text style={styles.sectionTitle}>{t('orders.recentTransactions')}</Text>
+                    {transactions.map((txn, index) => (
+                      <View key={`${txn.transactionId || index}-${txn.direction}`} style={styles.transactionCard}>
+                        <View style={styles.transactionLeft}>
+                          <View style={styles.transactionIndex}>
+                            <Text style={styles.transactionIndexText}>{index + 1}</Text>
+                          </View>
+                          <View style={styles.transactionInfo}>
+                            <Text style={styles.transactionAmount}>
+                              ₼ {(Number(txn.amount) || 0).toFixed(2)}
+                            </Text>
+                            <Text style={styles.transactionDate}>
+                              {new Date(txn.createdAt).toLocaleDateString('en-GB')}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.transactionRight}>
+                          <View
+                            style={[
+                              styles.directionBadge,
+                              String(txn.direction).toLowerCase() === 'credit'
+                                ? styles.creditBadge
+                                : styles.debitBadge,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.directionText,
+                                String(txn.direction).toLowerCase() === 'credit'
+                                  ? styles.creditText
+                                  : styles.debitText,
+                              ]}
+                            >
+                              {String(txn.direction).toUpperCase()}
+                            </Text>
+                          </View>
+
+                          <View style={styles.txnStatusBadge}>
+                            <Text style={styles.txnStatusText}>{txn.status}</Text>
+                          </View>
+                        </View>
+                      </View>
+                    ))}
+                  </>
+                )}
               </>
             )}
           </>
@@ -517,25 +532,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#008235',
   },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 24,
-  },
-  addMoneyButton: {
-    flex: 1,
-    backgroundColor: '#84CC16',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  addMoneyButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
   withdrawButton: {
-    flex: 1,
     backgroundColor: '#EF4444',
     paddingVertical: 14,
     borderRadius: 12,
@@ -545,6 +542,13 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
+  },
+  walletHint: {
+    fontSize: 13,
+    color: '#6B7280',
+    marginTop: 10,
+    marginBottom: 20,
+    lineHeight: 18,
   },
   sectionTitle: {
     fontSize: 18,

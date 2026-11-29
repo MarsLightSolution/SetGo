@@ -58,6 +58,7 @@ import { getAuthToken, getUserId, getUserData } from "../services/secureAuthServ
 import { getFreshAuthToken } from "../services/api";
 import logger from "../utils/logger";
 import { API_ENDPOINTS } from "../config/api";
+import { localizedText } from '../utils/localizedText';
 
 const log = logger.create('PostForm');
 
@@ -830,7 +831,7 @@ const Form = () => {
               </View>
               <View style={styles.shopDetails}>
                 <Text style={styles.shopName}>
-                  {userShop.shopName?.en || userShop.shopName?.az || "Your Shop"}
+                  {localizedText(userShop.shopName) || "Your Shop"}
                 </Text>
                 <Text style={styles.shopHint}>
                   {postToShop

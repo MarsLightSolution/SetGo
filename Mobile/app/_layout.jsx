@@ -150,7 +150,6 @@ function AppContent() {
     '/AccountManagement/Accountsetting',
     '/auth',
     '/filters',
-    '/checkout',
     '/UserInfo/Userinfo',
     '/Chat/chatbot',
     '/Chat/raiseQuery',
@@ -257,14 +256,6 @@ function AppContent() {
           options={{
             presentation: 'modal',
             animation: 'slide_from_bottom'
-          }}
-        />
-
-        <Stack.Screen
-          name="checkout"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
           }}
         />
 

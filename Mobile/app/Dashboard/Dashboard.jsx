@@ -15,6 +15,7 @@ import { useAuthStore } from '../../Store/authStore';
 import { useUserAds } from '../../hooks/useUserQuery';
 import { useTransactions } from '../../hooks/useOrderQuery';
 import { withErrorBoundary } from '../../Components/ErrorBoundary';
+import { localizedText } from '../../utils/localizedText';
 
 function DashboardScreen() {
   const router = useRouter();
@@ -123,7 +124,7 @@ function DashboardScreen() {
               </TouchableOpacity>
             </View>
             {ads.slice(0, 3).map((ad) => {
-              const title = typeof ad.title === 'object' ? ad.title.en : ad.title;
+              const title = localizedText(ad.title);
               return (
                 <TouchableOpacity
                   key={ad._id}

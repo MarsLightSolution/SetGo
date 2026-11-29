@@ -19,6 +19,7 @@ import Icon from 'react-native-vector-icons/Feather';
 import { useTranslation } from 'react-i18next';
 import { IMAGE_BASE_URL } from '../../config/api';
 import { useShopsList } from '../../hooks/useShopQuery';
+import { localizedText } from '../../utils/localizedText';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 48) / 2; // 2 columns with padding
@@ -62,11 +63,7 @@ export default function AllShopsScreen() {
   ];
 
   // Get localized text helper
-  const getLocalizedText = (field) => {
-    if (!field) return '';
-    if (typeof field === 'string') return field;
-    return field.en || field.az || field.ru || '';
-  };
+  const getLocalizedText = (field) => localizedText(field);
 
   const onRefresh = useCallback(() => {
     refetch();

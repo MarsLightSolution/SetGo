@@ -196,7 +196,8 @@
     "walletBalance": "Wallet Balance",
     "totalCredited": "Total Credited",
     "totalDebited": "Total Debited",
-    "addMoney": "Add Money",
+    "walletHint": "Topping up the wallet isn't available. At checkout, whatever your balance doesn't cover is paid by card.",
+    "withdrawRequest": "I would like to withdraw my wallet balance (₼{{amount}}). My bank account (IBAN) for the payout:",
     "withdraw": "Withdraw",
     "recentTransactions": "Recent Transactions",
     "status": {

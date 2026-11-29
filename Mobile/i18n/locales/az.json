@@ -196,7 +196,8 @@
     "walletBalance": "Cüzdan Balansı",
     "totalCredited": "Ümumi Kredit",
     "totalDebited": "Ümumi Debet",
-    "addMoney": "Pul Əlavə et",
+    "walletHint": "Pul kisəsini artırmaq mümkün deyil. Ödəniş zamanı balansın çatmayan hissəsi kartla ödənilir.",
+    "withdrawRequest": "Pul kisəmdəki balansı (₼{{amount}}) çıxarmaq istəyirəm. Ödəniş üçün bank hesabım (IBAN):",
     "withdraw": "Çıxar",
     "recentTransactions": "Son Əməliyyatlar",
     "status": {

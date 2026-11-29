@@ -6,6 +6,7 @@ import { useAuthStore } from "../Store/authStore";
 import { showErrorToast, showSuccessToast } from "../utils/toastify";
 import { API_ENDPOINTS } from "../config/api";
 import logger from "../utils/logger";
+import { getPendingPassword, clearPendingSignup } from "../services/pendingSignup";
 
 const log = logger.create('Confirm');
 
@@ -13,13 +14,14 @@ const log = logger.create('Confirm');
 export default function ConfirmPage() {
   const router = useRouter();
   const { t } = useTranslation();
-  const { email, password } = useLocalSearchParams();
+  const { email } = useLocalSearchParams();
   const [verified, setVerified] = useState(false);
 
   const { login } = useAuthStore();
 
   useEffect(() => {
     let interval;
+    let loginTimer;
 
     const checkStatus = async () => {
       try {
@@ -31,7 +33,15 @@ export default function ConfirmPage() {
           clearInterval(interval);
 
           // auto login after short delay
-          setTimeout(async () => {
+          loginTimer = setTimeout(async () => {
+            const password = getPendingPassword(email);
+            clearPendingSignup();
+            if (!password) {
+              // App restarted since sign-up: the password is not kept, so log in by hand.
+              showSuccessToast(t('confirm.confirmed'));
+              router.replace("/auth");
+              return;
+            }
             try {
               const { success, message } = await login(email, password);
               if (success) {
@@ -56,8 +66,11 @@ export default function ConfirmPage() {
     interval = setInterval(checkStatus, 5000);
     checkStatus();
 
-    return () => clearInterval(interval);
-  }, [email, password]);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(loginTimer);
+    };
+  }, [email]);
 
   return (
     <View style={styles.container}>
