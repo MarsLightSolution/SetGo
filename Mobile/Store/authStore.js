@@ -24,6 +24,20 @@ function clearCachedUserData() {
   } catch (err) {
     log.warn('Could not clear the data cache at logout:', err?.message || err);
   }
+  // Chat: the conversation list and unread counts live in the chat store (memory) and, with
+  // the messages, in AsyncStorage. Offline actions queued by this account (e.g. a shop follow)
+  // must not be replayed as the next one.
+  try {
+    require('./chatStore').useChatStore.getState().reset();
+  } catch (err) {
+    log.warn('Could not reset chat state at logout:', err?.message || err);
+  }
+  const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+  AsyncStorage.getAllKeys()
+    .then((keys) => AsyncStorage.multiRemove(keys.filter((k) =>
+      k.startsWith('messages_') ||
+      ['conversations_cache', 'allUsers_cache', 'unreadCounts', 'setgo_mutation_queue'].includes(k))))
+    .catch(() => {});
 }
 
 export const useAuthStore = create((set, get) => ({

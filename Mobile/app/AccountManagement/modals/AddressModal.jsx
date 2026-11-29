@@ -180,7 +180,9 @@ export const AddressModal = ({
                             value={formData.deliveryAddress.postalCode}
                             onChangeText={(val) => updateAddressField("postalCode", val)}
                             icon="mail"
-                            placeholder="12345"
+                            placeholder="AZ1000"
+                            autoCapitalize="characters"
+                            autoCorrect={false}
                           />
                         </View>
                         <View style={{ flex: 1 }}>

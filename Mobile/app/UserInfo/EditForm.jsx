@@ -15,6 +15,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { API_ENDPOINTS, IMAGE_BASE_URL } from '../../config/api';
 import logger from '../../utils/logger';
 import api, { getFreshAuthToken } from '../../services/api';
+import { localizedText } from '../../utils/localizedText';
+import { invalidateAdCaches } from '../../services/queryClient';
 
 const log = logger.create('EditForm');
 
@@ -22,8 +24,9 @@ export default function EditForm() {
   const router = useRouter();
   const { id } = useLocalSearchParams(); // ✅ catches id from ?id=123
 
+  // Values as loaded: only fields the seller changed are sent (see handleSubmit).
+  const originalRef = useRef(null);
   const [formData, setFormData] = useState({
-    offerType: "offer",
     title: "",
     category: "",
     condition: "",
@@ -50,17 +53,20 @@ export default function EditForm() {
         const { data } = await api.get(API_ENDPOINTS.GET_PRODUCT(id));
         if (data?.data) {
           const product = data.data;
-          setFormData({
-            ...formData,
-            title: product.title?.en || "",
-            category: product.category?.en || "",
+          // Texts in the app language (ads posted in Azerbaijani/Russian have no usable English
+          // text, which left the title empty and the form impossible to save).
+          const loaded = {
+            title: localizedText(product.title),
+            category: localizedText(product.category),
             condition: product.condition || "",
             price: product.price?.toString() || "",
-            description: product.description?.en || "",
+            description: localizedText(product.description),
             postalCode: product.postalCode || "",
             streetNo: product.street || "",
-            name: product.name?.en || "",
-          });
+            name: localizedText(product.name),
+          };
+          originalRef.current = loaded;
+          setFormData((prev) => ({ ...prev, ...loaded }));
           setInitialImages(product.pictures || []);
         } else {
           Alert.alert("Error", "Failed to load ad details");
@@ -89,7 +95,8 @@ export default function EditForm() {
         type: "image/jpeg",
         name: a.uri.split("/").pop(),
       }));
-      if (initialImages.length + selected.length > 8) {
+      // New photos replace all current ones (that is what the server does), so only they count.
+      if (formData.pictures.length + selected.length > 8) {
         Alert.alert("Limit Reached", "You can upload up to 8 images only.");
         return;
       }
@@ -101,16 +108,8 @@ export default function EditForm() {
   };
 
   // Remove image
-  const removeImage = (type, index) => {
-    if (type === "initial") {
-      const updated = [...initialImages];
-      updated.splice(index, 1);
-      setInitialImages(updated);
-    } else {
-      const updated = [...formData.pictures];
-      updated.splice(index, 1);
-      setFormData({ ...formData, pictures: updated });
-    }
+  const removeImage = (index) => {
+    setFormData((prev) => ({ ...prev, pictures: prev.pictures.filter((_, i) => i !== index) }));
   };
 
   const handleChange = (field, value) => {
@@ -124,16 +123,26 @@ export default function EditForm() {
         return;
       }
 
+      const original = originalRef.current || {};
+      const changed = (field) => String(formData[field] ?? "").trim() !== String(original[field] ?? "").trim();
       const updatedData = new FormData();
-      updatedData.append("title[en]", formData.title);
-      updatedData.append("description[en]", formData.description);
-      updatedData.append("name[en]", formData.name);
-      updatedData.append("category[en]", formData.category);
-      updatedData.append("price", formData.price);
-      updatedData.append("postalCode", formData.postalCode);
-      updatedData.append("street", formData.streetNo);
-      updatedData.append("condition", formData.condition);
-      updatedData.append("isSell", formData.offerType === "offer" ? "true" : "false");
+      // Texts are stored per language and the server only translates new ads. An edited text
+      // is saved for every language, so nobody keeps seeing the old wording (or old details).
+      // Unchanged texts are not sent, so their translations stay.
+      const putText = (field) => {
+        if (!changed(field)) return;
+        ["en", "az", "ru"].forEach((lang) => updatedData.append(`${field}[${lang}]`, formData[field].trim()));
+      };
+      putText("title");
+      putText("description");
+      putText("name");
+      putText("category");
+      if (changed("price")) updatedData.append("price", formData.price.trim());
+      if (changed("condition")) updatedData.append("condition", formData.condition.trim());
+      if (changed("postalCode")) updatedData.append("postalCode", formData.postalCode.trim());
+      if (changed("streetNo")) updatedData.append("street", formData.streetNo.trim());
+      // Never send isSell: on the server it means "sold/paused". This form always sent "true",
+      // so every edit marked the ad as sold and removed it from the listings.
 
       formData.pictures.forEach((pic) => {
         updatedData.append("pictures", {
@@ -158,6 +167,7 @@ export default function EditForm() {
         throw new Error(body.message || `Failed to update product (HTTP ${res.status})`);
       }
 
+      invalidateAdCaches(id);
       Alert.alert("Success", "Ad updated successfully!");
       router.back();
     } catch (err) {
@@ -247,11 +257,15 @@ export default function EditForm() {
 
       {/* Image Upload Section */}
       <TouchableOpacity style={styles.uploadBox} onPress={pickImages}>
-        <Text style={styles.uploadText}>Tap to upload images (Max 8)</Text>
+        <Text style={styles.uploadText}>Tap to choose new photos (Max 8)</Text>
+        {initialImages.length > 0 && (
+          <Text style={styles.uploadHint}>New photos replace all current photos.</Text>
+        )}
       </TouchableOpacity>
 
-      {/* Existing Images */}
-      {initialImages.length > 0 && (
+      {/* Current photos: kept unless new ones are chosen (then they are all replaced). The
+          server can't remove single photos, so there is no remove button on these. */}
+      {initialImages.length > 0 && formData.pictures.length === 0 && (
         <View style={styles.imageContainer}>
           {initialImages.map((url, index) => (
             <View key={`initial-${index}`} style={styles.imageWrapper}>
@@ -259,12 +273,6 @@ export default function EditForm() {
                 source={{ uri: `${IMAGE_BASE_URL}/${url.replace(/\\/g, "/")}` }}
                 style={styles.image}
               />
-              <TouchableOpacity
-                style={styles.removeBtn}
-                onPress={() => removeImage("initial", index)}
-              >
-                <Text style={styles.removeText}>×</Text>
-              </TouchableOpacity>
             </View>
           ))}
         </View>
@@ -278,7 +286,7 @@ export default function EditForm() {
               <Image source={{ uri: file.uri }} style={styles.image} />
               <TouchableOpacity
                 style={styles.removeBtn}
-                onPress={() => removeImage("new", index)}
+                onPress={() => removeImage(index)}
               >
                 <Text style={styles.removeText}>×</Text>
               </TouchableOpacity>
@@ -326,6 +334,11 @@ const styles = StyleSheet.create({
   uploadText: {
     color: "#555",
     fontSize: 14,
+  },
+  uploadHint: {
+    color: "#888",
+    fontSize: 12,
+    marginTop: 4,
   },
   imageContainer: {
     flexDirection: "row",

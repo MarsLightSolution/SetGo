@@ -171,6 +171,12 @@ api.interceptors.response.use(
 
       originalRequest._retry = true;
 
+      // Not logged in (guest): there is no session to renew or to "expire" — just fail this
+      // request instead of showing "Session expired" and sending the guest to the login screen.
+      if (!(await getAuthToken()) && !(await getRefreshToken())) {
+        return Promise.reject(error);
+      }
+
       try {
         const newToken = await getOrRefreshToken(true); // force refresh
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
