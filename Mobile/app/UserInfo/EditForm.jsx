@@ -12,7 +12,8 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { API_ENDPOINTS, IMAGE_BASE_URL } from '../../config/api';
+import { useTranslation } from 'react-i18next';
+import { API_ENDPOINTS, IMAGE_BASE_URL, isApiV2 } from '../../config/api';
 import logger from '../../utils/logger';
 import api, { getFreshAuthToken } from '../../services/api';
 import { localizedText } from '../../utils/localizedText';
@@ -20,8 +21,21 @@ import { invalidateAdCaches } from '../../services/queryClient';
 
 const log = logger.create('EditForm');
 
+// Same values as the post form (and the website): ads store the English category name.
+const CATEGORY_OPTIONS = [
+  { key: 'cars', value: 'Cars & Motorcycles' },
+  { key: 'realEstate', value: 'Real Estate' },
+  { key: 'jobs', value: 'Jobs' },
+  { key: 'household', value: 'Household & Furniture' },
+  { key: 'electronics', value: 'Electronics' },
+  { key: 'leisure', value: 'Leisure, Hobby & Neighborhood' },
+  { key: 'service', value: 'Service' },
+  { key: 'other', value: 'Other' },
+];
+
 export default function EditForm() {
   const router = useRouter();
+  const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams(); // ✅ catches id from ?id=123
 
   // Values as loaded: only fields the seller changed are sent (see handleSubmit).
@@ -57,7 +71,8 @@ export default function EditForm() {
           // text, which left the title empty and the form impossible to save).
           const loaded = {
             title: localizedText(product.title),
-            category: localizedText(product.category),
+            // English name (picker value); older ads may only have another language.
+            category: (typeof product.category === "object" && product.category?.en) || localizedText(product.category),
             condition: product.condition || "",
             price: product.price?.toString() || "",
             description: localizedText(product.description),
@@ -124,43 +139,52 @@ export default function EditForm() {
       }
 
       const original = originalRef.current || {};
-      const changed = (field) => String(formData[field] ?? "").trim() !== String(original[field] ?? "").trim();
-      const updatedData = new FormData();
-      // Texts are stored per language and the server only translates new ads. An edited text
-      // is saved for every language, so nobody keeps seeing the old wording (or old details).
-      // Unchanged texts are not sent, so their translations stay.
-      const putText = (field) => {
-        if (!changed(field)) return;
-        ["en", "az", "ru"].forEach((lang) => updatedData.append(`${field}[${lang}]`, formData[field].trim()));
-      };
-      putText("title");
-      putText("description");
-      putText("name");
-      putText("category");
-      if (changed("price")) updatedData.append("price", formData.price.trim());
-      if (changed("condition")) updatedData.append("condition", formData.condition.trim());
-      if (changed("postalCode")) updatedData.append("postalCode", formData.postalCode.trim());
-      if (changed("streetNo")) updatedData.append("street", formData.streetNo.trim());
-      // Never send isSell: on the server it means "sold/paused". This form always sent "true",
-      // so every edit marked the ad as sold and removed it from the listings.
+      const value = (field) => String(formData[field] ?? "").trim();
+      const changed = (field) => value(field) !== String(original[field] ?? "").trim();
+      const TEXTS = ["title", "description", "name"];
 
-      formData.pictures.forEach((pic) => {
-        updatedData.append("pictures", {
-          uri: pic.uri,
-          name: pic.name,
-          type: pic.type,
+      // Only changed fields are sent; unchanged texts keep their translations. isSell is never
+      // sent: on the server it means "sold/paused", and this form used to send "true", so every
+      // edit marked the ad as sold and removed it from the listings.
+      const buildForm = (v2) => {
+        const form = new FormData();
+        if (v2) {
+          // Edit endpoint (same as the website): texts as typed, in the app language; the
+          // server translates them into the other languages, like a new ad.
+          form.append("inputLanguage", String(i18n.language || "en").slice(0, 2));
+          TEXTS.forEach((field) => {
+            if (changed(field) && value(field)) form.append(field, value(field));
+          });
+          if (changed("category") && value("category")) form.append("category", value("category"));
+        } else {
+          // Older server (no edit endpoint): no translation there, so an edited text is saved
+          // for every language and nobody keeps seeing the old wording.
+          [...TEXTS, "category"].forEach((field) => {
+            if (!changed(field) || !value(field)) return;
+            ["en", "az", "ru"].forEach((lang) => form.append(`${field}[${lang}]`, value(field)));
+          });
+        }
+        if (changed("price")) form.append("price", value("price"));
+        if (changed("condition")) form.append("condition", value("condition"));
+        if (changed("postalCode")) form.append("postalCode", value("postalCode"));
+        if (changed("streetNo")) form.append("street", value("streetNo"));
+        formData.pictures.forEach((pic) => {
+          form.append("pictures", { uri: pic.uri, name: pic.name, type: pic.type });
         });
-      });
+        return form;
+      };
 
       setLoading(true);
       // Requires login (seller must own the ad). Don't set Content-Type: fetch adds the
       // multipart boundary itself; a hand-written header without one breaks the upload.
       const token = await getFreshAuthToken();
-      const res = await fetch(API_ENDPOINTS.UPDATE_PRODUCT(id), {
+      const send = (url, v2) => fetch(url, {
         method: "PUT",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: updatedData,
+        body: buildForm(v2),
       });
+      let res = isApiV2() ? await send(API_ENDPOINTS.EDIT_PRODUCT(id), true) : null;
+      if (!res || res.status === 404) res = await send(API_ENDPOINTS.UPDATE_PRODUCT(id), false);
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -202,12 +226,24 @@ export default function EditForm() {
         onChangeText={(text) => handleChange("title", text)}
       />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Category"
-        value={formData.category}
-        onChangeText={(text) => handleChange("category", text)}
-      />
+      {/* A list, like the post form: typed categories never matched the category filters. */}
+      <Text style={styles.label}>{t('filters.category')}</Text>
+      <View style={styles.chips}>
+        {CATEGORY_OPTIONS.map((opt) => {
+          const active = formData.category === opt.value;
+          return (
+            <TouchableOpacity
+              key={opt.value}
+              style={[styles.chip, active && styles.chipActive]}
+              onPress={() => handleChange("category", opt.value)}
+            >
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                {t(`post.categories.${opt.key}`, opt.value)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       <TextInput
         style={styles.input}
@@ -334,6 +370,37 @@ const styles = StyleSheet.create({
   uploadText: {
     color: "#555",
     fontSize: 14,
+  },
+  label: {
+    fontSize: 14,
+    color: "#555",
+    marginBottom: 6,
+  },
+  chips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 12,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    backgroundColor: "#fff",
+  },
+  chipActive: {
+    borderColor: "#2e7d32",
+    backgroundColor: "#e8f5e9",
+  },
+  chipText: {
+    fontSize: 13,
+    color: "#333",
+  },
+  chipTextActive: {
+    color: "#2e7d32",
+    fontWeight: "600",
   },
   uploadHint: {
     color: "#888",

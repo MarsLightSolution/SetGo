@@ -213,10 +213,15 @@ export const API_ENDPOINTS = {
   // --- Products (product.route.js) - /api prefixed ---
   get ADD_PRODUCT() { return pick(`${V2}/products/add`, `${API_URL}/products/add`); },
   GET_PRODUCTS: `${API_URL}/products/getProducts`,
+  // v2 only (use with fetchV2OrLegacy): home feed, same params/response as GET_PRODUCTS but
+  // category and search match every language (the website uses it too).
+  CATALOG_PRODUCTS: `${V2}/catalog/products`,
   GET_PRODUCT: (id) => `${API_URL}/products/product/${id}`,
   USER_ADS: (userId) => `${API_URL}/products/user/${userId}/ads`,
   DELETE_PRODUCT: (id) => pick(`${V2}/products/product/${id}`, `${API_URL}/products/product/${id}`),
   UPDATE_PRODUCT: (id) => pick(`${V2}/products/product/${id}`, `${API_URL}/products/product/${id}`),
+  // v2 only: edit form save — edited texts translated into every language, never marks sold.
+  EDIT_PRODUCT: (id) => `${V2}/products/product/${id}/edit`,
   NEARBY_PRODUCTS: `${API_URL}/products/nearby`,
   PRODUCTS_TRY: `${API_URL}/products/try`,
   MARK_SOLD: (productId) => pick(`${V2}/products/mark-sold/${productId}`, `${API_URL}/products/mark-sold/${productId}`),

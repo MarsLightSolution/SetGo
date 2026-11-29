@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { API_ENDPOINTS } from '../config/api';
+import { useAuthStore } from '../Store/authStore';
 import { productService } from '../services/productService';
 
 // ==================== QUERY KEYS ====================
@@ -48,13 +50,18 @@ const fetchShops = async () => {
  * Home feed products — refetches when filters change.
  * Stale for 5 min.
  */
-export const useFeedProducts = (filters = {}) =>
-  useQuery({
-    queryKey: feedKeys.products(filters),
-    queryFn: () => fetchFeedProducts(filters),
+export const useFeedProducts = (filters = {}) => {
+  // Like the website: texts in the app language, and the user's own ads left out of their feed.
+  const { i18n } = useTranslation();
+  const userId = useAuthStore((s) => s.user?._id || s.user?.userId || null);
+  const query = { ...filters, lang: String(i18n.language || 'en').slice(0, 2), userId };
+  return useQuery({
+    queryKey: feedKeys.products(query),
+    queryFn: () => fetchFeedProducts(query),
     staleTime: 5 * 60 * 1000,
     placeholderData: (prev) => prev, // keep old data visible while new page loads
   });
+};
 
 /**
  * Priority/gallery products shown in the hero section.
