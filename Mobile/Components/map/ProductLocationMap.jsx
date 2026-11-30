@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform, Linking } from 'react-native';
 import MapView, { Circle, PROVIDER_GOOGLE } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 
 const ProductLocationMap = React.memo(function ProductLocationMap({
   latitude,
@@ -10,6 +11,7 @@ const ProductLocationMap = React.memo(function ProductLocationMap({
   postalCode,
   street,
 }) {
+  const { t } = useTranslation();
   if (
     latitude == null ||
     longitude == null ||
@@ -30,7 +32,7 @@ const ProductLocationMap = React.memo(function ProductLocationMap({
 
   const handleOpenInMaps = () => {
     // Encode the title: spaces, "&" or "#" in it otherwise produce an invalid URL.
-    const label = encodeURIComponent(title || 'Product Location');
+    const label = encodeURIComponent(title || t('product.location'));
     const url = Platform.select({
       // https Apple Maps link: always openable on iOS (no LSApplicationQueriesSchemes needed).
       ios: `https://maps.apple.com/?ll=${latitude},${longitude}&q=${label}`,
@@ -75,7 +77,7 @@ const ProductLocationMap = React.memo(function ProductLocationMap({
         <View style={styles.locationInfo}>
           <Ionicons name="location" size={20} color="#16a34a" />
           <View style={styles.locationTextContainer}>
-            <Text style={styles.locationText}>{postalCode || 'Unknown Location'}</Text>
+            <Text style={styles.locationText}>{postalCode || t('product.unknownLocation')}</Text>
             {street ? (
               <Text style={styles.streetText} numberOfLines={1}>{street}</Text>
             ) : null}
@@ -87,7 +89,7 @@ const ProductLocationMap = React.memo(function ProductLocationMap({
           activeOpacity={0.7}
         >
           <Ionicons name="navigate-outline" size={16} color="#fff" />
-          <Text style={styles.openButtonText}>Open in Maps</Text>
+          <Text style={styles.openButtonText}>{t('product.openInMaps')}</Text>
         </TouchableOpacity>
       </View>
     </View>

@@ -1,17 +1,19 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 
 /**
  * StockBadge - Displays product stock/quantity information
  * @param {number} quantity - Available quantity
  */
 const StockBadge = React.memo(function StockBadge({ quantity }) {
+  const { t } = useTranslation();
   if (!quantity || quantity <= 0) {
     return (
       <View style={[styles.container, styles.outOfStock]}>
         <Ionicons name="alert-circle" size={18} color="#dc2626" />
-        <Text style={[styles.text, styles.outOfStockText]}>Out of Stock</Text>
+        <Text style={[styles.text, styles.outOfStockText]}>{t('product.outOfStock')}</Text>
       </View>
     );
   }
@@ -28,10 +30,10 @@ const StockBadge = React.memo(function StockBadge({ quantity }) {
       />
       <View style={styles.textContainer}>
         <Text style={[styles.text, isLowStock && styles.lowStockText]}>
-          {quantity} {quantity === 1 ? 'Unit' : 'Units'} Available
+          {t('product.unitsAvailable', { count: quantity })}
         </Text>
         {isLastOne && (
-          <Text style={styles.urgentText}>• Last one available!</Text>
+          <Text style={styles.urgentText}>• {t('product.lastOne')}</Text>
         )}
         {!isLastOne && isLowStock && (
           <Text style={styles.lowStockWarning}>• Only {quantity} left in stock!</Text>

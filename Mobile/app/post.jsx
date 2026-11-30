@@ -23,12 +23,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import Toast from "react-native-toast-message";
 import { useTranslation } from 'react-i18next';
+import { t as i18nT } from 'i18next';
 
 // Toast helper functions
 const showSuccessToast = (message) => {
   Toast.show({
     type: 'success',
-    text1: 'Success',
+    text1: i18nT('post.toast.success'),
     text2: message,
     position: 'top',
     visibilityTime: 3000,
@@ -38,7 +39,7 @@ const showSuccessToast = (message) => {
 const showErrorToast = (message) => {
   Toast.show({
     type: 'error',
-    text1: 'Error',
+    text1: i18nT('post.toast.error'),
     text2: message,
     position: 'top',
     visibilityTime: 3500,
@@ -48,7 +49,7 @@ const showErrorToast = (message) => {
 const showInfoToast = (message) => {
   Toast.show({
     type: 'info',
-    text1: 'Info',
+    text1: i18nT('post.toast.info'),
     text2: message,
     position: 'top',
     visibilityTime: 3000,
@@ -131,7 +132,7 @@ const Form = () => {
 
         // If no token or userId, redirect to login
         if (!storedToken || !storedUserId) {
-          showErrorToast("Please login to post an ad");
+          showErrorToast(t('post.msg.loginToPost'));
           router.replace("/auth");
           return;
         }
@@ -157,7 +158,7 @@ const Form = () => {
         }
       } catch (error) {
         log.error("Error loading user data:", error);
-        showErrorToast("Authentication error. Please login again.");
+        showErrorToast(t('post.msg.authError'));
         router.replace("/auth");
       } finally {
         setIsCheckingAuth(false);
@@ -258,28 +259,28 @@ const Form = () => {
 
         // Request permission with alert
         Alert.alert(
-          "Location Permission",
-          "SetGo needs your location to help buyers find products near them. This makes your ad more visible to local buyers.",
+          t('post.location.title'),
+          t('post.location.message'),
           [
             {
-              text: "Not Now",
+              text: t('post.location.notNow'),
               style: "cancel",
               onPress: () => {
                 setLocationStatus("denied");
-                showInfoToast("You can enable location later in settings");
+                showInfoToast(t('post.msg.locationLater'));
               },
             },
             {
-              text: "Enable Location",
+              text: t('post.location.enable'),
               onPress: async () => {
                 const { status } = await Location.requestForegroundPermissionsAsync();
                 if (status === "granted") {
                   setLocationStatus("granted");
-                  showSuccessToast("Location enabled");
+                  showSuccessToast(t('post.msg.locationEnabled'));
                   await fetchCurrentLocation();
                 } else {
                   setLocationStatus("denied");
-                  showErrorToast("Location permission denied");
+                  showErrorToast(t('post.msg.locationDenied'));
                 }
               },
             },
@@ -304,7 +305,7 @@ const Form = () => {
         }));
       } catch (error) {
         log.error("Geolocation fetch error:", error);
-        showErrorToast("Could not get current location");
+        showErrorToast(t('post.msg.locationFailed'));
       }
     };
 
@@ -335,7 +336,7 @@ const Form = () => {
   const handleCamera = async () => {
     try {
       if (formData.pictures.length >= 8) {
-        showErrorToast("Maximum 8 pictures allowed");
+        showErrorToast(t('post.msg.maxPictures'));
         return;
       }
 
@@ -343,7 +344,7 @@ const Form = () => {
       if (status !== "granted") {
         const { status: newStatus } = await ImagePicker.requestCameraPermissionsAsync();
         if (newStatus !== "granted") {
-          showErrorToast("Camera permission is required to take photos");
+          showErrorToast(t('post.msg.cameraPermission'));
           return;
         }
       }
@@ -362,7 +363,7 @@ const Form = () => {
           const uri = asset.uri;
 
           if (asset.fileSize && asset.fileSize / 1024 / 1024 > 2) {
-            showErrorToast("Image exceeds 2 MB limit");
+            showErrorToast(t('post.msg.imageTooBig'));
             setLoading(false);
             return;
           }
@@ -387,10 +388,10 @@ const Form = () => {
           setImagePreviews((prev) => [...prev, compressed.uri]);
 
           const totalImages = formData.pictures.length + 1;
-          showSuccessToast(`Photo taken (${totalImages}/8)`);
+          showSuccessToast(t('post.msg.photoTaken', { count: totalImages }));
         } catch (error) {
           log.warn("Error processing camera image:", error);
-          showErrorToast("Failed to process photo");
+          showErrorToast(t('post.msg.photoFailed'));
         }
 
         setLoading(false);
@@ -398,24 +399,24 @@ const Form = () => {
     } catch (error) {
       log.error("Camera error:", error);
       setLoading(false);
-      showErrorToast("Error taking photo: " + error.message);
+      showErrorToast(t('post.msg.photoFailed'));
     }
   };
 
   // Show picker options (camera or gallery)
   const handleAddImage = () => {
     if (formData.pictures.length >= 8) {
-      showErrorToast("Maximum 8 pictures allowed");
+      showErrorToast(t('post.msg.maxPictures'));
       return;
     }
 
     Alert.alert(
-      "Add Photo",
-      "Choose how to add a photo",
+      t('post.addPhoto'),
+      t('post.addPhotoHow'),
       [
-        { text: "Take Photo", onPress: handleCamera },
-        { text: "Choose from Gallery", onPress: handleImagePicker },
-        { text: "Cancel", style: "cancel" },
+        { text: t('post.imagePick.takePhoto'), onPress: handleCamera },
+        { text: t('post.imagePick.chooseGallery'), onPress: handleImagePicker },
+        { text: t('post.imagePick.cancel'), style: "cancel" },
       ]
     );
   };
@@ -424,7 +425,7 @@ const Form = () => {
   const handleImagePicker = async () => {
     try {
       if (formData.pictures.length >= 8) {
-        showErrorToast("Maximum 8 pictures allowed");
+        showErrorToast(t('post.msg.maxPictures'));
         return;
       }
 
@@ -442,7 +443,7 @@ const Form = () => {
 
         for (const asset of result.assets) {
           if (formData.pictures.length + newImages.length >= 8) {
-            showErrorToast("Maximum 8 pictures allowed");
+            showErrorToast(t('post.msg.maxPictures'));
             break;
           }
 
@@ -451,13 +452,13 @@ const Form = () => {
 
             // Check file size (2MB limit)
             if (asset.fileSize && asset.fileSize / 1024 / 1024 > 2) {
-              showErrorToast(`Image exceeds 2 MB limit`);
+              showErrorToast(t('post.msg.imageTooBig'));
               continue;
             }
 
             // Check dimensions
             if (asset.width > 5000 || asset.height > 5000) {
-              showErrorToast("Image exceeds max dimensions (5000x5000)");
+              showErrorToast(t('post.msg.imageTooLarge'));
               continue;
             }
 
@@ -485,7 +486,7 @@ const Form = () => {
             newPreviews.push(compressed.uri);
           } catch (error) {
             log.warn("Error processing image:", error);
-            showErrorToast("Failed to process image");
+            showErrorToast(t('post.msg.imageFailed'));
           }
         }
 
@@ -498,10 +499,10 @@ const Form = () => {
 
           // Show success feedback
           const totalImages = formData.pictures.length + newImages.length;
-          showSuccessToast(`${newImages.length} image${newImages.length > 1 ? 's' : ''} added (${totalImages}/8)`);
+          showSuccessToast(t('post.msg.imagesAdded', { added: newImages.length, count: totalImages }));
           log.info(`Images added: ${newImages.length}, Total: ${totalImages}`);
         } else {
-          showInfoToast("No images were added");
+          showInfoToast(t('post.msg.noImagesAdded'));
         }
 
         setLoading(false);
@@ -509,7 +510,7 @@ const Form = () => {
     } catch (error) {
       log.error("Image picker error:", error);
       setLoading(false);
-      showErrorToast("Error picking images: " + error.message);
+      showErrorToast(t('post.msg.imageFailed'));
     }
   };
 
@@ -519,7 +520,7 @@ const Form = () => {
 
     setFormData((prev) => ({ ...prev, pictures: updatedPictures }));
     setImagePreviews(updatedPreviews);
-    showInfoToast(`Image removed (${updatedPictures.length}/8 remaining)`);
+    showInfoToast(t('post.msg.imageRemoved', { count: updatedPictures.length }));
   };
 
   const handleChange = (name, value) => {
@@ -533,52 +534,52 @@ const Form = () => {
 
   const handleSubmit = async () => {
     if (!userId) {
-      showErrorToast("Please login to post an ad");
+      showErrorToast(t('post.msg.loginToPost'));
       return;
     }
 
     // Validation
     const currentErrors = {};
-    if (!formData.title.trim()) currentErrors.title = "Title is required";
-    if (formData.title.length > 24) currentErrors.title = "Title must be 24 characters or less";
-    if (!formData.category.trim()) currentErrors.category = "Category is required";
-    if (!formData.price.trim()) currentErrors.price = "Price is required";
-    else if (!/^\d+$/.test(formData.price)) currentErrors.price = "Price must be a number";
-    if (!formData.description.trim()) currentErrors.description = "Description is required";
-    if (!formData.postalCode.trim()) currentErrors.postalCode = "Postal code is required";
+    if (!formData.title.trim()) currentErrors.title = t('post.titleRequired');
+    if (formData.title.length > 24) currentErrors.title = t('post.titleTooLong');
+    if (!formData.category.trim()) currentErrors.category = t('post.categoryRequired');
+    if (!formData.price.trim()) currentErrors.price = t('post.priceRequired');
+    else if (!/^\d+$/.test(formData.price)) currentErrors.price = t('post.priceInvalid');
+    if (!formData.description.trim()) currentErrors.description = t('post.descriptionRequired');
+    if (!formData.postalCode.trim()) currentErrors.postalCode = t('post.postalCodeRequired');
     // Azerbaijani postal codes are 4 digits (AZ1000); the server rejects anything else. The app
     // used to require 6 digits, so no ad could be posted.
-    else if (!/^\d{4}$/.test(formData.postalCode.trim())) currentErrors.postalCode = "Postal code must be 4 digits, e.g. 1000 (AZ1000)";
-    if (formData.location.length > 50) currentErrors.location = "Location must be 50 characters or less";
+    else if (!/^\d{4}$/.test(formData.postalCode.trim())) currentErrors.postalCode = t('post.msg.postalCode4');
+    if (formData.location.length > 50) currentErrors.location = t('post.msg.locationTooLong');
 
     // Quantity validation
     if (!formData.quantity || formData.quantity < 1) {
-      currentErrors.quantity = "Quantity must be at least 1";
+      currentErrors.quantity = t('post.msg.quantityMin');
     } else if (formData.quantity > 10000) {
-      currentErrors.quantity = "Quantity cannot exceed 10,000";
+      currentErrors.quantity = t('post.msg.quantityMax');
     }
 
     setErrors(currentErrors);
 
     if (Object.keys(currentErrors).length > 0) {
-      showErrorToast("Please fix the errors in the form");
+      showErrorToast(t('post.msg.fixErrors'));
       return;
     }
 
     if (!formData.termsAccepted) {
-      showErrorToast("Please accept the terms and conditions");
+      showErrorToast(t('post.msg.acceptTerms'));
       return;
     }
 
     if (formData.pictures.length === 0) {
-      showErrorToast("Please add at least one picture");
+      showErrorToast(t('post.msg.addPicture'));
       return;
     }
 
     // Get the name - ensure it's not empty
     const sellerName = formData.name || username || "User";
     if (!sellerName || sellerName.trim() === "") {
-      showErrorToast("Name is required. Please update your profile.");
+      showErrorToast(t('post.msg.nameRequired'));
       return;
     }
 
@@ -619,7 +620,7 @@ const Form = () => {
     try {
       setLoading(true);
       setIsSubmitting(true);
-      setSubmissionStatus("Preparing images...");
+      setSubmissionStatus(t('post.status.preparing'));
 
       log.info("=== SUBMIT START ===");
       log.info("Pictures count:", formData.pictures.length);
@@ -627,7 +628,7 @@ const Form = () => {
       // Append pictures - backend expects field name "pictures"
       for (let index = 0; index < formData.pictures.length; index++) {
         const pic = formData.pictures[index];
-        setSubmissionStatus(`Processing image ${index + 1} of ${formData.pictures.length}...`);
+        setSubmissionStatus(t('post.status.processingN', { n: index + 1, total: formData.pictures.length }));
         log.info(`Image ${index}:`, {
           uri: pic.uri?.substring(0, 100),
           type: pic.type,
@@ -654,7 +655,7 @@ const Form = () => {
           log.info(`Image ${index} appended to FormData`);
         } catch (imgError) {
           log.error(`CRASH at image ${index}:`, imgError.message, imgError);
-          showErrorToast(`Failed to process image ${index + 1}`);
+          showErrorToast(t('post.msg.imageNFailed', { n: index + 1 }));
           setLoading(false);
           setIsSubmitting(false);
           return;
@@ -662,7 +663,7 @@ const Form = () => {
       }
 
       log.info("All images appended, getting auth token...");
-      setSubmissionStatus("Uploading to server...");
+      setSubmissionStatus(t('post.uploadingServer'));
 
       // Fresh token (refreshed if it expired while the form was open)
       const currentToken = await getFreshAuthToken();
@@ -673,7 +674,7 @@ const Form = () => {
         headers['Authorization'] = `Bearer ${currentToken}`;
       } else {
         log.error("No auth token available!");
-        showErrorToast("Please login again to post an ad");
+        showErrorToast(t('post.msg.loginAgain'));
         setLoading(false);
         setIsSubmitting(false);
         return;
@@ -708,7 +709,7 @@ const Form = () => {
       clearTimeout(timeoutId);
 
       log.info("Response received, status:", response.status);
-      setSubmissionStatus("Processing response...");
+      setSubmissionStatus(t('post.status.response'));
 
       const contentType = response.headers.get("content-type");
       log.info("Response content-type:", contentType);
@@ -718,10 +719,10 @@ const Form = () => {
         log.info("Response JSON:", JSON.stringify(result).substring(0, 200));
 
         if (response.ok) {
-          setSubmissionStatus("Success!");
+          setSubmissionStatus(t('post.status.done'));
           const successMessage = hasShop && postToShop
-            ? "Product added to your shop!"
-            : "Ad published successfully!";
+            ? t('post.msg.addedToShop')
+            : t('post.uploadSuccess');
           showSuccessToast(successMessage);
           invalidateAdCaches(); // the new ad shows in My Ads, the home feed and the shop now
 
@@ -750,21 +751,21 @@ const Form = () => {
           router.back();
         } else {
           log.error("Server error:", result);
-          showErrorToast(result.message || "Failed to publish ad");
+          showErrorToast(result.message || t('post.msg.publishFailed'));
         }
       } else {
         const errorText = await response.text();
         log.error("Non-JSON response:", response.status, errorText?.substring(0, 300));
-        showErrorToast(`Server error (${response.status}). Please try again`);
+        showErrorToast(t('post.msg.serverError', { status: response.status }));
       }
     } catch (error) {
       if (error.name === 'AbortError') {
         log.error("Upload timed out - server may be unreachable");
-        showErrorToast("Upload timed out. Check your connection and try again.");
+        showErrorToast(t('post.uploadTimeout'));
       } else {
         log.error("Submit CRASH:", error.message);
         log.error("Error stack:", error.stack);
-        showErrorToast(`Error: ${error.message || "Network error. Please check your connection"}`);
+        showErrorToast(t('post.msg.networkError'));
       }
     } finally {
       log.info("=== SUBMIT END ===");
@@ -800,9 +801,9 @@ const Form = () => {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <ActivityIndicator size="large" color="#008235" />
-            <Text style={styles.modalTitle}>Publishing Your Ad</Text>
+            <Text style={styles.modalTitle}>{t('post.publishingTitle')}</Text>
             <Text style={styles.modalStatus}>{submissionStatus}</Text>
-            <Text style={styles.modalHint}>Please wait, do not close the app</Text>
+            <Text style={styles.modalHint}>{t('post.publishingNote')}</Text>
           </View>
         </View>
       </Modal>
@@ -820,7 +821,7 @@ const Form = () => {
         <TouchableOpacity onPress={() => router.back()}>
           <Icon name="arrow-left" size={24} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Post an Ad</Text>
+        <Text style={styles.headerTitle}>{t('post.title')}</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -834,18 +835,18 @@ const Form = () => {
               </View>
               <View style={styles.shopDetails}>
                 <Text style={styles.shopName}>
-                  {localizedText(userShop.shopName) || "Your Shop"}
+                  {localizedText(userShop.shopName) || t('post.shop.yourShop')}
                 </Text>
                 <Text style={styles.shopHint}>
                   {postToShop
-                    ? "Product will be posted to your shop"
-                    : "Product will be posted individually"}
+                    ? t('post.shop.toShop')
+                    : t('post.shop.individually')}
                 </Text>
               </View>
             </View>
             <View style={styles.toggleContainer}>
               <Text style={[styles.toggleLabel, !postToShop && styles.toggleLabelActive]}>
-                Individual
+                {t('post.shop.individual')}
               </Text>
               <Switch
                 value={postToShop}
@@ -854,7 +855,7 @@ const Form = () => {
                 thumbColor={postToShop ? "#008235" : "#9CA3AF"}
               />
               <Text style={[styles.toggleLabel, postToShop && styles.toggleLabelActive]}>
-                Shop
+                {t('product.shopBadge')}
               </Text>
             </View>
           </View>
@@ -862,12 +863,12 @@ const Form = () => {
 
         {/* Ad Details */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Ad Details</Text>
+          <Text style={styles.sectionTitle}>{t('post.sectionAdDetails')}</Text>
 
           {/* Input Language */}
           <View style={styles.inputContainer}>
             <CustomSelect
-              label="Language of Input"
+              label={t('post.inputLanguageLabel')}
               value={formData.inputLanguage}
               onChange={(value) => handleChange("inputLanguage", value)}
               options={[
@@ -875,36 +876,36 @@ const Form = () => {
                 { label: 'Azərbaycan', value: 'az' },
                 { label: 'Русский', value: 'ru' },
               ]}
-              placeholder="Select language"
+              placeholder={t('post.selectLanguage')}
             />
           </View>
 
           {/* Title */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>
-              Title <Text style={styles.required}>*</Text>
+              {t('post.fields.title')} <Text style={styles.required}>*</Text>
             </Text>
             <TextInput
               style={[styles.input, errors.title && styles.inputError]}
               value={formData.title}
               onChangeText={(text) => handleChange("title", text)}
-              placeholder="What are you selling?"
+              placeholder={t('post.titlePlaceholder')}
               placeholderTextColor="#9CA3AF"
               maxLength={24}
             />
             {errors.title && <Text style={styles.errorText}>{errors.title}</Text>}
-            <Text style={styles.helperText}>{24 - formData.title.length} characters left</Text>
+            <Text style={styles.helperText}>{t('post.titleCharsLeft', { count: 24 - formData.title.length })}</Text>
           </View>
 
           {/* Category */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>
-              Category <Text style={styles.required}>*</Text>
+              {t('post.fields.category')} <Text style={styles.required}>*</Text>
             </Text>
             <CustomSelect
               value={formData.category}
               onChange={(value) => handleChange("category", value)}
-              placeholder="Select a category"
+              placeholder={t('post.categoryPlaceholder')}
               error={errors.category}
               options={[
                 { label: t('post.categories.cars'),        value: 'Cars & Motorcycles' },
@@ -923,7 +924,7 @@ const Form = () => {
           {/* Price */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>
-              Price <Text style={styles.required}>*</Text>
+              {t('post.fields.price')} <Text style={styles.required}>*</Text>
             </Text>
             <View style={styles.priceInputContainer}>
               <TextInput
@@ -942,10 +943,10 @@ const Form = () => {
           {/* Quantity Section */}
           <View style={styles.quantitySection}>
             <View style={styles.quantityHeader}>
-              <Text style={styles.quantityLabel}>Available Units</Text>
+              <Text style={styles.quantityLabel}>{t('post.unitsLabel')}</Text>
               <View style={styles.bulkToggle}>
                 <Text style={[styles.toggleLabel, !isBulkListing && styles.toggleLabelActive]}>
-                  Single
+                  {t('post.single')}
                 </Text>
                 <Switch
                   value={isBulkListing}
@@ -959,7 +960,7 @@ const Form = () => {
                   thumbColor={isBulkListing ? "#008235" : "#9CA3AF"}
                 />
                 <Text style={[styles.toggleLabel, isBulkListing && styles.toggleLabelActive]}>
-                  Bulk
+                  {t('post.bulk')}
                 </Text>
               </View>
             </View>
@@ -970,19 +971,19 @@ const Form = () => {
                   style={[styles.input, errors.quantity && styles.inputError]}
                   value={formData.quantity.toString()}
                   onChangeText={(text) => handleChange("quantity", parseInt(text) || 1)}
-                  placeholder="Number of units"
+                  placeholder={t('post.unitsPlaceholder')}
                   placeholderTextColor="#9CA3AF"
                   keyboardType="numeric"
                 />
                 {errors.quantity && <Text style={styles.errorText}>{errors.quantity}</Text>}
-                <Text style={styles.helperText}>Enter the number of units available</Text>
+                <Text style={styles.helperText}>{t('post.unitsHint')}</Text>
               </View>
             ) : (
               <View style={styles.singleUnitDisplay}>
                 <View style={styles.unitBadge}>
                   <Text style={styles.unitBadgeText}>1</Text>
                 </View>
-                <Text style={styles.singleUnitText}>This listing is for 1 unit</Text>
+                <Text style={styles.singleUnitText}>{t('post.unitNote')}</Text>
               </View>
             )}
           </View>
@@ -1001,20 +1002,20 @@ const Form = () => {
           {/* Description */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>
-              Description <Text style={styles.required}>*</Text>
+              {t('post.fields.description')} <Text style={styles.required}>*</Text>
             </Text>
             <TextInput
               style={[styles.input, styles.textArea, errors.description && styles.inputError]}
               value={formData.description}
               onChangeText={(text) => handleChange("description", text)}
-              placeholder="Describe your item"
+              placeholder={t('post.descriptionPlaceholder')}
               placeholderTextColor="#9CA3AF"
               multiline
               numberOfLines={4}
               maxLength={maxDescriptionLength}
             />
             <Text style={styles.helperText}>
-              {maxDescriptionLength - formData.description.length} characters left
+              {t('post.titleCharsLeft', { count: maxDescriptionLength - formData.description.length })}
             </Text>
             {errors.description && <Text style={styles.errorText}>{errors.description}</Text>}
           </View>
@@ -1024,13 +1025,13 @@ const Form = () => {
         <View style={styles.section}>
           <View style={styles.picturesHeader}>
             <Text style={styles.label}>
-              Pictures <Text style={styles.required}>*</Text>
+              {t('post.fields.pictures')} <Text style={styles.required}>*</Text>
             </Text>
             {imagePreviews.length > 0 && (
               <View style={styles.imageCountBadge}>
                 <Ionicons name="images" size={14} color="#008235" />
                 <Text style={styles.imageCountText}>
-                  {imagePreviews.length}/8 attached
+                  {t('post.pics.attachedShort', { count: imagePreviews.length })}
                 </Text>
               </View>
             )}
@@ -1042,10 +1043,10 @@ const Form = () => {
               <Ionicons name="checkmark-circle" size={24} color="#008235" />
               <View style={styles.imageSuccessBannerText}>
                 <Text style={styles.imageSuccessTitle}>
-                  {imagePreviews.length} image{imagePreviews.length > 1 ? 's' : ''} attached
+                  {t('post.pics.attached', { count: imagePreviews.length })}
                 </Text>
                 <Text style={styles.imageSuccessSubtitle}>
-                  Scroll down to see previews • Tap to add more
+                  {t('post.pics.scrollHint')}
                 </Text>
               </View>
             </View>
@@ -1062,7 +1063,7 @@ const Form = () => {
             {loading ? (
               <View style={styles.uploadContent}>
                 <ActivityIndicator size="large" color="#008235" />
-                <Text style={styles.uploadText}>Processing images...</Text>
+                <Text style={styles.uploadText}>{t('post.processingImages')}</Text>
               </View>
             ) : (
               <View style={styles.uploadContent}>
@@ -1078,13 +1079,13 @@ const Form = () => {
                   ]}
                 >
                   {imagePreviews.length > 0
-                    ? "Tap to add more images"
-                    : "Tap to upload images"}
+                    ? t('post.pics.addMore')
+                    : t('post.pics.upload')}
                 </Text>
                 <Text style={styles.uploadSubtext}>
                   {imagePreviews.length > 0
-                    ? `${8 - imagePreviews.length} more slots available`
-                    : "Up to 8 images, max 2MB each"}
+                    ? t('post.pics.slotsLeft', { count: 8 - imagePreviews.length })
+                    : t('post.pics.limits')}
                 </Text>
               </View>
             )}
@@ -1093,7 +1094,7 @@ const Form = () => {
           {imagePreviews.length > 0 && (
             <>
               <View style={styles.attachedImagesHeader}>
-                <Text style={styles.attachedImagesLabel}>Image Previews:</Text>
+                <Text style={styles.attachedImagesLabel}>{t('post.pics.previews')}</Text>
               </View>
               <View style={styles.imageGrid}>
                 {imagePreviews.map((uri, idx) => (
@@ -1123,16 +1124,16 @@ const Form = () => {
         {/* Location */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            Location
+            {t('product.location')}
             {hasShop && postToShop && (
-              <Text style={styles.autoFillHint}> (Auto-filled from shop)</Text>
+              <Text style={styles.autoFillHint}> ({t('post.autoFilledShop')})</Text>
             )}
           </Text>
 
           <View style={styles.row}>
             <View style={[styles.inputContainer, styles.flex1]}>
               <Text style={styles.label}>
-                Postal Code <Text style={styles.required}>*</Text>
+                {t('post.fields.postalCode')} <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={[styles.input, errors.postalCode && styles.inputError]}
@@ -1147,12 +1148,12 @@ const Form = () => {
             </View>
 
             <View style={[styles.inputContainer, styles.flex1]}>
-              <Text style={styles.label}>City</Text>
+              <Text style={styles.label}>{t('post.cityLabel')}</Text>
               <TextInput
                 style={[styles.input, errors.location && styles.inputError]}
                 value={formData.location}
                 onChangeText={(text) => handleChange("location", text)}
-                placeholder="Enter city"
+                placeholder={t('post.cityPlaceholder')}
                 placeholderTextColor="#9CA3AF"
                 maxLength={50}
               />
@@ -1161,12 +1162,12 @@ const Form = () => {
           </View>
 
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Street Address</Text>
+            <Text style={styles.label}>{t('post.streetLabel')}</Text>
             <TextInput
               style={styles.input}
               value={formData.streetNo}
               onChangeText={(text) => handleChange("streetNo", text)}
-              placeholder="Enter street address (optional)"
+              placeholder={t('post.streetPlaceholder')}
               placeholderTextColor="#9CA3AF"
             />
           </View>
@@ -1178,22 +1179,22 @@ const Form = () => {
             <View style={[styles.checkbox, formData.showFullAddress && styles.checkboxChecked]}>
               {formData.showFullAddress && <Icon name="check" size={16} color="white" />}
             </View>
-            <Text style={styles.checkboxLabel}>Show full address in ad</Text>
+            <Text style={styles.checkboxLabel}>{t('post.showFullAddress')}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Your Details */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your Details</Text>
+          <Text style={styles.sectionTitle}>{t('post.yourDetails')}</Text>
 
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Name</Text>
+            <Text style={styles.label}>{t('post.nameLabel')}</Text>
             <TextInput
               style={[styles.input, styles.disabledInput]}
               value={username}
               editable={false}
             />
-            <Text style={styles.helperText}>Name cannot be changed</Text>
+            <Text style={styles.helperText}>{t('post.nameNote')}</Text>
           </View>
 
           <TouchableOpacity
@@ -1203,7 +1204,7 @@ const Form = () => {
             <View style={[styles.checkbox, formData.subscribe && styles.checkboxChecked]}>
               {formData.subscribe && <Icon name="check" size={16} color="white" />}
             </View>
-            <Text style={styles.checkboxLabel}>Subscribe to updates about your ads</Text>
+            <Text style={styles.checkboxLabel}>{t('post.subscribeUpdates')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -1216,10 +1217,10 @@ const Form = () => {
             <View style={[styles.checkbox, formData.termsAccepted && styles.checkboxChecked]}>
               {formData.termsAccepted && <Icon name="check" size={16} color="white" />}
             </View>
-            <Text style={styles.checkboxLabel}>I accept the terms and conditions</Text>
+            <Text style={styles.checkboxLabel}>{t('post.acceptTerms')}</Text>
           </TouchableOpacity>
           <Text style={styles.termsText}>
-            By posting this ad, you agree to our Terms of Use and Privacy Policy
+            {t('post.termsNote')}
           </Text>
         </View>
 
@@ -1237,7 +1238,7 @@ const Form = () => {
                 <Ionicons name="storefront" size={20} color="white" style={{ marginRight: 8 }} />
               )}
               <Text style={styles.submitButtonText}>
-                {hasShop && postToShop ? "Publish to Shop" : "Publish Ad"}
+                {hasShop && postToShop ? t('post.publishToShop') : t('post.publishButton')}
               </Text>
             </View>
           )}
@@ -1250,9 +1251,9 @@ const Form = () => {
               <Ionicons name="storefront" size={24} color="#008235" />
             </View>
             <View style={styles.createShopContent}>
-              <Text style={styles.createShopTitle}>Want to sell more?</Text>
+              <Text style={styles.createShopTitle}>{t('post.shop.ctaTitle')}</Text>
               <Text style={styles.createShopText}>
-                Create your own shop and reach more customers
+                {t('post.shop.ctaText')}
               </Text>
             </View>
           </View>

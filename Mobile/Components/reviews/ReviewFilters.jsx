@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 
 /**
  * ReviewFilters - Filter and sort controls for reviews
@@ -10,16 +11,17 @@ import { Ionicons } from '@expo/vector-icons';
  * @param {function} onSortChange - Callback when sort changes
  */
 const ReviewFilters = React.memo(function ReviewFilters({ filterRating, sortBy, onFilterChange, onSortChange }) {
+  const { t } = useTranslation();
   const sortOptions = [
-    { value: 'recent', label: 'Most Recent' },
-    { value: 'helpful', label: 'Most Helpful' },
-    { value: 'highest', label: 'Highest Rating' },
-    { value: 'lowest', label: 'Lowest Rating' },
+    { value: 'recent', label: t('reviews.sortRecent') },
+    { value: 'helpful', label: t('reviews.sortHelpful') },
+    { value: 'highest', label: t('reviews.sortHighest') },
+    { value: 'lowest', label: t('reviews.sortLowest') },
   ];
 
   const [showSortMenu, setShowSortMenu] = React.useState(false);
 
-  const currentSortLabel = sortOptions.find(opt => opt.value === sortBy)?.label || 'Sort';
+  const currentSortLabel = sortOptions.find(opt => opt.value === sortBy)?.label || t('reviews.sort');
 
   return (
     <View style={styles.container}>
@@ -35,7 +37,7 @@ const ReviewFilters = React.memo(function ReviewFilters({ filterRating, sortBy, 
           activeOpacity={0.7}
         >
           <Text style={[styles.filterChipText, filterRating === null && styles.filterChipTextActive]}>
-            All
+            {t('shops.categories.all')}
           </Text>
         </TouchableOpacity>
 

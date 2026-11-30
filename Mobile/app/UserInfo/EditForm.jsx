@@ -86,11 +86,11 @@ export default function EditForm() {
           setFormData((prev) => ({ ...prev, ...loaded }));
           setInitialImages(product.pictures || []);
         } else {
-          Alert.alert("Error", "Failed to load ad details");
+          Alert.alert(t("product.errorTitle"), t("editAd.loadFailed"));
         }
       } catch (err) {
         log.error(err);
-        Alert.alert("Error", "Error fetching ad details");
+        Alert.alert(t("product.errorTitle"), t("editAd.loadFailed"));
       } finally {
         setLoading(false);
       }
@@ -114,7 +114,7 @@ export default function EditForm() {
       }));
       // New photos replace all current ones (that is what the server does), so only they count.
       if (formData.pictures.length + selected.length > 8) {
-        Alert.alert("Limit Reached", "You can upload up to 8 images only.");
+        Alert.alert(t("editAd.limitTitle"), t("post.msg.maxPictures"));
         return;
       }
       setFormData((prev) => ({
@@ -136,7 +136,7 @@ export default function EditForm() {
   const handleSubmit = async () => {
     try {
       if (!formData.title.trim() || !formData.price.trim()) {
-        Alert.alert("Validation Error", "Please fill all required fields.");
+        Alert.alert(t("product.errorTitle"), t("editAd.requiredFields"));
         return;
       }
 
@@ -194,11 +194,11 @@ export default function EditForm() {
       }
 
       invalidateAdCaches(id);
-      Alert.alert("Success", "Ad updated successfully!");
+      Alert.alert(t("myAds.successTitle"), t("editAd.updated"));
       router.back();
     } catch (err) {
       log.error("Update error:", err);
-      Alert.alert("Error", "Failed to update ad.");
+      Alert.alert(t("product.errorTitle"), t("editAd.updateFailed"));
     } finally {
       setLoading(false);
     }
@@ -219,11 +219,11 @@ export default function EditForm() {
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Edit Advertisement</Text>
+      <Text style={styles.title}>{t("editAd.title")}</Text>
 
       <TextInput
         style={styles.input}
-        placeholder="Title"
+        placeholder={t("post.fields.title")}
         value={formData.title}
         onChangeText={(text) => handleChange("title", text)}
       />
@@ -269,7 +269,7 @@ export default function EditForm() {
 
       <TextInput
         style={styles.input}
-        placeholder="Price"
+        placeholder={t("post.fields.price")}
         keyboardType="numeric"
         value={formData.price}
         onChangeText={(text) => handleChange("price", text)}
@@ -277,7 +277,7 @@ export default function EditForm() {
 
       <TextInput
         style={[styles.input, { height: 100 }]}
-        placeholder="Description"
+        placeholder={t("post.fields.description")}
         multiline
         maxLength={maxDescriptionLength}
         value={formData.description}
@@ -286,7 +286,7 @@ export default function EditForm() {
 
       <TextInput
         style={styles.input}
-        placeholder="Postal Code"
+        placeholder={t("post.fields.postalCode")}
         keyboardType="numeric"
         value={formData.postalCode}
         onChangeText={(text) => handleChange("postalCode", text)}
@@ -294,23 +294,23 @@ export default function EditForm() {
 
       <TextInput
         style={styles.input}
-        placeholder="Street No"
+        placeholder={t("post.streetLabel")}
         value={formData.streetNo}
         onChangeText={(text) => handleChange("streetNo", text)}
       />
 
       <TextInput
         style={styles.input}
-        placeholder="Your Name"
+        placeholder={t("post.nameLabel")}
         value={formData.name}
         onChangeText={(text) => handleChange("name", text)}
       />
 
       {/* Image Upload Section */}
       <TouchableOpacity style={styles.uploadBox} onPress={pickImages}>
-        <Text style={styles.uploadText}>Tap to choose new photos (Max 8)</Text>
+        <Text style={styles.uploadText}>{t("editAd.choosePhotos")}</Text>
         {initialImages.length > 0 && (
-          <Text style={styles.uploadHint}>New photos replace all current photos.</Text>
+          <Text style={styles.uploadHint}>{t("editAd.photosReplace")}</Text>
         )}
       </TouchableOpacity>
 
@@ -348,7 +348,7 @@ export default function EditForm() {
 
       {/* Submit */}
       <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit}>
-        <Text style={styles.submitText}>Update Ad</Text>
+        <Text style={styles.submitText}>{t("editAd.update")}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

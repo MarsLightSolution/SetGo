@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useFilters } from '../../context/FilterContext';
+import { categoryLabel } from '../../utils/categoryLabel';
 
 const CATEGORIES = [
   { key: 'Cars & Motorcycles',         icon: 'car',            color: '#EF4444', bg: '#FEF2F2' },
@@ -45,7 +46,7 @@ export default function CategoriesScreen() {
       <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
         <Ionicons name={item.icon} size={28} color={item.color} />
       </View>
-      <Text style={styles.cardLabel} numberOfLines={2}>{item.key}</Text>
+      <Text style={styles.cardLabel} numberOfLines={2}>{categoryLabel(item.key)}</Text>
       <Ionicons name="chevron-forward" size={16} color="#9CA3AF" style={styles.chevron} />
     </TouchableOpacity>
   );
@@ -57,7 +58,7 @@ export default function CategoriesScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color="#111827" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('home.categories.general')}</Text>
+        <Text style={styles.headerTitle}>{t('shops.categoriesTitle')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
