@@ -45,14 +45,14 @@ export default function ConfirmPage() {
             try {
               const { success, message } = await login(email, password);
               if (success) {
-                showSuccessToast("Logged in successfully!");
+                showSuccessToast(t('auth.loggedIn'));
                 router.replace("/"); // go to Home
               } else {
                 showErrorToast(message || "Login failed");
                 router.replace("/auth"); // fallback to login
               }
             } catch (err) {
-              showErrorToast("Network error. Please try again");
+              showErrorToast(t('errors.networkRetry'));
               log.error("Auto login error:", err);
             }
           }, 1500);

@@ -1,4 +1,5 @@
 import React from "react"
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -50,7 +51,7 @@ const renderHeader = (title, subtitle, showBack, goBack) => (
  */
 export const NotificationsScreen = ({ formData, toggleLoading, handleNewsletterToggle, handleMessagesToggle, goBack }) => (
   <View style={styles.screen}>
-    {renderHeader("Notifications", "Manage preferences", true, goBack)}
+    {renderHeader(t('notifications.title'), t('account.notifications.subtitle'), true, goBack)}
 
     <ScrollView style={styles.content} contentContainerStyle={styles.contentPadding}>
       <AnimatedCard>
@@ -60,8 +61,8 @@ export const NotificationsScreen = ({ formData, toggleLoading, handleNewsletterT
               <Feather name="mail" size={20} color="#008235" />
             </View>
             <View style={styles.toggleTextContainer}>
-              <Text style={styles.toggleTitle}>Newsletter</Text>
-              <Text style={styles.toggleDesc}>Weekly updates and tips</Text>
+              <Text style={styles.toggleTitle}>{t('account.notifications.newsletter')}</Text>
+              <Text style={styles.toggleDesc}>{t('account.notifications.newsletterDesc')}</Text>
             </View>
           </View>
           <AnimatedToggle
@@ -79,8 +80,8 @@ export const NotificationsScreen = ({ formData, toggleLoading, handleNewsletterT
               <Feather name="message-circle" size={20} color="#008235" />
             </View>
             <View style={styles.toggleTextContainer}>
-              <Text style={styles.toggleTitle}>Messages from Users</Text>
-              <Text style={styles.toggleDesc}>Direct messages from other users</Text>
+              <Text style={styles.toggleTitle}>{t('account.notifications.messages')}</Text>
+              <Text style={styles.toggleDesc}>{t('account.notifications.messagesDesc')}</Text>
             </View>
           </View>
           <AnimatedToggle

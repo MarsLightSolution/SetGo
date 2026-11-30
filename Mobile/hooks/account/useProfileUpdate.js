@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react';
+import { t } from 'i18next';
 import { Alert } from 'react-native';
 import { accountService } from '../../services/accountService';
 import { saveAccountUser } from './saveAccountUser';
@@ -30,12 +31,12 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
    */
   const updateUsername = async (tempUsername, onSuccess) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
     if (!tempUsername || tempUsername.trim() === '') {
-      Alert.alert('Error', 'Please enter a username');
+      Alert.alert(t('account.error'), t('account.username.required'));
       return;
     }
 
@@ -47,10 +48,10 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
       setUserData(updatedUser);
       setFormData({ ...formData, username: tempUsername });
 
-      Alert.alert('Success', 'Username updated successfully!');
+      Alert.alert(t('account.success'), t('account.username.updated'));
       if (onSuccess) onSuccess();
     } catch (error) {
-      Alert.alert('Error', error?.response?.data?.message || error.message || 'Failed to update username');
+      Alert.alert(t('account.error'), error?.response?.data?.message || error.message || t('account.username.updateFailed'));
     } finally {
       setLoading(false);
     }
@@ -63,12 +64,12 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
    */
   const updateEmail = async (onSuccess) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
     if (!formData.newEmail || !formData.emailPassword) {
-      Alert.alert('Error', 'Please fill all fields');
+      Alert.alert(t('account.error'), t('account.fillAll'));
       return;
     }
 
@@ -96,10 +97,10 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
         emailPassword: '',
       });
 
-      Alert.alert('Success', 'Email updated successfully! Please check your inbox for verification.');
+      Alert.alert(t('account.success'), t('account.email.updated'));
       if (onSuccess) onSuccess();
     } catch (error) {
-      Alert.alert('Error', error?.response?.data?.message || error.message || 'Failed to update email');
+      Alert.alert(t('account.error'), error?.response?.data?.message || error.message || t('account.email.updateFailed'));
     } finally {
       setLoading(false);
     }
@@ -112,7 +113,7 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
    */
   const updateDeliveryAddress = async (onSuccess) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
@@ -120,7 +121,7 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
       formData.deliveryAddress;
 
     if (!firstName || !lastName || !street || !houseNumber || !postalCode || !location) {
-      Alert.alert('Error', 'Please fill all required fields');
+      Alert.alert(t('account.error'), t('account.fillRequired'));
       return;
     }
 
@@ -138,10 +139,10 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
       setUserData(updatedUser);
       setFormData({ ...formData, deliveryAddress: formData.deliveryAddress });
 
-      Alert.alert('Success', 'Delivery address updated successfully!');
+      Alert.alert(t('account.success'), t('account.address.updated'));
       if (onSuccess) onSuccess();
     } catch (error) {
-      Alert.alert('Error', error?.response?.data?.message || error.message || 'Failed to update address');
+      Alert.alert(t('account.error'), error?.response?.data?.message || error.message || t('account.address.updateFailed'));
     } finally {
       setLoading(false);
     }
@@ -154,12 +155,12 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
    */
   const updateBillingAddress = async (onSuccess) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
     if (!formData.billingAddress || formData.billingAddress.trim() === '') {
-      Alert.alert('Error', 'Please enter billing address');
+      Alert.alert(t('account.error'), t('account.billing.required'));
       return;
     }
 
@@ -178,10 +179,10 @@ export const useProfileUpdate = (userData, setUserData, formData, setFormData) =
       await saveAccountUser(updatedUser);
       setUserData(updatedUser);
 
-      Alert.alert('Success', 'Billing address updated successfully!');
+      Alert.alert(t('account.success'), t('account.billing.updated'));
       if (onSuccess) onSuccess();
     } catch (error) {
-      Alert.alert('Error', error?.response?.data?.message || error.message || 'Failed to update billing address');
+      Alert.alert(t('account.error'), error?.response?.data?.message || error.message || t('account.billing.updateFailed'));
     } finally {
       setLoading(false);
     }

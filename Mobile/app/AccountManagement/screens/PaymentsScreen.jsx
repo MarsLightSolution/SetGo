@@ -1,4 +1,5 @@
 import React from "react"
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -46,15 +47,15 @@ const renderHeader = (title, subtitle, showBack, goBack) => (
  */
 export const PaymentsScreen = ({ goBack }) => (
   <View style={styles.screen}>
-    {renderHeader("Payments", "Billing & payment methods", true, goBack)}
+    {renderHeader(t('account.menu.payments'), t('account.payments.subtitle'), true, goBack)}
 
     <ScrollView style={styles.content} contentContainerStyle={styles.contentPadding}>
       <AnimatedCard>
-        <Text style={styles.sectionLabel}>PAYMENT METHODS</Text>
+        <Text style={styles.sectionLabel}>{t('account.payments.methods')}</Text>
         <SettingCard
           icon="credit-card"
-          label="Payout Account"
-          value="Contact admin to update"
+          label={t('account.payments.payout')}
+          value={t('account.contactAdmin')}
           iconColor="#3B82F6"
           iconBg="#EFF6FF"
           isStatic={true}
@@ -62,11 +63,11 @@ export const PaymentsScreen = ({ goBack }) => (
       </AnimatedCard>
 
       <AnimatedCard delay={100}>
-        <Text style={styles.sectionLabel}>BILLING ADDRESS</Text>
+        <Text style={styles.sectionLabel}>{t('account.payments.billingSection')}</Text>
         <SettingCard
           icon="map-pin"
-          label="Billing Address"
-          value="Contact admin to update"
+          label={t('account.billing.title')}
+          value={t('account.contactAdmin')}
           iconColor="#F59E0B"
           iconBg="#FFFBEB"
           isStatic={true}
@@ -77,9 +78,9 @@ export const PaymentsScreen = ({ goBack }) => (
         <View style={styles.paymentInfoCard}>
           <Feather name="info" size={20} color="#3B82F6" />
           <View style={{ flex: 1 }}>
-            <Text style={styles.paymentInfoTitle}>Admin Access Required</Text>
+            <Text style={styles.paymentInfoTitle}>{t('account.payments.adminTitle')}</Text>
             <Text style={styles.paymentInfoDesc}>
-              Please contact your administrator to update payment and billing information
+              {t('account.payments.adminText')}
             </Text>
           </View>
         </View>

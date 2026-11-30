@@ -15,6 +15,7 @@
  */
 
 import React from "react";
+import { t } from 'i18next';
 import {
   Modal,
   KeyboardAvoidingView,
@@ -56,7 +57,7 @@ export const UsernameModal = ({
               <View style={styles.modal}>
                 {/* Modal Header */}
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Change Username</Text>
+                  <Text style={styles.modalTitle}>{t('account.username.title')}</Text>
                   <TouchableOpacity
                     onPress={handleClose}
                     style={styles.modalCloseButton}
@@ -69,11 +70,11 @@ export const UsernameModal = ({
                 {/* Modal Content */}
                 <View style={styles.modalContent}>
                   <AnimatedInput
-                    label="Username"
+                    label={t('auth.usernameLabel')}
                     value={tempUsername}
                     onChangeText={(val) => setTempUsername(val)}
                     icon="user"
-                    placeholder="Enter your username"
+                    placeholder={t('account.username.placeholder')}
                     autoCapitalize="none"
                     autoCorrect={false}
                   />
@@ -82,13 +83,13 @@ export const UsernameModal = ({
                 {/* Modal Footer */}
                 <View style={styles.modalFooter}>
                   <AnimatedButton
-                    title="Cancel"
+                    title={t('common.cancel')}
                     onPress={handleClose}
                     variant="secondary"
                     style={styles.modalButton}
                   />
                   <AnimatedButton
-                    title="Save"
+                    title={t('common.save')}
                     onPress={onSave}
                     loading={loading}
                     style={styles.modalButton}

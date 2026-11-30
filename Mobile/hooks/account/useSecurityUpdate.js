@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react';
+import { t } from 'i18next';
 import { Alert } from 'react-native';
 import { accountService } from '../../services/accountService';
 import { saveAccountUser } from './saveAccountUser';
@@ -52,7 +53,7 @@ export const useSecurityUpdate = (userData, setUserData, formData, setFormData) 
    */
   const sendOTP = async (onSuccess) => {
     if (!toInternational(formData.countryCode, formData.phoneNumber)) {
-      Alert.alert('Error', 'Please enter a valid phone number');
+      Alert.alert(t('account.error'), t('account.phone.invalid'));
       return;
     }
 
@@ -63,10 +64,10 @@ export const useSecurityUpdate = (userData, setUserData, formData, setFormData) 
         phoneNumber: toInternational(formData.countryCode, formData.phoneNumber),
       });
       setPhoneStep(2);
-      Alert.alert('Success', 'OTP sent successfully to your phone');
+      Alert.alert(t('account.success'), t('account.phone.sent'));
       if (onSuccess) onSuccess();
     } catch (error) {
-      Alert.alert('Error', serverMessage(error, 'Failed to send OTP'));
+      Alert.alert(t('account.error'), serverMessage(error, t('account.phone.sendFailed')));
     } finally {
       setLoading(false);
     }
@@ -79,18 +80,18 @@ export const useSecurityUpdate = (userData, setUserData, formData, setFormData) 
    */
   const verifyOTP = async (onSuccess) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
     if (!formData.otp || formData.otp.length !== 6) {
-      Alert.alert('Error', 'Please enter 6-digit OTP');
+      Alert.alert(t('account.error'), t('account.phone.otp6'));
       return;
     }
 
     const phoneNumber = toInternational(formData.countryCode, formData.phoneNumber);
     if (!phoneNumber) {
-      Alert.alert('Error', 'Please enter a valid phone number');
+      Alert.alert(t('account.error'), t('account.phone.invalid'));
       return;
     }
 
@@ -107,12 +108,12 @@ export const useSecurityUpdate = (userData, setUserData, formData, setFormData) 
       await saveAccountUser(updatedUser);
       setUserData(updatedUser);
 
-      Alert.alert('Success', 'Phone number verified successfully!');
+      Alert.alert(t('account.success'), t('account.phone.verified'));
       setPhoneStep(1);
       setFormData({ ...formData, otp: '' });
       if (onSuccess) onSuccess();
     } catch (error) {
-      Alert.alert('Error', serverMessage(error, 'Invalid OTP'));
+      Alert.alert(t('account.error'), serverMessage(error, t('account.phone.invalidOtp')));
     } finally {
       setLoading(false);
     }
@@ -125,23 +126,23 @@ export const useSecurityUpdate = (userData, setUserData, formData, setFormData) 
    */
   const updatePassword = async (onSuccess) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
     if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
-      Alert.alert('Error', 'Please fill all fields');
+      Alert.alert(t('account.error'), t('account.fillAll'));
       return;
     }
 
     if (formData.newPassword !== formData.confirmPassword) {
-      Alert.alert('Error', 'New passwords do not match');
+      Alert.alert(t('account.error'), t('account.password.mismatch'));
       return;
     }
 
     // Same rules as signup (and the server's change-password check)
     if (formData.newPassword.length < 8 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.newPassword)) {
-      Alert.alert('Error', 'Password must be at least 8 characters with an uppercase letter, a lowercase letter and a number');
+      Alert.alert(t('account.error'), t('account.password.rules'));
       return;
     }
 
@@ -153,7 +154,7 @@ export const useSecurityUpdate = (userData, setUserData, formData, setFormData) 
         newPassword: formData.newPassword,
       });
 
-      Alert.alert('Success', 'Password updated successfully!');
+      Alert.alert(t('account.success'), t('account.password.updated'));
       setFormData({
         ...formData,
         currentPassword: '',
@@ -162,7 +163,7 @@ export const useSecurityUpdate = (userData, setUserData, formData, setFormData) 
       });
       if (onSuccess) onSuccess();
     } catch (error) {
-      Alert.alert('Error', serverMessage(error, 'Failed to update password'));
+      Alert.alert(t('account.error'), serverMessage(error, t('account.password.updateFailed')));
     } finally {
       setLoading(false);
     }

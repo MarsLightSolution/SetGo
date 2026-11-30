@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from 'i18next';
 import {
   View,
   ActivityIndicator,
@@ -41,7 +42,7 @@ export const InlineLoader = ({ color = '#ffffff', size = 'small' }) => (
 /**
  * Overlay loading indicator
  */
-export const LoadingOverlay = ({ message = 'Loading...' }) => (
+export const LoadingOverlay = ({ message = t('common.loading') }) => (
   <View style={styles.overlay}>
     <View style={styles.overlayContent}>
       <ActivityIndicator size="large" color="#16a34a" />

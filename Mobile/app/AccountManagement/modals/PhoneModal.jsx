@@ -19,6 +19,7 @@
  */
 
 import React from "react";
+import { t } from 'i18next';
 import {
   Modal,
   KeyboardAvoidingView,
@@ -67,7 +68,7 @@ export const PhoneModal = ({
                 {/* Modal Header */}
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>
-                    {phoneStep === 1 ? "Verify Phone" : "Enter OTP"}
+                    {phoneStep === 1 ? t('account.phone.title') : t('account.phone.enterOtp')}
                   </Text>
                   <TouchableOpacity
                     onPress={handleClose}
@@ -128,7 +129,7 @@ export const PhoneModal = ({
 
                       {/* Resend Code Button */}
                       <TouchableOpacity style={styles.resendBtn} onPress={onSendOTP}>
-                        <Text style={styles.resendText}>Resend Code</Text>
+                        <Text style={styles.resendText}>{t('account.phone.resend')}</Text>
                       </TouchableOpacity>
                     </>
                   )}
@@ -137,13 +138,13 @@ export const PhoneModal = ({
                 {/* Modal Footer */}
                 <View style={styles.modalFooter}>
                   <AnimatedButton
-                    title="Cancel"
+                    title={t('common.cancel')}
                     onPress={handleClose}
                     variant="secondary"
                     style={styles.modalButton}
                   />
                   <AnimatedButton
-                    title={phoneStep === 1 ? "Send Code" : "Verify"}
+                    title={phoneStep === 1 ? t('account.phone.send') : t('account.phone.verify')}
                     onPress={phoneStep === 1 ? onSendOTP : onVerifyOTP}
                     loading={loading}
                     style={styles.modalButton}

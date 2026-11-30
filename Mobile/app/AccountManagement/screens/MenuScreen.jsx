@@ -1,4 +1,5 @@
 import React from "react"
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -37,7 +38,7 @@ export const MenuScreen = ({ formData, navigateTo }) => (
           </View>
         </View>
         <View>
-          <Text style={styles.profileName}>{formData.username || "User"}</Text>
+          <Text style={styles.profileName}>{formData.username || t('account.user')}</Text>
           <Text style={styles.profileEmail}>{formData.email}</Text>
         </View>
       </View>
@@ -45,7 +46,7 @@ export const MenuScreen = ({ formData, navigateTo }) => (
 
     <ScrollView style={styles.menuScroll} contentContainerStyle={styles.menuContent}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>SETTINGS</Text>
+        <Text style={styles.sectionTitle}>{t('account.settingsSection')}</Text>
         <Feather name="settings" size={16} color="#9CA3AF" />
       </View>
 
@@ -60,8 +61,8 @@ export const MenuScreen = ({ formData, navigateTo }) => (
               <Feather name={item.icon} size={24} color={item.color} />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuLabel}>{item.label}</Text>
-              <Text style={styles.menuDesc}>{item.desc}</Text>
+              <Text style={styles.menuLabel}>{t(item.labelKey)}</Text>
+              <Text style={styles.menuDesc}>{t(item.descKey)}</Text>
             </View>
             <Feather name="chevron-right" size={22} color="#D1D5DB" />
           </TouchableOpacity>

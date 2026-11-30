@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from 'i18next';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
@@ -36,7 +37,7 @@ export default function OfflineBanner() {
   return (
     <Animated.View style={[styles.banner, { transform: [{ translateY }] }]}>
       <Ionicons name="cloud-offline-outline" size={16} color="#fff" />
-      <Text style={styles.text}>No internet connection — showing cached data</Text>
+      <Text style={styles.text}>{t('errors.offline')}</Text>
     </Animated.View>
   );
 }

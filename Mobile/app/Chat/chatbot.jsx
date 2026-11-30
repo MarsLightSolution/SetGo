@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { t as i18nT } from 'i18next';
 import {
   View,
   Text,
@@ -25,7 +26,7 @@ import { withErrorBoundary } from '../../Components/ErrorBoundary';
 const showSuccessToast = (message) => {
   Toast.show({
     type: 'success',
-    text1: 'Success',
+    text1: i18nT('account.success'),
     text2: message,
     position: 'top',
     visibilityTime: 3000,
@@ -37,7 +38,7 @@ const showSuccessToast = (message) => {
 const showErrorToast = (message) => {
   Toast.show({
     type: 'error',
-    text1: 'Error',
+    text1: i18nT('account.error'),
     text2: message,
     position: 'top',
     visibilityTime: 4000,
@@ -49,7 +50,7 @@ const showErrorToast = (message) => {
 const showWarningToast = (message) => {
   Toast.show({
     type: 'info',
-    text1: 'Warning',
+    text1: i18nT('errors.warning'),
     text2: message,
     position: 'top',
     visibilityTime: 3000,
@@ -221,13 +222,13 @@ function Chatbot() {
     const trimmedOrderId = orderId.trim();
     
     if (!trimmedOrderId) {
-      showErrorToast('Please enter an Order ID');
+      showErrorToast(i18nT('chatbot.orderIdRequired'));
       return;
     }
 
     // Basic order ID format validation
     if (trimmedOrderId.length < 5) {
-      showErrorToast('Order ID seems too short. Please check and try again.');
+      showErrorToast(i18nT('chatbot.orderIdShort'));
       return;
     }
 
@@ -359,7 +360,7 @@ function Chatbot() {
     return (
       <View style={[styles.container, styles.loadingContainer]}>
         <ActivityIndicator size="large" color="#059669" />
-        <Text style={styles.loadingText}>Loading assistant...</Text>
+        <Text style={styles.loadingText}>{i18nT('chatbot.loading')}</Text>
       </View>
     );
   }

@@ -1,4 +1,5 @@
 import React from "react"
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -49,15 +50,15 @@ const renderHeader = (title, subtitle, showBack, goBack) => (
  */
 export const ProfileScreen = ({ formData, setModalOpen, setTempUsername, goBack }) => (
   <View style={styles.screen}>
-    {renderHeader("Profile", "Manage your information", true, goBack)}
+    {renderHeader(t('account.menu.profile'), t('account.profile.subtitle'), true, goBack)}
 
     <ScrollView style={styles.content} contentContainerStyle={styles.contentPadding}>
       <AnimatedCard>
-        <Text style={styles.sectionLabel}>PERSONAL INFORMATION</Text>
+        <Text style={styles.sectionLabel}>{t('account.profile.personal')}</Text>
         <View style={styles.cardGroup}>
           <SettingCard
             icon="user"
-            label="Username"
+            label={t('auth.usernameLabel')}
             value={formData.username}
             iconColor="#8B5CF6"
             iconBg="#F5F3FF"
@@ -68,7 +69,7 @@ export const ProfileScreen = ({ formData, setModalOpen, setTempUsername, goBack 
           />
           <SettingCard
             icon="mail"
-            label="Email Address"
+            label={t('account.profile.email')}
             value={formData.email}
             iconColor="#3B82F6"
             iconBg="#EFF6FF"
@@ -78,14 +79,14 @@ export const ProfileScreen = ({ formData, setModalOpen, setTempUsername, goBack 
       </AnimatedCard>
 
       <AnimatedCard delay={100}>
-        <Text style={styles.sectionLabel}>ADDRESS</Text>
+        <Text style={styles.sectionLabel}>{t('account.profile.addressSection')}</Text>
         <SettingCard
           icon="map-pin"
-          label="Delivery Address"
+          label={t('account.profile.deliveryAddress')}
           value={
             formData.deliveryAddress.street
               ? `${formData.deliveryAddress.street} ${formData.deliveryAddress.houseNumber}, ${formData.deliveryAddress.location}`
-              : "Not set"
+              : t('account.notSet')
           }
           iconColor="#008235"
           iconBg="#DCFCE7"

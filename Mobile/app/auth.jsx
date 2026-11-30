@@ -68,7 +68,7 @@ export default function AuthScreen() {
         showErrorToast(message);
       }
     } catch (err) {
-      showErrorToast('Network error. Please try again');
+      showErrorToast(t('errors.networkRetry'));
       logger.error('Login error:', err);
     } finally {
       setLoading(false);
@@ -100,7 +100,7 @@ export default function AuthScreen() {
       const data = await res.json();
 
       if (res.status === 200 || res.status === 201) {
-        showSuccessToast('Account created! Please check your email for confirmation.');
+        showSuccessToast(t('auth.accountCreated'));
         setUsername('');
         setEmail('');
         setPassword('');
@@ -117,7 +117,7 @@ export default function AuthScreen() {
       }
     } catch (error) {
       logger.error('Signup error:', error);
-      showErrorToast('Network error. Please check your connection.');
+      showErrorToast(t('payment.networkError'));
     } finally {
       setLoading(false);
     }

@@ -15,6 +15,7 @@
  */
 
 import React from "react";
+import { t } from 'i18next';
 import {
   Modal,
   KeyboardAvoidingView,
@@ -57,7 +58,7 @@ export const EmailModal = ({
               <View style={styles.modal}>
                 {/* Modal Header */}
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Change Email</Text>
+                  <Text style={styles.modalTitle}>{t('account.email.title')}</Text>
                   <TouchableOpacity
                     onPress={handleClose}
                     style={styles.modalCloseButton}
@@ -78,13 +79,13 @@ export const EmailModal = ({
                   <View style={styles.infoBox}>
                     <Feather name="info" size={18} color="#3B82F6" />
                     <Text style={styles.infoText}>
-                      Verification emails will be sent to both addresses
+                      {t('account.email.hint')}
                     </Text>
                   </View>
 
                   {/* Current Email (Read-only) */}
                   <AnimatedInput
-                    label="Current Email"
+                    label={t('account.email.current')}
                     value={formData.currentEmail}
                     onChangeText={() => {}}
                     icon="mail"
@@ -93,7 +94,7 @@ export const EmailModal = ({
 
                   {/* New Email */}
                   <AnimatedInput
-                    label="New Email"
+                    label={t('account.email.new')}
                     value={formData.newEmail}
                     onChangeText={(val) => setFormData({ ...formData, newEmail: val })}
                     icon="mail"
@@ -106,25 +107,25 @@ export const EmailModal = ({
 
                   {/* Password Confirmation */}
                   <AnimatedInput
-                    label="Password"
+                    label={t('account.security.password')}
                     value={formData.emailPassword}
                     onChangeText={(val) => setFormData({ ...formData, emailPassword: val })}
                     icon="lock"
                     secureTextEntry
-                    placeholder="Enter your password"
+                    placeholder={t('account.email.passwordPlaceholder')}
                   />
                 </ScrollView>
 
                 {/* Modal Footer */}
                 <View style={styles.modalFooter}>
                   <AnimatedButton
-                    title="Cancel"
+                    title={t('common.cancel')}
                     onPress={handleClose}
                     variant="secondary"
                     style={styles.modalButton}
                   />
                   <AnimatedButton
-                    title="Update Email"
+                    title={t('account.email.update')}
                     onPress={onUpdate}
                     loading={loading}
                     style={styles.modalButton}

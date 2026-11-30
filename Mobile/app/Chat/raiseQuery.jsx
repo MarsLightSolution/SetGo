@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { t as i18nT } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -24,7 +26,7 @@ import Toast from 'react-native-toast-message';
 const showSuccessToast = (message) => {
   Toast.show({
     type: 'success',
-    text1: 'Success',
+    text1: i18nT('account.success'),
     text2: message,
     position: 'top',
     visibilityTime: 3000,
@@ -36,7 +38,7 @@ const showSuccessToast = (message) => {
 const showErrorToast = (message) => {
   Toast.show({
     type: 'error',
-    text1: 'Error',
+    text1: i18nT('account.error'),
     text2: message,
     position: 'top',
     visibilityTime: 4000,
@@ -58,6 +60,7 @@ const PREFILL_ISSUE_TYPES = [
 ];
 
 export default function RaiseQuery() {
+  useTranslation(); // redraw in the new language when it changes
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -83,14 +86,14 @@ export default function RaiseQuery() {
   const [success, setSuccess] = useState(false);
 
   const issueTypes = [
-    { value: 'order_issue', label: 'Order Issue', icon: '📦', requiresOrderId: true },
-    { value: 'payment_issue', label: 'Payment Issue', icon: '💳', requiresTransactionId: true },
-    { value: 'tracking_issue', label: 'Tracking Issue', icon: '📍', requiresOrderId: true },
-    { value: 'cancellation_issue', label: 'Cancellation Request', icon: '❌', requiresOrderId: true },
-    { value: 'wallet_issue', label: 'Wallet Issue', icon: '💰', requiresWalletId: true },
-    { value: 'seller_buyer_issue', label: 'Seller/Buyer Issue', icon: '👥', requiresSellerId: true },
-    { value: 'ad_report', label: 'Report Ad/Seller', icon: '🚩', requiresAdId: true },
-    { value: 'others', label: 'Others', icon: '📝', requiresNothing: true },
+    { value: 'order_issue', label: i18nT('support.type.order'), icon: '📦', requiresOrderId: true },
+    { value: 'payment_issue', label: i18nT('support.type.payment'), icon: '💳', requiresTransactionId: true },
+    { value: 'tracking_issue', label: i18nT('support.type.tracking'), icon: '📍', requiresOrderId: true },
+    { value: 'cancellation_issue', label: i18nT('support.type.cancellation'), icon: '❌', requiresOrderId: true },
+    { value: 'wallet_issue', label: i18nT('support.type.wallet'), icon: '💰', requiresWalletId: true },
+    { value: 'seller_buyer_issue', label: i18nT('support.type.sellerBuyer'), icon: '👥', requiresSellerId: true },
+    { value: 'ad_report', label: i18nT('support.type.report'), icon: '🚩', requiresAdId: true },
+    { value: 'others', label: i18nT('support.type.others'), icon: '📝', requiresNothing: true },
   ];
 
   useEffect(() => {
@@ -103,7 +106,7 @@ export default function RaiseQuery() {
     try {
       const id = await getUserId();
       if (!id) {
-        showErrorToast('Please log in to raise a query');
+        showErrorToast(i18nT('support.loginRequired'));
         router.replace('/auth');
         return;
       }
@@ -112,7 +115,7 @@ export default function RaiseQuery() {
       setFormData((f) => (f.issueType === 'wallet_issue' && !f.walletId ? { ...f, walletId: String(id) } : f));
     } catch (error) {
       if (__DEV__) log.debug('Error loading userId:', error);
-      showErrorToast('Failed to load user data');
+      showErrorToast(i18nT('account.loadFailed'));
     }
   };
 
@@ -122,7 +125,7 @@ export default function RaiseQuery() {
 
   const pickImage = async () => {
     if (imageUris.length >= 3) {
-      showErrorToast('Maximum 3 images allowed');
+      showErrorToast(i18nT('support.maxImages'));
       return;
     }
 
@@ -143,30 +146,30 @@ export default function RaiseQuery() {
           images: [...formData.images, imageUri],
         });
         
-        showSuccessToast('Image added successfully!');
+        showSuccessToast(i18nT('support.imageAdded'));
       }
     } catch (error) {
       // Silent error - only show user-friendly message
       if (__DEV__) log.debug('Image picker error:', error);
-      showErrorToast('Failed to pick image. Please try again.');
+      showErrorToast(i18nT('support.imageFailed'));
     }
   };
 
   const removeImage = (index) => {
     Alert.alert(
-      'Remove Image',
-      'Are you sure you want to remove this image?',
+      i18nT('support.removeImageTitle'),
+      i18nT('support.removeImageText'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: i18nT('common.cancel'), style: 'cancel' },
         {
-          text: 'Remove',
+          text: i18nT('support.remove'),
           style: 'destructive',
           onPress: () => {
             const newUris = imageUris.filter((_, i) => i !== index);
             const newImages = formData.images.filter((_, i) => i !== index);
             setImageUris(newUris);
             setFormData({ ...formData, images: newImages });
-            showSuccessToast('Image removed');
+            showSuccessToast(i18nT('support.imageRemoved'));
           },
         },
       ]
@@ -177,62 +180,62 @@ export default function RaiseQuery() {
     const issue = formData.issueType;
     
     if (!userId) {
-      showErrorToast('User ID missing. Please log in again.');
+      showErrorToast(i18nT('support.userMissing'));
       return false;
     }
 
     if (issue === 'order_issue' && !formData.orderId.trim()) {
-      showErrorToast('Order ID is required for order issues');
+      showErrorToast(i18nT('support.orderIdRequired'));
       return false;
     }
 
     if (issue === 'tracking_issue' && !formData.orderId.trim()) {
-      showErrorToast('Order ID is required for tracking issues');
+      showErrorToast(i18nT('support.orderIdRequired'));
       return false;
     }
 
     if (issue === 'cancellation_issue' && !formData.orderId.trim()) {
-      showErrorToast('Order ID is required for cancellation requests');
+      showErrorToast(i18nT('support.orderIdRequired'));
       return false;
     }
 
     if (issue === 'payment_issue' && !formData.transactionId.trim()) {
-      showErrorToast('Transaction ID is required for payment issues');
+      showErrorToast(i18nT('support.transactionIdRequired'));
       return false;
     }
 
     if (issue === 'wallet_issue' && !formData.walletId.trim()) {
-      showErrorToast('Wallet ID is required for wallet issues');
+      showErrorToast(i18nT('support.walletIdRequired'));
       return false;
     }
 
     if (issue === 'seller_buyer_issue' && !formData.sellerId.trim()) {
-      showErrorToast('Seller ID is required for seller/buyer issues');
+      showErrorToast(i18nT('support.sellerIdRequired'));
       return false;
     }
 
     if (issue === 'ad_report' && !formData.adId.trim()) {
-      showErrorToast('Ad/Product ID is required to report');
+      showErrorToast(i18nT('support.adIdRequired'));
       return false;
     }
 
     if (!formData.message.trim()) {
-      showErrorToast('Please describe your issue');
+      showErrorToast(i18nT('support.describeRequired'));
       return false;
     }
 
     if (formData.message.trim().length < 10) {
-      showErrorToast('Description must be at least 10 characters');
+      showErrorToast(i18nT('support.descriptionMin'));
       return false;
     }
 
     if (formData.message.length > 500) {
-      showErrorToast('Description cannot exceed 500 characters');
+      showErrorToast(i18nT('support.descriptionMax'));
       return false;
     }
 
     if (formData.images.length > 3) {
-      showErrorToast('Maximum 3 images allowed');
+      showErrorToast(i18nT('support.maxImages'));
       return false;
     }
 
@@ -273,11 +276,11 @@ export default function RaiseQuery() {
 
       if (data.success) {
         setSuccess(true);
-        showSuccessToast('✅ Query raised successfully!');
+        showSuccessToast(i18nT('support.submitted'));
         
         if (data.estimatedResolutionTime) {
           setTimeout(() => {
-            showSuccessToast(`Expected response time: ${data.estimatedResolutionTime}`);
+            showSuccessToast(i18nT('support.expectedTime', { time: data.estimatedResolutionTime }));
           }, 1500);
         }
 
@@ -285,7 +288,7 @@ export default function RaiseQuery() {
           router.replace('/');
         }, 3000);
       } else {
-        showErrorToast(data.message || 'Failed to submit query');
+        showErrorToast(data.message || i18nT('support.submitFailed'));
       }
     } catch (error) {
       // Silent error logging for debugging (only in dev mode)
@@ -293,36 +296,36 @@ export default function RaiseQuery() {
       
       // Show only user-friendly messages
       if (error.code === 'ECONNABORTED') {
-        showErrorToast('Request timed out. Please check your connection and try again.');
+        showErrorToast(i18nT('product.timeout'));
       } else if (error.response) {
         const status = error.response.status;
         const message = error.response.data?.message;
         
         switch (status) {
           case 400:
-            showErrorToast(message || 'Invalid data. Please check your inputs.');
+            showErrorToast(message || i18nT('support.invalidData'));
             break;
           case 401:
-            showErrorToast('Session expired. Please log in again.');
+            showErrorToast(i18nT('payment.sessionExpired'));
             setTimeout(() => router.replace('/auth'), 2000);
             break;
           case 404:
-            showErrorToast('Service not found. Please try again later.');
+            showErrorToast(i18nT('support.notFound'));
             break;
           case 500:
             if (message && message.includes('Valid ID')) {
-              showErrorToast('Invalid Order/Transaction ID. Please verify and try again.');
+              showErrorToast(i18nT('support.invalidId'));
             } else {
-              showErrorToast(message || 'Server error. Please try again later.');
+              showErrorToast(message || i18nT('support.serverError'));
             }
             break;
           default:
-            showErrorToast(message || 'Something went wrong. Please try again.');
+            showErrorToast(message || i18nT('product.genericError'));
         }
       } else if (error.request) {
-        showErrorToast('Cannot reach server. Please check your internet connection.');
+        showErrorToast(i18nT('support.noServer'));
       } else {
-        showErrorToast('Something went wrong. Please try again.');
+        showErrorToast(i18nT('product.genericError'));
       }
     } finally {
       setLoading(false);
@@ -354,15 +357,15 @@ export default function RaiseQuery() {
           style={styles.successContainer}
         >
           <Ionicons name="checkmark-circle" size={80} color="#fff" />
-          <Text style={styles.successTitle}>Query Submitted!</Text>
+          <Text style={styles.successTitle}>{i18nT('support.successTitle')}</Text>
           <Text style={styles.successText}>
-            We'll respond within 24-48 hours via email or your query dashboard.
+            {i18nT('support.successText')}
           </Text>
           <TouchableOpacity
             style={styles.successButton}
             onPress={() => router.replace('/')}
           >
-            <Text style={styles.successButtonText}>Back to Home</Text>
+            <Text style={styles.successButtonText}>{i18nT('support.backHome')}</Text>
           </TouchableOpacity>
         </LinearGradient>
       </View>
@@ -384,7 +387,7 @@ export default function RaiseQuery() {
         >
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Raise a Query</Text>
+        <Text style={styles.headerTitle}>{i18nT('chatbot.raiseQuery')}</Text>
       </LinearGradient>
 
       <ScrollView
@@ -398,7 +401,7 @@ export default function RaiseQuery() {
         {/* Issue Type Dropdown */}
         <View style={styles.card}>
           <Text style={styles.label}>
-            🎯 What can we help you with? <Text style={styles.required}>*</Text>
+            🎯 {i18nT('support.helpWith')} <Text style={styles.required}>*</Text>
           </Text>
           
           <TouchableOpacity
@@ -445,11 +448,11 @@ export default function RaiseQuery() {
           {selectedIssue?.requiresOrderId && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                📦 Order ID <Text style={styles.required}>*</Text>
+                📦 {i18nT('support.orderId')} <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g., ORD123456789"
+                placeholder={i18nT('support.orderIdPlaceholder')}
                 placeholderTextColor="#9ca3af"
                 value={formData.orderId}
                 onChangeText={(text) => handleChange('orderId', text)}
@@ -460,11 +463,11 @@ export default function RaiseQuery() {
           {selectedIssue?.requiresTransactionId && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                💳 Transaction ID <Text style={styles.required}>*</Text>
+                💳 {i18nT('support.transactionId')} <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g., TXN987654321"
+                placeholder={i18nT('support.transactionIdPlaceholder')}
                 placeholderTextColor="#9ca3af"
                 value={formData.transactionId}
                 onChangeText={(text) => handleChange('transactionId', text)}
@@ -475,11 +478,11 @@ export default function RaiseQuery() {
           {selectedIssue?.requiresWalletId && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                💰 Wallet ID <Text style={styles.required}>*</Text>
+                💰 {i18nT('support.walletId')} <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="Your account ID"
+                placeholder={i18nT('support.walletIdPlaceholder')}
                 placeholderTextColor="#9ca3af"
                 value={formData.walletId}
                 onChangeText={(text) => handleChange('walletId', text)}
@@ -490,11 +493,11 @@ export default function RaiseQuery() {
           {selectedIssue?.requiresSellerId && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                👤 Seller ID <Text style={styles.required}>*</Text>
+                👤 {i18nT('support.sellerId')} <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g., SEL123456789"
+                placeholder={i18nT('support.sellerIdPlaceholder')}
                 placeholderTextColor="#9ca3af"
                 value={formData.sellerId}
                 onChangeText={(text) => handleChange('sellerId', text)}
@@ -505,11 +508,11 @@ export default function RaiseQuery() {
           {selectedIssue?.requiresAdId && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                🏷️ Ad/Product ID <Text style={styles.required}>*</Text>
+                🏷️ {i18nT('support.adId')} <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g., AD123456789"
+                placeholder={i18nT('support.adIdPlaceholder')}
                 placeholderTextColor="#9ca3af"
                 value={formData.adId}
                 onChangeText={(text) => handleChange('adId', text)}
@@ -521,11 +524,11 @@ export default function RaiseQuery() {
         {/* Message */}
         <View style={styles.card}>
           <Text style={styles.label}>
-            ✍️ Describe Your Issue <Text style={styles.required}>*</Text>
+            ✍️ {i18nT('support.describe')} <Text style={styles.required}>*</Text>
           </Text>
           <TextInput
             style={styles.textArea}
-            placeholder="Please provide as much detail as possible..."
+            placeholder={i18nT('support.messagePlaceholder')}
             placeholderTextColor="#9ca3af"
             value={formData.message}
             onChangeText={(text) => handleChange('message', text)}
@@ -542,7 +545,7 @@ export default function RaiseQuery() {
               ]}
             >
               {formData.message.length < 10
-                ? 'Minimum 10 characters required'
+                ? i18nT('support.min10')
                 : `${formData.message.length}/500`}
             </Text>
           </View>
@@ -551,7 +554,7 @@ export default function RaiseQuery() {
         {/* Image Upload */}
         <View style={styles.card}>
           <Text style={styles.label}>
-            📸 Upload Images <Text style={styles.optional}>(Optional, Max 3)</Text>
+            📸 {i18nT('support.uploadImages')} <Text style={styles.optional}>({i18nT('support.optionalMax3')})</Text>
           </Text>
           
           <TouchableOpacity 
@@ -569,9 +572,9 @@ export default function RaiseQuery() {
               styles.uploadText,
               imageUris.length >= 3 && styles.uploadTextDisabled
             ]}>
-              {imageUris.length >= 3 ? 'Maximum images reached' : 'Tap to upload images'}
+              {imageUris.length >= 3 ? i18nT('support.maxReached') : i18nT('post.pics.upload')}
             </Text>
-            <Text style={styles.uploadSubtext}>PNG, JPG or JPEG</Text>
+            <Text style={styles.uploadSubtext}>{i18nT('support.formats')}</Text>
             {imageUris.length > 0 && (
               <Text style={styles.uploadCount}>{imageUris.length}/3 images selected</Text>
             )}
@@ -605,11 +608,9 @@ export default function RaiseQuery() {
         <View style={styles.infoBox}>
           <Ionicons name="information-circle" size={20} color="#059669" />
           <View style={styles.infoContent}>
-            <Text style={styles.infoTitle}>Quick Response Tips</Text>
+            <Text style={styles.infoTitle}>{i18nT('support.tipsTitle')}</Text>
             <Text style={styles.infoText}>
-              • Provide order/transaction IDs for faster resolution{'\n'}
-              • Include screenshots if applicable{'\n'}
-              • Check your email for updates
+              {i18nT('support.tips')}
             </Text>
           </View>
         </View>
@@ -628,12 +629,12 @@ export default function RaiseQuery() {
             {loading ? (
               <>
                 <ActivityIndicator size="small" color="#fff" />
-                <Text style={styles.submitText}>Submitting...</Text>
+                <Text style={styles.submitText}>{i18nT('support.submitting')}</Text>
               </>
             ) : (
               <>
                 <Ionicons name="send" size={20} color="#fff" />
-                <Text style={styles.submitText}>Submit Query</Text>
+                <Text style={styles.submitText}>{i18nT('support.submit')}</Text>
               </>
             )}
           </LinearGradient>

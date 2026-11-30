@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { t } from 'i18next';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -42,17 +43,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Pull a readable message out of an axios error / backend error body.
 const errorMessageFrom = (err, fallback) => {
   const status = err?.response?.status;
-  if (status === 401) return 'Session expired. Please log in again.';
-  return err?.response?.data?.message || (err?.response ? fallback : 'Network error. Please check your connection.');
+  if (status === 401) return t('payment.sessionExpired');
+  return err?.response?.data?.message || (err?.response ? fallback : t('payment.networkError'));
 };
 
 const validateDetails = (d) => {
   const errors = {};
-  if (!d.name.trim()) errors.name = 'Full name is required';
-  if (!EMAIL_RE.test(d.email.trim())) errors.email = 'Enter a valid email';
-  if (!d.address.trim()) errors.address = 'Address is required';
-  if (!d.city.trim()) errors.city = 'City is required';
-  if (!POSTAL_RE.test(d.pincode.trim())) errors.pincode = 'Enter the 4 digits after AZ, e.g. AZ1000';
+  if (!d.name.trim()) errors.name = t('payment.nameRequired');
+  if (!EMAIL_RE.test(d.email.trim())) errors.email = t('payment.emailInvalid');
+  if (!d.address.trim()) errors.address = t('payment.addressRequired');
+  if (!d.city.trim()) errors.city = t('payment.cityRequired');
+  if (!POSTAL_RE.test(d.pincode.trim())) errors.pincode = t('payment.postalInvalid');
   return errors;
 };
 
@@ -181,7 +182,7 @@ const PaymentDialog = ({
 
   // Get product title (handles both string and object)
   const productTitle = useMemo(() => {
-    return getTextValue(product?.title, 'Unnamed Product');
+    return getTextValue(product?.title, t('payment.unnamedProduct'));
   }, [product?.title]);
 
   // The logged-in user from /userdata has `_id`; only the bare login response has `userId`.
@@ -277,9 +278,9 @@ const PaymentDialog = ({
   const handleClose = useCallback(() => {
     if (status === 'LOADING' || status === 'CONFIRMING') {
       Alert.alert(
-        'Payment in Progress',
-        'Please wait while we confirm your payment.',
-        [{ text: 'OK' }]
+        t('payment.inProgressTitle'),
+        t('payment.inProgressText'),
+        [{ text: t('myAds.ok') }]
       );
       return;
     }
@@ -316,7 +317,7 @@ const PaymentDialog = ({
         if (order?.paymentStatus === 'failed') {
           AsyncStorage.removeItem(PENDING_PAYMENT_KEY).catch(() => {});
           setStatus('FAILURE');
-          setErrorMessage('The bank did not approve this payment. You were not charged; any wallet amount was returned.');
+          setErrorMessage(t('orderDetail.failedMessage'));
           fetchWalletBalance(0);
           return;
         }
@@ -390,7 +391,7 @@ const PaymentDialog = ({
       }
 
       setStatus('FAILURE');
-      setErrorMessage(data?.message || 'Invalid payment response. Please try again.');
+      setErrorMessage(data?.message || t('payment.invalidResponse'));
     } catch (err) {
       const body = err?.response?.data;
       // A wrong field (e.g. postal code): show it under the field and let the buyer fix it.
@@ -401,7 +402,7 @@ const PaymentDialog = ({
       }
       logger.error('Payment error:', body || err?.message);
       setStatus('FAILURE');
-      setErrorMessage(errorMessageFrom(err, 'Payment failed. Please try again.'));
+      setErrorMessage(errorMessageFrom(err, t('payment.failedRetry')));
     }
   };
 
@@ -434,12 +435,12 @@ const PaymentDialog = ({
   };
 
   const payLabel = useMemo(() => {
-    if (status === 'LOADING') return 'Processing Payment...';
-    if (status === 'SUCCESS') return 'Payment Successful';
-    if (status === 'FAILURE') return 'Try Again';
-    if (status === 'PENDING') return 'View Order';
-    if (remainingAmount > 0) return `Pay ₼ ${remainingAmount.toFixed(2)} by card`;
-    return `Pay ₼ ${formatNumber(price)} from wallet`;
+    if (status === 'LOADING') return t('payment.processing');
+    if (status === 'SUCCESS') return t('payment.success');
+    if (status === 'FAILURE') return t('payment.tryAgain');
+    if (status === 'PENDING') return t('payment.viewOrder');
+    if (remainingAmount > 0) return t('payment.payByCard', { amount: remainingAmount.toFixed(2) });
+    return t('payment.payFromWallet', { amount: formatNumber(price) });
   }, [status, price, remainingAmount]);
 
   const isPayDisabled = ['LOADING', 'SUCCESS', 'BANK', 'CONFIRMING'].includes(status);
@@ -447,9 +448,9 @@ const PaymentDialog = ({
   const renderStatusAnimation = () => {
     if (status === 'LOADING' || status === 'BANK' || status === 'CONFIRMING') {
       const [title, sub] = {
-        LOADING: ['Processing payment...', 'Please wait'],
-        BANK: ['Complete payment on the bank page', 'Do not close the app'],
-        CONFIRMING: ['Confirming with the bank...', 'This usually takes a few seconds'],
+        LOADING: [t('payment.processing'), t('payment.pleaseWait')],
+        BANK: [t('payment.completeOnBank'), t('payment.doNotClose')],
+        CONFIRMING: [t('payment.confirming'), t('payment.fewSeconds')],
       }[status];
       return (
         <View style={styles.statusContainer}>
@@ -464,10 +465,9 @@ const PaymentDialog = ({
       return (
         <View style={styles.statusContainer}>
           <Ionicons name="time-outline" size={80} color="#f59e0b" />
-          <Text style={styles.statusText}>Waiting for bank confirmation</Text>
+          <Text style={styles.statusText}>{t('payment.waitingBank')}</Text>
           <Text style={[styles.statusSubtext, styles.centerText]}>
-            We haven&apos;t heard back from the bank yet. Your order is saved and will update
-            automatically — you won&apos;t be charged twice.
+            {t('payment.pendingText')}
           </Text>
         </View>
       );
@@ -484,8 +484,8 @@ const PaymentDialog = ({
           <View style={styles.successIcon}>
             <Ionicons name="checkmark-circle" size={80} color="#16a34a" />
           </View>
-          <Text style={styles.statusText}>Payment Successful!</Text>
-          <Text style={styles.statusSubtext}>Redirecting to order...</Text>
+          <Text style={styles.statusText}>{t('product.paymentSuccessTitle')}</Text>
+          <Text style={styles.statusSubtext}>{t('payment.redirecting')}</Text>
         </Animated.View>
       );
     }
@@ -501,11 +501,11 @@ const PaymentDialog = ({
           <View style={styles.failureIcon}>
             <Ionicons name="close-circle" size={80} color="#ef4444" />
           </View>
-          <Text style={styles.statusText}>Payment Failed</Text>
+          <Text style={styles.statusText}>{t('payment.failed')}</Text>
           {errorMessage && (
             <Text style={styles.errorMessage}>{errorMessage}</Text>
           )}
-          <Text style={styles.statusSubtext}>Please try again</Text>
+          <Text style={styles.statusSubtext}>{t('payment.pleaseRetry')}</Text>
         </Animated.View>
       );
     }
@@ -546,7 +546,7 @@ const PaymentDialog = ({
 
         <Animated.View style={[styles.modalContent, { opacity: fadeAnim }]}>
           <View style={styles.header}>
-            <Text style={styles.title}>Complete Payment</Text>
+            <Text style={styles.title}>{t('payment.title')}</Text>
             <TouchableOpacity
               onPress={handleClose}
               disabled={status === 'LOADING'}
@@ -567,20 +567,20 @@ const PaymentDialog = ({
               <>
                 {/* Order Summary */}
                 <View style={styles.summaryCard}>
-                  <Text style={styles.sectionTitle}>Order Summary</Text>
+                  <Text style={styles.sectionTitle}>{t('payment.summary')}</Text>
 
                   <View style={styles.summaryRow}>
-                    <Text style={styles.summaryLabel}>Product</Text>
+                    <Text style={styles.summaryLabel}>{t('orderDetail.product')}</Text>
                     <Text style={styles.productName} numberOfLines={1}>{productTitle}</Text>
                   </View>
 
                   <View style={styles.summaryRow}>
-                    <Text style={styles.summaryLabel}>Product Price</Text>
+                    <Text style={styles.summaryLabel}>{t('payment.productPrice')}</Text>
                     <Text style={styles.priceText}>₼ {formatNumber(price)}</Text>
                   </View>
 
                   <View style={styles.summaryRow}>
-                    <Text style={styles.summaryLabel}>Wallet Balance</Text>
+                    <Text style={styles.summaryLabel}>{t('orders.walletBalance')}</Text>
                     {loadingWallet ? (
                       <ActivityIndicator size="small" color="#16a34a" />
                     ) : (
@@ -602,13 +602,13 @@ const PaymentDialog = ({
                   {useWallet && walletAmountToUse > 0 && (
                     <>
                       <View style={[styles.summaryRow, styles.breakdownRow]}>
-                        <Text style={styles.summaryLabel}>Wallet Payment</Text>
+                        <Text style={styles.summaryLabel}>{t('payment.walletPayment')}</Text>
                         <Text style={styles.walletDeductText}>
                           - ₼ {walletAmountToUse.toFixed(2)}
                         </Text>
                       </View>
                       <View style={[styles.summaryRow, styles.totalRow]}>
-                        <Text style={styles.totalLabel}>Online Payment</Text>
+                        <Text style={styles.totalLabel}>{t('payment.onlinePayment')}</Text>
                         <Text style={styles.totalValue}>
                           ₼ {remainingAmount.toFixed(2)}
                         </Text>
@@ -635,14 +635,14 @@ const PaymentDialog = ({
                           <Ionicons name="checkmark" size={16} color="#fff" />
                         )}
                       </View>
-                      <Text style={styles.walletToggleText}>Use Wallet Balance</Text>
+                      <Text style={styles.walletToggleText}>{t('payment.useWallet')}</Text>
                     </TouchableOpacity>
 
                     {/* Custom Amount Input */}
                     {useWallet && (
                       <View style={styles.customAmountContainer}>
                         <Text style={styles.customAmountLabel}>
-                          Enter Amount to Use from Wallet
+                          {t('payment.walletAmount')}
                         </Text>
                         <View style={styles.inputWrapper}>
                           <Text style={styles.currencyPrefix}>₼</Text>
@@ -650,7 +650,7 @@ const PaymentDialog = ({
                             style={styles.customAmountInput}
                             value={customAmount}
                             onChangeText={handleCustomAmountChange}
-                            placeholder={`Max: ${Math.min(walletBalance, price).toFixed(2)}`}
+                            placeholder={t('payment.maxAmount', { amount: Math.min(walletBalance, price).toFixed(2) })}
                             placeholderTextColor="#9ca3af"
                             keyboardType="decimal-pad"
                             editable={status === 'READY'}
@@ -667,7 +667,7 @@ const PaymentDialog = ({
                               disabled={status !== 'READY'}
                             >
                               <Text style={styles.quickSelectText}>
-                                {percent === 1 ? 'Max' : `${percent * 100}%`}
+                                {percent === 1 ? t('payment.max') : `${percent * 100}%`}
                               </Text>
                             </TouchableOpacity>
                           ))}
@@ -676,7 +676,7 @@ const PaymentDialog = ({
                         {/* Validation Message */}
                         {customAmountExceedsLimit && (
                           <Text style={styles.validationError}>
-                            Amount exceeds available balance or price
+                            {t('payment.amountTooHigh')}
                           </Text>
                         )}
                       </View>
@@ -690,21 +690,21 @@ const PaymentDialog = ({
                     <Ionicons name="information-circle" size={20} color="#3b82f6" />
                     <Text style={styles.infoText}>
                       {walletAmountToUse >= price
-                        ? `Full amount (₼ ${walletAmountToUse.toFixed(2)}) will be paid from your wallet.`
-                        : `₼ ${walletAmountToUse.toFixed(2)} will be deducted from wallet. Remaining ₼ ${remainingAmount.toFixed(2)} will be paid online.`}
+                        ? t('payment.fullFromWallet', { amount: walletAmountToUse.toFixed(2) })
+                        : t('payment.partFromWallet', { wallet: walletAmountToUse.toFixed(2), rest: remainingAmount.toFixed(2) })}
                     </Text>
                   </View>
                 )}
 
                 {/* Checkout / delivery details (sent to the bank, so they must be real) */}
                 <View style={styles.detailsCard}>
-                  <Text style={styles.sectionTitle}>Delivery Details</Text>
+                  <Text style={styles.sectionTitle}>{t('payment.deliveryDetails')}</Text>
                   {[
-                    { key: 'name', label: 'Full name', props: { autoCapitalize: 'words', textContentType: 'name' } },
-                    { key: 'email', label: 'Email', props: { keyboardType: 'email-address', autoCapitalize: 'none', textContentType: 'emailAddress' } },
-                    { key: 'address', label: 'Address', props: { textContentType: 'fullStreetAddress' } },
-                    { key: 'city', label: 'City', props: { textContentType: 'addressCity' } },
-                    { key: 'pincode', label: 'Postal code', prefix: 'AZ', placeholder: '1000', props: { keyboardType: 'number-pad', maxLength: 4, textContentType: 'postalCode' } },
+                    { key: 'name', label: t('payment.fullName'), props: { autoCapitalize: 'words', textContentType: 'name' } },
+                    { key: 'email', label: t('payment.email'), props: { keyboardType: 'email-address', autoCapitalize: 'none', textContentType: 'emailAddress' } },
+                    { key: 'address', label: t('payment.address'), props: { textContentType: 'fullStreetAddress' } },
+                    { key: 'city', label: t('filters.city'), props: { textContentType: 'addressCity' } },
+                    { key: 'pincode', label: t('post.fields.postalCode'), prefix: 'AZ', placeholder: '1000', props: { keyboardType: 'number-pad', maxLength: 4, textContentType: 'postalCode' } },
                   ].map(({ key, label, prefix, placeholder, props }) => (
                     <View key={key} style={styles.fieldWrap}>
                       <Text style={styles.fieldLabel}>{label}</Text>
@@ -724,7 +724,7 @@ const PaymentDialog = ({
                     </View>
                   ))}
                   <View style={styles.saveRow}>
-                    <Text style={styles.saveLabel}>Save this address to my profile</Text>
+                    <Text style={styles.saveLabel}>{t('payment.saveAddress')}</Text>
                     <Switch
                       value={saveAddress}
                       onValueChange={setSaveAddress}
@@ -743,9 +743,9 @@ const PaymentDialog = ({
                       <Ionicons name="card" size={24} color="#16a34a" />
                     </View>
                     <View style={styles.paymentMethodInfo}>
-                      <Text style={styles.paymentMethodTitle}>Secure Payment</Text>
+                      <Text style={styles.paymentMethodTitle}>{t('payment.secure')}</Text>
                       <Text style={styles.paymentMethodSubtitle}>
-                        Powered by Azericard Gateway
+                        {t('payment.poweredBy')}
                       </Text>
                     </View>
                   </View>
@@ -779,7 +779,7 @@ const PaymentDialog = ({
               <View style={styles.securityFooter}>
                 <Ionicons name="lock-closed" size={14} color="#9ca3af" />
                 <Text style={styles.securityText}>
-                  Secured Payment • PCI DSS Certified
+                  {t('payment.pciNote')}
                 </Text>
               </View>
             </View>
