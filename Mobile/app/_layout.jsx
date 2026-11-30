@@ -1,4 +1,5 @@
 import { Stack, usePathname, useRouter } from 'expo-router';
+import { t } from 'i18next';
 import { Provider, useDispatch } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { store, persistor } from '../Store/store';
@@ -78,8 +79,8 @@ function AppContent() {
       setSessionExpired(false); // reset flag before navigating
       Toast.show({
         type: 'info',
-        text1: 'Session Expired',
-        text2: 'Please log in again to continue.',
+        text1: t('myAds.sessionExpired'),
+        text2: t('errors.loginAgainContinue'),
         visibilityTime: 4000,
       });
       router.replace('/auth');

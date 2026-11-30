@@ -18,6 +18,7 @@
  */
 
 import React from "react";
+import { t } from 'i18next';
 import {
   Modal,
   KeyboardAvoidingView,
@@ -73,7 +74,7 @@ export const AddressModal = ({
                 {/* Modal Header */}
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>
-                    {addressStep === 1 ? "Delivery Address" : "Enter Address"}
+                    {addressStep === 1 ? t('account.profile.deliveryAddress') : t('account.address.enter')}
                   </Text>
                   <TouchableOpacity
                     onPress={handleClose}
@@ -95,7 +96,7 @@ export const AddressModal = ({
                     /* Step 1: Landing Page */
                     <>
                       <Text style={styles.modalDesc}>
-                        Manage your saved delivery address here.
+                        {t('account.address.hint')}
                       </Text>
 
                       {/* Add/Edit Address Button */}
@@ -106,14 +107,14 @@ export const AddressModal = ({
                       >
                         <Feather name="plus-circle" size={20} color="#008235" />
                         <Text style={styles.addAddressText}>
-                          {formData.deliveryAddress.street ? "Edit address" : "Add address"}
+                          {formData.deliveryAddress.street ? t('account.address.edit') : t('account.address.add')}
                         </Text>
                       </TouchableOpacity>
 
                       {/* Current Address Display */}
                       {formData.deliveryAddress.street && (
                         <View style={styles.currentAddressBox}>
-                          <Text style={styles.currentAddressLabel}>Current Address:</Text>
+                          <Text style={styles.currentAddressLabel}>{t('account.address.current')}</Text>
                           <Text style={styles.currentAddressText}>
                             {`${formData.deliveryAddress.firstName} ${formData.deliveryAddress.lastName}${formData.deliveryAddress.suffix ? ', ' + formData.deliveryAddress.suffix : ''}, ${formData.deliveryAddress.street} ${formData.deliveryAddress.houseNumber}, ${formData.deliveryAddress.postalCode}, ${formData.deliveryAddress.location}`}
                           </Text>
@@ -125,45 +126,45 @@ export const AddressModal = ({
                     <>
                       {/* First Name */}
                       <AnimatedInput
-                        label="First Name*"
+                        label={t('account.address.firstNameLabel')}
                         value={formData.deliveryAddress.firstName}
                         onChangeText={(val) => updateAddressField("firstName", val)}
                         icon="user"
-                        placeholder="First name"
+                        placeholder={t('account.address.firstName')}
                       />
 
                       {/* Last Name */}
                       <AnimatedInput
-                        label="Last Name*"
+                        label={t('account.address.lastNameLabel')}
                         value={formData.deliveryAddress.lastName}
                         onChangeText={(val) => updateAddressField("lastName", val)}
                         icon="user"
-                        placeholder="Last name"
+                        placeholder={t('account.address.lastName')}
                       />
 
                       {/* Address Suffix */}
                       <AnimatedInput
-                        label="Address Suffix (Optional)"
+                        label={t('account.address.suffixLabel')}
                         value={formData.deliveryAddress.suffix}
                         onChangeText={(val) => updateAddressField("suffix", val)}
                         icon="tag"
-                        placeholder="Apt, Suite, etc."
+                        placeholder={t('account.address.suffix')}
                       />
 
                       {/* Street and House Number Row */}
                       <View style={{ flexDirection: "row", gap: 12 }}>
                         <View style={{ flex: 2 }}>
                           <AnimatedInput
-                            label="Street*"
+                            label={t('account.address.streetLabel')}
                             value={formData.deliveryAddress.street}
                             onChangeText={(val) => updateAddressField("street", val)}
                             icon="map-pin"
-                            placeholder="Street name"
+                            placeholder={t('account.address.street')}
                           />
                         </View>
                         <View style={{ flex: 1 }}>
                           <AnimatedInput
-                            label="No.*"
+                            label={t('account.address.numberLabel')}
                             value={formData.deliveryAddress.houseNumber}
                             onChangeText={(val) => updateAddressField("houseNumber", val)}
                             icon="hash"
@@ -176,7 +177,7 @@ export const AddressModal = ({
                       <View style={{ flexDirection: "row", gap: 12 }}>
                         <View style={{ flex: 1 }}>
                           <AnimatedInput
-                            label="Postal Code*"
+                            label={t('account.address.postalLabel')}
                             value={formData.deliveryAddress.postalCode}
                             onChangeText={(val) => updateAddressField("postalCode", val)}
                             icon="mail"
@@ -187,11 +188,11 @@ export const AddressModal = ({
                         </View>
                         <View style={{ flex: 1 }}>
                           <AnimatedInput
-                            label="Location*"
+                            label={t('account.address.cityLabel')}
                             value={formData.deliveryAddress.location}
                             onChangeText={(val) => updateAddressField("location", val)}
                             icon="home"
-                            placeholder="City"
+                            placeholder={t('filters.city')}
                           />
                         </View>
                       </View>
@@ -204,7 +205,7 @@ export const AddressModal = ({
                   {addressStep === 1 ? (
                     /* Step 1: Close Button Only */
                     <AnimatedButton
-                      title="Close"
+                      title={t('account.close')}
                       onPress={handleClose}
                       style={{ flex: 1 }}
                     />
@@ -212,13 +213,13 @@ export const AddressModal = ({
                     /* Step 2: Back and Save Buttons */
                     <>
                       <AnimatedButton
-                        title="Back"
+                        title={t('account.back')}
                         onPress={() => setAddressStep(1)}
                         variant="secondary"
                         style={styles.modalButton}
                       />
                       <AnimatedButton
-                        title="Save"
+                        title={t('common.save')}
                         onPress={onSave}
                         loading={loading}
                         style={styles.modalButton}

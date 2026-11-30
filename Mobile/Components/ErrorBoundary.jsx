@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -79,10 +80,10 @@ class ErrorBoundary extends React.Component {
               <Ionicons name="alert-circle" size={80} color="#ef4444" />
             </View>
 
-            <Text style={styles.title}>Something went wrong</Text>
+            <Text style={styles.title}>{t('common.error')}</Text>
 
             <Text style={styles.message}>
-              We are sorry, but something unexpected happened. Please try again.
+              {t('errors.unexpected')}
             </Text>
 
             {__DEV__ && this.state.error && (
@@ -105,7 +106,7 @@ class ErrorBoundary extends React.Component {
               activeOpacity={0.8}
             >
               <Ionicons name="refresh" size={20} color="#fff" />
-              <Text style={styles.retryButtonText}>Try Again</Text>
+              <Text style={styles.retryButtonText}>{t('payment.tryAgain')}</Text>
             </TouchableOpacity>
 
             {this.props.onGoBack && (
@@ -115,7 +116,7 @@ class ErrorBoundary extends React.Component {
                 activeOpacity={0.8}
               >
                 <Ionicons name="arrow-back" size={20} color="#374151" />
-                <Text style={styles.backButtonText}>Go Back</Text>
+                <Text style={styles.backButtonText}>{t('shop.goBack')}</Text>
               </TouchableOpacity>
             )}
           </ScrollView>

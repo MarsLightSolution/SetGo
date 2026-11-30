@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from 'i18next';
 import {
   View, Text, TouchableOpacity, Modal, FlatList,
   StyleSheet, StatusBar,
@@ -23,7 +24,7 @@ export default function CustomSelect({
   value,
   options = [],
   onChange,
-  placeholder = 'Select an option',
+  placeholder = t('common.selectOption'),
   error,
   required = false,
 }) {
@@ -60,7 +61,7 @@ export default function CustomSelect({
 
           {/* Header */}
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>{label || 'Select'}</Text>
+            <Text style={styles.sheetTitle}>{label || t('common.select')}</Text>
             <TouchableOpacity onPress={() => setOpen(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={22} color="#374151" />
             </TouchableOpacity>

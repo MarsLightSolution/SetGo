@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity, Linking, Platform } from 'react-native';
+import { t } from 'i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
@@ -25,12 +26,12 @@ export default function UpdateRequiredScreen() {
         <View style={styles.iconWrap}>
           <Ionicons name="arrow-up-circle" size={72} color="#008235" />
         </View>
-        <Text style={styles.title}>Update Required</Text>
+        <Text style={styles.title}>{t('update.title')}</Text>
         <Text style={styles.body}>
-          This version of SetGo is no longer supported. Please update to the latest version to continue.
+          {t('update.text')}
         </Text>
         <TouchableOpacity style={styles.btn} onPress={openStore}>
-          <Text style={styles.btnText}>Update Now</Text>
+          <Text style={styles.btnText}>{t('update.button')}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

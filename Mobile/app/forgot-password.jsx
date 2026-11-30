@@ -57,7 +57,7 @@ export default function ForgotPasswordScreen() {
       );
     } catch (err) {
       logger.error('Forgot password error:', err);
-      showErrorToast('Network error. Please check your connection.');
+      showErrorToast(t('payment.networkError'));
     } finally {
       setLoading(false);
     }

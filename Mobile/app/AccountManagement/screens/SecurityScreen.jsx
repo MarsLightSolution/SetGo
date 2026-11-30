@@ -1,4 +1,5 @@
 import React from "react"
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -50,23 +51,23 @@ const renderHeader = (title, subtitle, showBack, goBack) => (
  */
 export const SecurityScreen = ({ formData, userAds, setModalOpen, handleDeleteAccount, goBack }) => (
   <View style={styles.screen}>
-    {renderHeader("Security", "Account security", true, goBack)}
+    {renderHeader(t('account.menu.security'), t('account.security.subtitle'), true, goBack)}
 
     <ScrollView style={styles.content} contentContainerStyle={styles.contentPadding}>
       <AnimatedCard>
-        <Text style={styles.sectionLabel}>AUTHENTICATION</Text>
+        <Text style={styles.sectionLabel}>{t('account.security.authSection')}</Text>
         <View style={styles.cardGroup}>
           <SettingCard
             icon="smartphone"
-            label="Phone Number"
-            value={formData.phoneNumber || "Add phone number"}
+            label={t('account.security.phone')}
+            value={formData.phoneNumber || t('account.security.addPhone')}
             iconColor="#8B5CF6"
             iconBg="#F5F3FF"
             onPress={() => setModalOpen("phone")}
           />
           <SettingCard
             icon="lock"
-            label="Password"
+            label={t('account.security.password')}
             value="••••••••"
             iconColor="#EF4444"
             iconBg="#FEF2F2"
@@ -76,11 +77,11 @@ export const SecurityScreen = ({ formData, userAds, setModalOpen, handleDeleteAc
       </AnimatedCard>
 
       <AnimatedCard delay={100}>
-        <Text style={styles.sectionLabel}>BILLING</Text>
+        <Text style={styles.sectionLabel}>{t('account.security.billingSection')}</Text>
         <SettingCard
           icon="credit-card"
-          label="Billing Address"
-          value={formData.billingAddress || "Not set"}
+          label={t('account.billing.title')}
+          value={formData.billingAddress || t('account.notSet')}
           iconColor="#F59E0B"
           iconBg="#FFFBEB"
           onPress={() => setModalOpen("billing")}
@@ -88,20 +89,20 @@ export const SecurityScreen = ({ formData, userAds, setModalOpen, handleDeleteAc
       </AnimatedCard>
 
       <AnimatedCard delay={200}>
-        <Text style={styles.sectionLabel}>ACTIVITY</Text>
+        <Text style={styles.sectionLabel}>{t('account.security.activitySection')}</Text>
         <View style={styles.activityCard}>
           <Feather name="activity" size={20} color="#008235" />
           <Text style={styles.activityText}>
             {userAds.length > 0
-              ? `You have ${userAds.length} active ad${userAds.length > 1 ? 's' : ''}`
-              : "No active ads"}
+              ? t('account.security.activeAds', { count: userAds.length })
+              : t('account.security.noAds')}
           </Text>
         </View>
       </AnimatedCard>
 
       <TouchableOpacity style={styles.dangerButton} onPress={handleDeleteAccount} activeOpacity={0.7}>
         <Feather name="trash-2" size={20} color="#EF4444" />
-        <Text style={styles.dangerButtonText}>Delete Account</Text>
+        <Text style={styles.dangerButtonText}>{t('account.deleteAccount')}</Text>
       </TouchableOpacity>
     </ScrollView>
   </View>

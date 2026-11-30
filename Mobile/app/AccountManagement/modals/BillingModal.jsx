@@ -15,6 +15,7 @@
  */
 
 import React from "react";
+import { t } from 'i18next';
 import {
   Modal,
   KeyboardAvoidingView,
@@ -48,7 +49,7 @@ export const BillingModal = ({
               <View style={styles.modal}>
                 {/* Modal Header */}
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Billing Address</Text>
+                  <Text style={styles.modalTitle}>{t('account.billing.title')}</Text>
                   <TouchableOpacity
                     onPress={onClose}
                     style={styles.modalCloseButton}
@@ -62,18 +63,18 @@ export const BillingModal = ({
                 <View style={styles.modalContent}>
                   {/* Billing Address Input */}
                   <AnimatedInput
-                    label="Billing Address"
+                    label={t('account.billing.title')}
                     value={formData.billingAddress}
                     onChangeText={(val) => setFormData({ ...formData, billingAddress: val })}
                     icon="map-pin"
-                    placeholder="Enter complete billing address"
+                    placeholder={t('account.billing.placeholder')}
                   />
 
                   {/* Info Box */}
                   <View style={styles.infoBox}>
                     <Feather name="info" size={18} color="#3B82F6" />
                     <Text style={styles.infoText}>
-                      This address will be used for billing and invoicing purposes
+                      {t('account.billing.hint')}
                     </Text>
                   </View>
                 </View>
@@ -81,13 +82,13 @@ export const BillingModal = ({
                 {/* Modal Footer */}
                 <View style={styles.modalFooter}>
                   <AnimatedButton
-                    title="Cancel"
+                    title={t('common.cancel')}
                     onPress={onClose}
                     variant="secondary"
                     style={styles.modalButton}
                   />
                   <AnimatedButton
-                    title="Save Address"
+                    title={t('account.billing.save')}
                     onPress={onUpdate}
                     loading={loading}
                     style={styles.modalButton}

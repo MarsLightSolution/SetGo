@@ -1,4 +1,5 @@
 import { memo, useState, useEffect } from 'react';
+import { t } from 'i18next';
 import { View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +21,7 @@ function ProductImage({ uri, style, resizeMode = 'cover', iconSize = 32 }) {
 
   if (!uri || failed) {
     return (
-      <View style={[style, styles.placeholder]} accessibilityLabel="No image">
+      <View style={[style, styles.placeholder]} accessibilityLabel={t('myAds.noImage')}>
         <Ionicons name="image-outline" size={iconSize} color="#9CA3AF" />
       </View>
     );

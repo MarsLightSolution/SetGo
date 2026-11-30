@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { t } from 'i18next';
 import { Alert } from 'react-native';
 import { getUserData } from '../../utils/storage';
 import { accountService } from '../../services/accountService';
@@ -118,7 +119,7 @@ export const useUserData = () => {
       const storedUserData = await getUserData();
 
       if (!storedUserData) {
-        Alert.alert('No User Data Found', 'Please log in first.', [{ text: 'OK' }]);
+        Alert.alert(t('account.noUserData'), t('account.loginFirst'), [{ text: 'OK' }]);
         setInitialLoading(false);
         return;
       }
@@ -159,7 +160,7 @@ export const useUserData = () => {
       }
     } catch (error) {
       log.error('Initialize app error:', error);
-      Alert.alert('Error', 'Failed to load user data');
+      Alert.alert(t('account.error'), t('account.loadFailed'));
     } finally {
       setInitialLoading(false);
     }

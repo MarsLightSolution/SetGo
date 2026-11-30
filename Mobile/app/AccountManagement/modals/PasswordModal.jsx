@@ -16,6 +16,7 @@
  */
 
 import React from "react";
+import { t } from 'i18next';
 import {
   Modal,
   KeyboardAvoidingView,
@@ -63,7 +64,7 @@ export const PasswordModal = ({
               <View style={styles.modal}>
                 {/* Modal Header */}
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Change Password</Text>
+                  <Text style={styles.modalTitle}>{t('account.password.title')}</Text>
                   <TouchableOpacity
                     onPress={handleClose}
                     style={styles.modalCloseButton}
@@ -82,39 +83,39 @@ export const PasswordModal = ({
                 >
                   {/* Current Password */}
                   <AnimatedInput
-                    label="Current Password"
+                    label={t('account.password.current')}
                     value={formData.currentPassword}
                     onChangeText={(val) => setFormData({ ...formData, currentPassword: val })}
                     icon="lock"
                     secureTextEntry
-                    placeholder="Enter current password"
+                    placeholder={t('account.password.currentPlaceholder')}
                   />
 
                   {/* New Password */}
                   <AnimatedInput
-                    label="New Password"
+                    label={t('account.password.new')}
                     value={formData.newPassword}
                     onChangeText={(val) => setFormData({ ...formData, newPassword: val })}
                     icon="key"
                     secureTextEntry
-                    placeholder="Enter new password"
+                    placeholder={t('account.password.newPlaceholder')}
                   />
 
                   {/* Confirm New Password */}
                   <AnimatedInput
-                    label="Confirm New Password"
+                    label={t('account.password.confirm')}
                     value={formData.confirmPassword}
                     onChangeText={(val) => setFormData({ ...formData, confirmPassword: val })}
                     icon="check-circle"
                     secureTextEntry
-                    placeholder="Confirm new password"
+                    placeholder={t('account.password.confirmPlaceholder')}
                   />
 
                   {/* Password Requirements Info */}
                   <View style={styles.infoBox}>
                     <Feather name="info" size={18} color="#3B82F6" />
                     <Text style={styles.infoText}>
-                      Password must be at least 8 characters with uppercase, lowercase, and numbers.
+                      {t('account.password.rules')}
                     </Text>
                   </View>
                 </ScrollView>
@@ -122,13 +123,13 @@ export const PasswordModal = ({
                 {/* Modal Footer */}
                 <View style={styles.modalFooter}>
                   <AnimatedButton
-                    title="Cancel"
+                    title={t('common.cancel')}
                     onPress={handleClose}
                     variant="secondary"
                     style={styles.modalButton}
                   />
                   <AnimatedButton
-                    title="Update Password"
+                    title={t('account.password.update')}
                     onPress={onUpdate}
                     loading={loading}
                     style={styles.modalButton}

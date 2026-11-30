@@ -1,4 +1,5 @@
 import React from "react"
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -47,16 +48,16 @@ const renderHeader = (title, subtitle, showBack, goBack) => (
  */
 export const PrivacyScreen = ({ goBack }) => (
   <View style={styles.screen}>
-    {renderHeader("Privacy", "Data protection & privacy", true, goBack)}
+    {renderHeader(t('account.menu.privacy'), t('account.privacy.subtitle'), true, goBack)}
 
     <ScrollView style={styles.content} contentContainerStyle={styles.contentPadding}>
       <AnimatedCard>
-        <Text style={styles.sectionLabel}>PRIVACY & SECURITY</Text>
+        <Text style={styles.sectionLabel}>{t('account.privacy.section')}</Text>
         <View style={styles.cardGroup}>
           {[
-            { icon: "settings", label: "Privacy Settings", desc: "Manage your privacy" },
-            { icon: "file-text", label: "Privacy Policy", desc: "Read our policy" },
-            { icon: "shield", label: "Data Protection", desc: "How we protect you" },
+            { icon: "settings", label: t('account.privacy.settings'), desc: t('account.privacy.settingsDesc') },
+            { icon: "file-text", label: t('auth.privacyLink'), desc: t('account.privacy.policyDesc') },
+            { icon: "shield", label: t('account.privacy.protection'), desc: t('account.privacy.protectionDesc') },
           ].map((item, index) => (
             <SettingCard
               key={index}
@@ -65,7 +66,7 @@ export const PrivacyScreen = ({ goBack }) => (
               value={item.desc}
               iconColor="#008235"
               iconBg="#DCFCE7"
-              onPress={() => Alert.alert(item.label, `${item.label} information will be displayed here`)}
+              onPress={() => Alert.alert(item.label, t('account.privacy.comingSoon'))}
             />
           ))}
         </View>
@@ -74,9 +75,9 @@ export const PrivacyScreen = ({ goBack }) => (
       <AnimatedCard delay={100}>
         <View style={styles.privacyCard}>
           <Feather name="lock" size={24} color="#008235" />
-          <Text style={styles.privacyTitle}>Your Data is Safe</Text>
+          <Text style={styles.privacyTitle}>{t('account.privacy.safeTitle')}</Text>
           <Text style={styles.privacyDesc}>
-            We use industry-standard encryption to protect your personal information
+            {t('account.privacy.safeText')}
           </Text>
         </View>
       </AnimatedCard>

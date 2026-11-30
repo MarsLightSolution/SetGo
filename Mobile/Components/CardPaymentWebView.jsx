@@ -7,6 +7,7 @@
 // the order. The WebView never decides the outcome — only the bank's signed callback to the
 // backend does.
 import { Ionicons } from '@expo/vector-icons';
+import { t } from 'i18next';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,7 +54,7 @@ export function buildGatewayHtml({ url, fields }) {
   return `<!doctype html><html><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <style>body{font-family:-apple-system,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#6b7280}</style>
-</head><body><p>Redirecting to the secure payment page…</p>
+</head><body><p>${escapeHtml(t('payment.redirectingBank'))}</p>
 <form id="pay" method="POST" action="${escapeHtml(url)}">${inputs}</form>
 <script>document.getElementById('pay').submit();</script>
 </body></html>`;
@@ -92,11 +93,11 @@ const CardPaymentWebView = ({ visible, gateway, onReturn, onCancel }) => {
 
   const confirmCancel = useCallback(() => {
     Alert.alert(
-      'Leave payment?',
-      'If you already confirmed the payment on the bank page, we will still pick up the result.',
+      t('payment.leaveTitle'),
+      t('payment.leaveText'),
       [
-        { text: 'Stay', style: 'cancel' },
-        { text: 'Leave', style: 'destructive', onPress: () => finish(onCancel) },
+        { text: t('payment.stay'), style: 'cancel' },
+        { text: t('payment.leave'), style: 'destructive', onPress: () => finish(onCancel) },
       ]
     );
   }, [finish, onCancel]);
@@ -107,12 +108,12 @@ const CardPaymentWebView = ({ visible, gateway, onReturn, onCancel }) => {
     <Modal visible={visible} animationType="slide" onRequestClose={confirmCancel} presentationStyle="fullScreen">
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={confirmCancel} style={styles.headerBtn} accessibilityLabel="Close payment page">
+          <TouchableOpacity onPress={confirmCancel} style={styles.headerBtn} accessibilityLabel={t('payment.closePage')}>
             <Ionicons name="close" size={24} color="#374151" />
           </TouchableOpacity>
           <View style={styles.headerTitleWrap}>
             <Ionicons name="lock-closed" size={14} color="#16a34a" />
-            <Text style={styles.headerTitle}>Secure card payment</Text>
+            <Text style={styles.headerTitle}>{t('payment.secureCard')}</Text>
           </View>
           <View style={styles.headerBtn} />
         </View>

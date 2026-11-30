@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react';
+import { t } from 'i18next';
 import { Alert } from 'react-native';
 import { accountService } from '../../services/accountService';
 import { saveAccountUser } from './saveAccountUser';
@@ -32,7 +33,7 @@ export const useNotificationSettings = (userData, setUserData, formData, setForm
    */
   const toggleNewsletter = async (value) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
@@ -49,7 +50,7 @@ export const useNotificationSettings = (userData, setUserData, formData, setForm
       setUserData(updatedUser);
       setFormData({ ...formData, newsletter: updatedUser.newsletter });
     } catch (error) {
-      Alert.alert('Error', 'Failed to update newsletter preference');
+      Alert.alert(t('account.error'), t('account.notifications.newsletterFailed'));
     } finally {
       setToggleLoading({ ...toggleLoading, newsletter: false });
     }
@@ -62,7 +63,7 @@ export const useNotificationSettings = (userData, setUserData, formData, setForm
    */
   const toggleMessages = async (value) => {
     if (!userData || !userData._id) {
-      Alert.alert('Error', 'User data not found. Please log in again.');
+      Alert.alert(t('account.error'), t('account.userNotFound'));
       return;
     }
 
@@ -79,7 +80,7 @@ export const useNotificationSettings = (userData, setUserData, formData, setForm
       setUserData(updatedUser);
       setFormData({ ...formData, messageforuser: updatedUser.messageforuser });
     } catch (error) {
-      Alert.alert('Error', 'Failed to update messages preference');
+      Alert.alert(t('account.error'), t('account.notifications.messagesFailed'));
     } finally {
       setToggleLoading({ ...toggleLoading, messageforuser: false });
     }

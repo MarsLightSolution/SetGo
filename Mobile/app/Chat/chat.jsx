@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { t as i18nT } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -127,7 +129,7 @@ const MessageItem = React.memo(function MessageItem({ item }) {
                 <Image source={{ uri: item.localUri }} style={[styles.messageImage, styles.imageUploading]} resizeMode="cover" />
                 <View style={styles.imageUploadingOverlay}>
                   <ActivityIndicator size="large" color="#FFFFFF" />
-                  <Text style={styles.imageUploadingText}>Sending...</Text>
+                  <Text style={styles.imageUploadingText}>{i18nT('chat.sending')}</Text>
                 </View>
               </View>
             ) : item.fileUrl ? (
@@ -151,6 +153,7 @@ const MessageItem = React.memo(function MessageItem({ item }) {
 const renderMessageItem = ({ item }) => <MessageItem item={item} />;
 
 function ChatApp() {
+  useTranslation(); // redraw in the new language when it changes
   // ── Store state ──────────────────────────────────────────────
   const {
     currentUser, isConnected, isConnecting,
@@ -215,7 +218,7 @@ function ChatApp() {
       const userData = await getUserData();
       if (userData) {
         const identifier = userData.email || userData.username || userData._id;
-        const displayName = userData.profileName || userData.userName || userData.username || 'User';
+        const displayName = userData.profileName || userData.userName || userData.username || i18nT('account.user');
         if (identifier) {
           connectUser(identifier, displayName);
         } else {
@@ -533,11 +536,11 @@ function ChatApp() {
         messageQueueRef.current.push(data.message._id);
       } else {
         removeMessage(activeConversation._id, optimisticId);
-        Alert.alert('Error', data.message || 'Failed to send message.');
+        Alert.alert(i18nT('account.error'), data.message || i18nT('chat.sendFailed'));
       }
     } catch {
       removeMessage(activeConversation._id, optimisticId);
-      Alert.alert('Error', 'Failed to send message. Check your connection.');
+      Alert.alert(i18nT('account.error'), i18nT('chat.sendFailedNetwork'));
     }
   };
 
@@ -557,7 +560,7 @@ function ChatApp() {
 
       addMessage(activeConversation._id, {
         id: optimisticId,
-        text: 'Sending image...',
+        text: i18nT('chat.sendingImage'),
         sender: 'me',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         messageType: 'image',
@@ -614,7 +617,7 @@ function ChatApp() {
       }
     } catch (err) {
       log.error('Image upload error:', err?.message || err?.toString() || JSON.stringify(err) || 'unknown');
-      Alert.alert('Error', 'Failed to send image. Please try again.');
+      Alert.alert(i18nT('account.error'), i18nT('chat.imageFailed'));
     } finally {
       setIsUploading(false);
     }
@@ -658,7 +661,7 @@ function ChatApp() {
           </View>
           <View style={styles.chatInfoBottom}>
             <Text style={[styles.chatPreview, hasUnread && styles.chatPreviewUnread]} numberOfLines={1}>
-              {conversation ? 'Tap to continue chatting' : 'Start a conversation'}
+              {conversation ? i18nT('chat.continue') : i18nT('chat.start')}
             </Text>
             {hasUnread ? (
               <View style={styles.unreadBadge}>
@@ -678,7 +681,7 @@ function ChatApp() {
         <StatusBar barStyle="light-content" backgroundColor="#008235" />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={[styles.loadingText, { color: theme.text }]}>Connecting...</Text>
+          <Text style={[styles.loadingText, { color: theme.text }]}>{i18nT('chat.connecting')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -697,7 +700,7 @@ function ChatApp() {
             {/* Header */}
             <View style={styles.appHeader}>
               <View style={styles.headerLeft}>
-                <Text style={styles.appTitle}>Messages</Text>
+                <Text style={styles.appTitle}>{i18nT('chat.title')}</Text>
                 <Text style={styles.appSubtitle}>
                   {allUsers.filter(u => u.userId !== currentUser?.userId).length} conversations
                 </Text>
@@ -714,7 +717,7 @@ function ChatApp() {
               <Ionicons name="search-outline" size={18} color="#9CA3AF" />
               <TextInput
                 style={styles.searchBarInput}
-                placeholder="Search conversations..."
+                placeholder={i18nT('chat.search')}
                 placeholderTextColor="#9CA3AF"
                 value={listSearch}
                 onChangeText={setListSearch}
@@ -748,10 +751,10 @@ function ChatApp() {
                   <View style={styles.emptyListContainer}>
                     <Ionicons name="chatbubbles-outline" size={72} color="#D1D5DB" />
                     <Text style={styles.emptyListTitle}>
-                      {listSearch ? 'No results found' : 'No Chats Yet'}
+                      {listSearch ? i18nT('chat.noResults') : i18nT('chat.noConversations')}
                     </Text>
                     <Text style={styles.emptyListText}>
-                      {listSearch ? `No conversations matching "${listSearch}"` : 'Start a conversation to see your chats here'}
+                      {listSearch ? i18nT('chat.noMatch', { query: listSearch }) : i18nT('chat.emptyHint')}
                     </Text>
                   </View>
                 )
@@ -780,7 +783,7 @@ function ChatApp() {
                   <Text style={styles.messageHeaderName}>
                     {activeConversation.participants
                       .find((p) => p.userId !== currentUser?.userId)
-                      ?.userName || 'Unknown'}
+                      ?.userName || i18nT('chat.unknown')}
                   </Text>
                 </View>
               </View>
@@ -798,7 +801,7 @@ function ChatApp() {
               {isLoadingMessages ? (
                 <View style={styles.loadingMessagesContainer}>
                   <ActivityIndicator size="large" color={theme.primary} />
-                  <Text style={styles.loadingMessagesText}>Loading messages...</Text>
+                  <Text style={styles.loadingMessagesText}>{i18nT('chat.loadingMessages')}</Text>
                 </View>
               ) : (
                 <>
@@ -844,7 +847,7 @@ function ChatApp() {
                 <View style={styles.inputWrapper}>
                   <TextInput
                     style={styles.messageInput}
-                    placeholder="Type a message"
+                    placeholder={i18nT('chat.typeMessage')}
                     placeholderTextColor={theme.tertiaryText}
                     value={newMessage}
                     onChangeText={setNewMessage}

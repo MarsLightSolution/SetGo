@@ -23,6 +23,7 @@
  */
 
 import { useState } from "react"
+import { t } from 'i18next';
 import {
   View,
   Text,
@@ -40,6 +41,7 @@ import {
   BackHandler,
 } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from 'react-i18next';
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import Feather from "@expo/vector-icons/Feather"
 import {
@@ -787,6 +789,8 @@ export const styles = StyleSheet.create({
 // ==================== MAIN APP ====================
 
 export default function EnhancedSettingsApp() {
+  // Redraw (and so the screens and modals below, which use i18next's t) when the language changes.
+  useTranslation();
   // ==================== PHASE 3 REFACTOR - Custom Hooks ====================
   // The following state and logic have been extracted to custom hooks:
   // - userData, initialLoading, userAds, formData state → hooks/account/useUserData.js
@@ -832,21 +836,21 @@ export default function EnhancedSettingsApp() {
   // Logout Handler
   const handleLogout = async () => {
     Alert.alert(
-      "Logout",
-      "Are you sure you want to logout?",
+      t('profile.logout'),
+      t('profile.logoutConfirmMessage'),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t('common.cancel'), style: "cancel" },
         {
-          text: "Logout",
+          text: t('profile.logout'),
           style: "destructive",
           onPress: async () => {
             try {
               await AsyncStorage.removeItem(STORAGE_KEYS.USER_DATA)
-              Alert.alert("Success", "Logged out successfully")
+              Alert.alert(t('account.success'), t('account.loggedOut'))
               // Navigate to login screen
               // navigation.reset({ index: 0, routes: [{ name: 'Login' }] })
             } catch (error) {
-              Alert.alert("Error", "Failed to logout")
+              Alert.alert(t('account.error'), t('account.logoutFailed'))
             }
           },
         },
@@ -907,17 +911,17 @@ export default function EnhancedSettingsApp() {
   // Delete Account
   const handleDeleteAccount = () => {
     if (!userData || !userData._id) {
-      Alert.alert("Error", "User data not found. Please log in again.")
+      Alert.alert(t('account.error'), t('account.userNotFound'))
       return
     }
     
     Alert.alert(
-      "Delete Account",
-      "This action cannot be undone. Are you sure you want to delete your account?",
+      t('account.deleteAccount'),
+      t('account.deleteConfirm'),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t('common.cancel'), style: "cancel" },
         {
-          text: "Delete",
+          text: t('account.delete'),
           style: "destructive",
           onPress: async () => {
             try {
@@ -926,7 +930,7 @@ export default function EnhancedSettingsApp() {
               
               await AsyncStorage.removeItem(STORAGE_KEYS.USER_DATA)
               
-              Alert.alert("Success", "Account deleted successfully", [
+              Alert.alert(t('account.success'), t('account.deleted'), [
                 {
                   text: "OK",
                   onPress: () => {
@@ -936,7 +940,7 @@ export default function EnhancedSettingsApp() {
                 }
               ])
             } catch (error) {
-              Alert.alert("Error", "Failed to delete account")
+              Alert.alert(t('account.error'), t('account.deleteFailed'))
             } finally {
               setLoading(false)
             }
@@ -972,7 +976,7 @@ export default function EnhancedSettingsApp() {
     return (
       <SafeAreaView style={[styles.container, styles.centerContent]}>
         <ActivityIndicator size="large" color="#008235" />
-        <Text style={styles.loadingText}>Loading profile...</Text>
+        <Text style={styles.loadingText}>{t('account.loadingProfile')}</Text>
       </SafeAreaView>
     )
   }
