@@ -17,6 +17,7 @@ import {
 import imageCompression from "browser-image-compression";
 
 import { useTranslation } from 'react-i18next';
+import { CONDITION_OPTIONS } from "../../utils/conditionLabel";
 
 const EditForm = () => {
   const { t, i18n } = useTranslation();
@@ -343,17 +344,17 @@ const handleSubmit = async (e) => {
             
             <TextField
               select
-              label="Condition"
+              label={t("form.condition")}
               name="condition"
               value={formData.condition}
               onChange={handleChange}
-              sx={{ width: "41rem" }}
+              fullWidth
             >
-              <MenuItem value="">Select</MenuItem>
-              <MenuItem value="New">New</MenuItem>
-              <MenuItem value="Like New">Like New</MenuItem>
-              <MenuItem value="Used">Used</MenuItem>
-              <MenuItem value="Defective/Need Repair">Defective/Need Repair</MenuItem>
+              {/* Same values as the post form: the server only accepts these (the old
+                  "Defective/Need Repair" value made the whole save fail). */}
+              {CONDITION_OPTIONS.map((o) => (
+                <MenuItem key={o.value} value={o.value}>{t(o.key)}</MenuItem>
+              ))}
             </TextField>
           </div>
 

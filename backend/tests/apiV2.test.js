@@ -304,6 +304,14 @@ describe('products', () => {
       expect(saved.isSell).toBe(false);
       expect(saved.isBuy).not.toBe(true);
 
+      // condition: other spellings saved as the standard value; unknown values rejected
+      expect((await edit(owner).field('condition', 'Defective/Need Repair')).status).toBe(200);
+      expect((await Product.findById(product._id).lean()).condition).toBe('Defective / Needs Repair');
+      expect((await edit(owner).field('condition', 'like new')).status).toBe(200);
+      expect((await Product.findById(product._id).lean()).condition).toBe('Like New');
+      expect((await edit(owner).field('condition', 'Refurbished')).status).toBe(400);
+      expect((await Product.findById(product._id).lean()).condition).toBe('Like New');
+
       // translation down: the text as typed is saved for every language, the save still works
       axios.post.mockRejectedValue(new Error('quota'));
       expect((await edit(owner).field('description', 'Fast bike')).status).toBe(200);
@@ -349,6 +357,12 @@ describe('feed (public)', () => {
     // regex characters are plain text; bad numbers don't break it
     expect((await feed({ search: '(a+)+$', limit: 'abc', page: '-3' })).status).toBe(200);
     expect(ids(await feed({ category: '.*', search: tag }))).toEqual([]);
+
+    // condition filter
+    const broken = await make(seller, { title: { en: `Broken ${tag}` }, description: { en: 'x' }, category: { en: 'Other' }, condition: 'Defective / Needs Repair' });
+    res = await feed({ search: tag, condition: 'Defective / Needs Repair' });
+    expect(ids(res)).toEqual([String(broken._id)]);
+    expect(ids(await feed({ search: tag, condition: 'Used' }))).toContain(String(lamp._id));
   });
 });
 

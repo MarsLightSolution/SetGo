@@ -16,6 +16,7 @@ import SafeImage from "../components/common/SafeImage"
 
 import { useTranslation } from "react-i18next"
 import i18n from "../i18n"
+import { conditionLabel } from "../utils/conditionLabel"
 
 import { setProducts } from "../slices/productSlices"
 
@@ -116,7 +117,7 @@ const AdCard = ({ ad, image, price, description, condition, name, createdAt }) =
         </div>
 
         <div className="flex justify-between items-center mt-2 text-xs text-gray-500 min-w-0">
-          <span className="truncate">{condition || "—"}</span>
+          <span className="truncate">{conditionLabel(t, condition) || "—"}</span>
           <span className="font-medium text-gray-600 truncate ml-2">👤 {name || "Unknown"}</span>
         </div>
       </div>
@@ -794,7 +795,7 @@ const Home = () => {
                       )}
                       {condition && (
                         <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">
-                          {t("home.condition")}: {condition}
+                          {t("home.condition")}: {conditionLabel(t, condition)}
                         </span>
                       )}
                       {city && (
@@ -981,7 +982,7 @@ const Home = () => {
                             </span>
                           </div>
                           <div className="flex justify-between items-center text-xs text-gray-500 mt-1 min-w-0">
-                            <span className="truncate">{item.condition}</span>
+                            <span className="truncate">{conditionLabel(t, item.condition)}</span>
                             <span className="flex items-center gap-1 flex-shrink-0">
                               <svg
                                 xmlns="http://www.w3.org/2000/svg"

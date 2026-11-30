@@ -31,6 +31,7 @@ import {
   Share as ShareIcon,
 } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
+import { conditionLabel } from "../utils/conditionLabel";
 import {
   showSuccessToast,
   showErrorToast,
@@ -480,7 +481,7 @@ const ShopProfile = () => {
                         </Typography>
                         {product.condition && (
                           <Chip
-                            label={product.condition}
+                            label={conditionLabel(t, product.condition)}
                             size="small"
                             variant="outlined"
                             className="mt-1"
