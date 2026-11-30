@@ -37,6 +37,7 @@ import { ProductLocationMap } from '../../Components/map';
 const { width } = Dimensions.get('window');
 import { API_ENDPOINTS, IMAGE_BASE_URL, fetchV2OrLegacy, WEB_LINKS } from '../../config/api';
 import { localizedText } from '../../utils/localizedText';
+import { conditionLabel, conditionTitle } from '../../utils/conditionLabel';
 
 const getLocalizedText = (field) => localizedText(field);
 
@@ -761,7 +762,7 @@ function ProductDetail() {
               {product.brand && <SpecRow label="Brand" value={product.brand} />}
               {product.size && <SpecRow label="Size" value={product.size} />}
               {product.color && <SpecRow label="Color" value={product.color} />}
-              {product.condition && <SpecRow label="Condition" value={product.condition} />}
+              {product.condition && <SpecRow label={conditionTitle()} value={conditionLabel(product.condition)} />}
             </View>
           </View>
         )}

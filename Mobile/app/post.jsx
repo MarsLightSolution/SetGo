@@ -59,6 +59,7 @@ import { getFreshAuthToken } from "../services/api";
 import logger from "../utils/logger";
 import { API_ENDPOINTS } from "../config/api";
 import { localizedText } from '../utils/localizedText';
+import { CONDITION_OPTIONS, conditionLabel } from '../utils/conditionLabel';
 import { invalidateAdCaches } from '../services/queryClient';
 
 const log = logger.create('PostForm');
@@ -989,16 +990,11 @@ const Form = () => {
           {/* Condition */}
           <View style={styles.inputContainer}>
             <CustomSelect
-              label="Condition"
+              label={t('post.conditionLabel')}
               value={formData.condition}
               onChange={(value) => handleChange("condition", value)}
-              placeholder="Select condition"
-              options={[
-                { label: 'New',                       value: 'New' },
-                { label: 'Like New',                  value: 'Like New' },
-                { label: 'Used',                      value: 'Used' },
-                { label: 'Defective / Needs Repair',  value: 'Defective / Needs Repair' },
-              ]}
+              placeholder={t('post.conditionPlaceholder')}
+              options={CONDITION_OPTIONS.map((o) => ({ label: conditionLabel(o.value), value: o.value }))}
             />
           </View>
 
