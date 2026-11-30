@@ -28,6 +28,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { feedKeys } from '../hooks/useFeedQuery';
 import { withErrorBoundary } from '../Components/ErrorBoundary';
 import { localizedText } from '../utils/localizedText';
+import { conditionLabel } from '../utils/conditionLabel';
 import ProductImage from '../Components/ProductImage';
 
 function HomeScreen() {
@@ -183,9 +184,11 @@ function HomeScreen() {
           </Text>
           <View style={styles.adFooter}>
             <Text style={styles.adPrice}>₼ {ad.price || 0}</Text>
-            <View style={styles.conditionBadge}>
-              <Text style={styles.conditionText}>{ad.condition || 'Used'}</Text>
-            </View>
+            {!!ad.condition && (
+              <View style={styles.conditionBadge}>
+                <Text style={styles.conditionText}>{conditionLabel(ad.condition)}</Text>
+              </View>
+            )}
           </View>
           <View style={styles.adMeta}>
             <View style={styles.seller}>

@@ -17,6 +17,7 @@ import { API_ENDPOINTS, IMAGE_BASE_URL, isApiV2 } from '../../config/api';
 import logger from '../../utils/logger';
 import api, { getFreshAuthToken } from '../../services/api';
 import { localizedText } from '../../utils/localizedText';
+import { CONDITION_OPTIONS, conditionLabel, normalizeCondition } from '../../utils/conditionLabel';
 import { invalidateAdCaches } from '../../services/queryClient';
 
 const log = logger.create('EditForm');
@@ -73,7 +74,8 @@ export default function EditForm() {
             title: localizedText(product.title),
             // English name (picker value); older ads may only have another language.
             category: (typeof product.category === "object" && product.category?.en) || localizedText(product.category),
-            condition: product.condition || "",
+            // Standard value for the picker (older spellings shown as the matching option).
+            condition: normalizeCondition(product.condition) || product.condition || "",
             price: product.price?.toString() || "",
             description: localizedText(product.description),
             postalCode: product.postalCode || "",
@@ -245,12 +247,25 @@ export default function EditForm() {
         })}
       </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Condition"
-        value={formData.condition}
-        onChangeText={(text) => handleChange("condition", text)}
-      />
+      {/* A list with the post form's values: the server accepts only these, so a typed
+          condition (e.g. "used") made the whole save fail. */}
+      <Text style={styles.label}>{t('post.conditionLabel')}</Text>
+      <View style={styles.chips}>
+        {CONDITION_OPTIONS.map((opt) => {
+          const active = formData.condition === opt.value;
+          return (
+            <TouchableOpacity
+              key={opt.value}
+              style={[styles.chip, active && styles.chipActive]}
+              onPress={() => handleChange("condition", opt.value)}
+            >
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                {conditionLabel(opt.value)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       <TextInput
         style={styles.input}

@@ -24,6 +24,7 @@ import { useAuthStore } from '../../Store/authStore';
 import logger from '../../utils/logger';
 import { useShopProfile, useShopProducts } from '../../hooks/useShopQuery';
 import { localizedText } from '../../utils/localizedText';
+import { conditionLabel } from '../../utils/conditionLabel';
 import ProductImage from '../../Components/ProductImage';
 
 const log = logger.create('ShopProfile');
@@ -199,7 +200,7 @@ export default function ShopProfileScreen() {
           <Text style={styles.productPrice}>₼ {product.price || 0}</Text>
           {product.condition && (
             <View style={styles.conditionBadge}>
-              <Text style={styles.conditionText}>{product.condition}</Text>
+              <Text style={styles.conditionText}>{conditionLabel(product.condition)}</Text>
             </View>
           )}
         </View>

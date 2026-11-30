@@ -14,6 +14,7 @@ import Icon from 'react-native-vector-icons/Feather';
 import { useTranslation } from 'react-i18next';
 import { useFilters } from '../context/FilterContext';
 import { CATEGORIES, CONDITIONS } from '../constants/Categories';
+import { conditionLabel } from '../utils/conditionLabel';
 
 export default function FilterScreen() {
   // Real status-bar / notch inset (Android full screen); iOS shows this as a sheet (inset 0) → min 12.
@@ -141,7 +142,7 @@ export default function FilterScreen() {
                     localFilters.condition === cond && styles.conditionButtonTextActive
                   ]}
                 >
-                  {cond}
+                  {conditionLabel(cond)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -297,11 +298,15 @@ const styles = StyleSheet.create({
   },
   conditionButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   conditionButton: {
-    flex: 1,
+    // Two per row: translated labels (e.g. "Qüsurlu / Təmirə ehtiyacı var") don't fit four across.
+    flexBasis: '48%',
+    flexGrow: 1,
     paddingVertical: 12,
+    paddingHorizontal: 8,
     borderRadius: 8,
     backgroundColor: '#F3F4F6',
     borderWidth: 1,
@@ -315,6 +320,7 @@ const styles = StyleSheet.create({
   conditionButtonText: {
     fontSize: 14,
     color: '#6B7280',
+    textAlign: 'center',
   },
   conditionButtonTextActive: {
     color: '#16A34A',

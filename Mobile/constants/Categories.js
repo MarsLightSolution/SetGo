@@ -9,4 +9,5 @@ export const CATEGORIES = [
   { name: 'Service', icon: '🔧', color: '#FDE68A' },
 ];
 
-export const CONDITIONS = ['New', 'Used', 'Refurbished'];
+// Same values as the post form and the website (the server accepts only these).
+export const CONDITIONS = ['New', 'Like New', 'Used', 'Defective / Needs Repair'];
