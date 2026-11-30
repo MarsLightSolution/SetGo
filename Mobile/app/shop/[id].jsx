@@ -1,9 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Dimensions,
-    Image,
     Linking,
     RefreshControl,
     ScrollView,
@@ -15,6 +14,7 @@ import {
     StatusBar,
     Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import Icon from 'react-native-vector-icons/Feather';
@@ -22,15 +22,50 @@ import { useTranslation } from 'react-i18next';
 import { API_ENDPOINTS, IMAGE_BASE_URL, WEB_LINKS } from '../../config/api';
 import { useAuthStore } from '../../Store/authStore';
 import logger from '../../utils/logger';
-import { useShopProfile, useShopProducts } from '../../hooks/useShopQuery';
+import { useShopProfile, useShopProductsInfinite } from '../../hooks/useShopQuery';
 import { localizedText } from '../../utils/localizedText';
 import { conditionLabel } from '../../utils/conditionLabel';
 import ProductImage from '../../Components/ProductImage';
+import { AdGridSkeleton, ProfileSkeleton } from '../../Components/Skeleton';
 
 const log = logger.create('ShopProfile');
 
 const { width } = Dimensions.get('window');
 const PRODUCT_CARD_WIDTH = (width - 48) / 2;
+
+const productImageUrl = (product) => {
+  if (product.pictures && product.pictures.length > 0) {
+    const picturePath = product.pictures[0].replace(/\\/g, '/');
+    return `${IMAGE_BASE_URL}/${picturePath}`;
+  }
+  return null; // ProductImage shows a placeholder
+};
+
+// Outside the screen and memoized, so a screen update (follow, refresh) doesn't rebuild every card.
+const ProductCard = memo(function ProductCard({ product, onPress }) {
+  const { t } = useTranslation();
+  const title = localizedText(product.title);
+  return (
+    <TouchableOpacity
+      style={styles.productCard}
+      onPress={() => onPress(product)}
+      activeOpacity={0.8}
+    >
+      <ProductImage uri={productImageUrl(product)} style={styles.productImage} />
+      <View style={styles.productContent}>
+        <Text style={styles.productTitle} numberOfLines={2}>
+          {title || t('shop.noTitle')}
+        </Text>
+        <Text style={styles.productPrice}>₼ {product.price || 0}</Text>
+        {product.condition && (
+          <View style={styles.conditionBadge}>
+            <Text style={styles.conditionText}>{conditionLabel(product.condition)}</Text>
+          </View>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+});
 
 export default function ShopProfileScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
@@ -40,7 +75,6 @@ export default function ShopProfileScreen() {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
 
-  const [productsPage, setProductsPage] = useState(1);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followerCount, setFollowerCount] = useState(null);
 
@@ -53,11 +87,17 @@ export default function ShopProfileScreen() {
 
   const {
     data: productsData,
-    isFetching: productsLoading,
-  } = useShopProducts(shop?._id, productsPage);
+    isPending: productsPending,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    refetch: refetchProducts,
+  } = useShopProductsInfinite(shop?._id);
 
-  const products = productsData?.products || shop?.products || [];
-  const pagination = productsData?.pagination || { currentPage: 1, totalPages: 1, hasNextPage: false };
+  // Until the first page arrives, the products that came with the shop profile.
+  const products = productsData ? productsData.pages.flatMap((p) => p.products) : shop?.products || [];
+  const productsLoading = productsPending && products.length === 0;
+  const openProduct = useCallback((product) => router.push(`/product/${product._id}`), [router]);
   // Sync follower count from shop data on first load
   const displayFollowerCount = followerCount !== null ? followerCount : (shop?.followerCount || 0);
 
@@ -73,14 +113,15 @@ export default function ShopProfileScreen() {
 
   const onRefresh = useCallback(() => {
     refetchShop();
-  }, [refetchShop]);
+    refetchProducts();
+  }, [refetchShop, refetchProducts]);
 
   // Handle follow/unfollow
   const handleFollow = async () => {
     if (!user) {
       Toast.show({
         type: 'info',
-        text1: 'Please login first',
+        text1: t('shop.loginFirst'),
       });
       router.push('/auth');
       return;
@@ -100,7 +141,7 @@ export default function ShopProfileScreen() {
       if (response.status === 401) {
         Toast.show({
           type: 'error',
-          text1: 'Please login first',
+          text1: t('shop.loginFirst'),
         });
         router.push('/auth');
         return;
@@ -116,14 +157,14 @@ export default function ShopProfileScreen() {
       } else {
         Toast.show({
           type: 'error',
-          text1: data.message || 'Something went wrong',
+          text1: data.message || t('common.error'),
         });
       }
     } catch (error) {
       log.error('Error following shop:', error);
       Toast.show({
         type: 'error',
-        text1: 'Something went wrong',
+        text1: t('common.error'),
       });
     }
   };
@@ -136,8 +177,8 @@ export default function ShopProfileScreen() {
       // Android ignores `url`, so the link goes in the message there (iOS shares both).
       await Share.share(
         Platform.OS === 'ios'
-          ? { message: `Check out ${shopName} on SetGo!`, url: shopUrl }
-          : { message: `Check out ${shopName} on SetGo!\n${shopUrl}`, title: shopName }
+          ? { message: t('shop.shareMessage', { name: shopName }), url: shopUrl }
+          : { message: `${t('shop.shareMessage', { name: shopName })}\n${shopUrl}`, title: shopName }
       );
     } catch (error) {
       log.error('Error sharing:', error);
@@ -174,46 +215,14 @@ export default function ShopProfileScreen() {
     );
   };
 
-  // Product Card Component
-  const ProductCard = ({ product }) => {
-    const title = getLocalizedText(product.title);
-
-    const getImageUrl = () => {
-      if (product.pictures && product.pictures.length > 0) {
-        const picturePath = product.pictures[0].replace(/\\/g, '/');
-        return `${IMAGE_BASE_URL}/${picturePath}`;
-      }
-      return null; // ProductImage shows a placeholder
-    };
-
-    return (
-      <TouchableOpacity
-        style={styles.productCard}
-        onPress={() => router.push(`/product/${product._id}`)}
-        activeOpacity={0.8}
-      >
-        <ProductImage uri={getImageUrl()} style={styles.productImage} />
-        <View style={styles.productContent}>
-          <Text style={styles.productTitle} numberOfLines={2}>
-            {title || t('shop.noTitle')}
-          </Text>
-          <Text style={styles.productPrice}>₼ {product.price || 0}</Text>
-          {product.condition && (
-            <View style={styles.conditionBadge}>
-              <Text style={styles.conditionText}>{conditionLabel(product.condition)}</Text>
-            </View>
-          )}
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  // Loading State
+  // Loading: the page's shape (banner, logo, stats, products) instead of a spinner.
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#008235" />
-        <Text style={styles.loadingText}>{t('shop.loading')}</Text>
+      <View style={styles.container} accessibilityLabel={t('shop.loading')}>
+        <ProfileSkeleton />
+        <View style={styles.productsSection}>
+          <AdGridSkeleton count={4} imageHeight={120} />
+        </View>
       </View>
     );
   }
@@ -267,7 +276,8 @@ export default function ShopProfileScreen() {
             <Image
               source={{ uri: `${IMAGE_BASE_URL}${shop.banner}` }}
               style={styles.bannerImage}
-              resizeMode="cover"
+              contentFit="cover"
+              transition={150}
             />
           ) : (
             <View style={styles.bannerPlaceholder} />
@@ -282,7 +292,8 @@ export default function ShopProfileScreen() {
               <Image
                 source={{ uri: `${IMAGE_BASE_URL}${shop.logo}` }}
                 style={styles.logo}
-                resizeMode="cover"
+                contentFit="cover"
+                transition={150}
               />
             ) : (
               <View style={styles.logoPlaceholder}>
@@ -492,15 +503,11 @@ export default function ShopProfileScreen() {
           </View>
 
           {productsLoading ? (
-            <ActivityIndicator
-              size="small"
-              color="#008235"
-              style={styles.productsLoader}
-            />
+            <AdGridSkeleton count={4} imageHeight={120} />
           ) : products.length > 0 ? (
             <View style={styles.productsGrid}>
               {products.map((product) => (
-                <ProductCard key={product._id} product={product} />
+                <ProductCard key={product._id} product={product} onPress={openProduct} />
               ))}
             </View>
           ) : (
@@ -511,13 +518,18 @@ export default function ShopProfileScreen() {
           )}
 
           {/* Load More */}
-          {pagination.hasNextPage && (
+          {hasNextPage && (
             <TouchableOpacity
               style={styles.loadMoreButton}
-              onPress={() => setProductsPage((p) => p + 1)}
+              onPress={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
             >
-              <Text style={styles.loadMoreText}>Load More</Text>
-              <Icon name="chevron-down" size={16} color="#008235" />
+              <Text style={styles.loadMoreText}>{t('shop.loadMore')}</Text>
+              {isFetchingNextPage ? (
+                <ActivityIndicator size="small" color="#008235" />
+              ) : (
+                <Icon name="chevron-down" size={16} color="#008235" />
+              )}
             </TouchableOpacity>
           )}
         </View>

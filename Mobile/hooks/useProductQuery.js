@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { API_ENDPOINTS, fetchV2OrLegacy } from '../config/api';
+import api from '../services/api';
 
 // ==================== QUERY KEYS ====================
 // Centralised so invalidations are consistent across the app.
@@ -8,7 +9,39 @@ export const productKeys = {
   detail: (id) => ['product', 'detail', id],
   related: (category, excludeId) => ['product', 'related', category, excludeId],
   shop: (shopId) => ['shop', 'detail', shopId],
+  followsUser: (followerId, followingId) => ['follow', 'user', followerId, followingId],
 };
+
+// Lists whose cached ads can stand in for a product page until it loads.
+const LIST_ROOTS = new Set(['feed', 'shop', 'product', 'user']);
+
+/** The ad with this id from a list already on the phone (home feed, a shop, related, my ads). */
+function findCachedAd(queryClient, id) {
+  const seen = new Set();
+  const look = (value, depth) => {
+    if (!value || typeof value !== 'object' || depth > 4 || seen.has(value)) return null;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item && item._id === id && item.title !== undefined && item.price !== undefined) return item;
+        const found = look(item, depth + 1);
+        if (found) return found;
+      }
+      return null;
+    }
+    for (const key of ['products', 'data', 'pages', 'ads']) {
+      const found = look(value[key], depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  for (const query of queryClient.getQueryCache().getAll()) {
+    if (!LIST_ROOTS.has(query.queryKey[0]) || query.queryKey[1] === 'detail') continue;
+    const found = look(query.state.data, 0);
+    if (found) return found;
+  }
+  return undefined;
+}
 
 // ==================== FETCHERS ====================
 
@@ -60,11 +93,31 @@ const fetchShop = async (shopId) => {
  * Fetches and caches a product by ID.
  * Stale for 5 min — revisiting a product page is instant.
  */
-export const useProductDetail = (id) =>
-  useQuery({
+export const useProductDetail = (id) => {
+  const queryClient = useQueryClient();
+  return useQuery({
     queryKey: productKeys.detail(id),
     queryFn: () => fetchProduct(id),
     enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+    // The tapped card's ad (title, price, photo) shows at once while the full ad loads
+    // (isPlaceholderData is true until then).
+    placeholderData: () => findCachedAd(queryClient, id),
+  });
+};
+
+/**
+ * Whether the logged-in user follows another user. Cached, so the product page's Follow
+ * button is right at once on the next visit.
+ */
+export const useFollowsUser = (followerId, followingId) =>
+  useQuery({
+    queryKey: productKeys.followsUser(followerId, followingId),
+    queryFn: async () => {
+      const { data } = await api.get(API_ENDPOINTS.CHECK_FOLLOW(followerId, followingId));
+      return !!data?.isFollowing;
+    },
+    enabled: !!followerId && !!followingId && followerId !== followingId,
     staleTime: 5 * 60 * 1000,
   });
 

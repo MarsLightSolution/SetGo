@@ -24,7 +24,15 @@ import SkeletonLoader from '../../Components/SkeletonLoader';
 import PaymentDialog from '../../Components/PaymentDialog';
 import logger from '../../utils/logger';
 import api from '../../services/api';
-import { useProductDetail, useRelatedProducts, useInvalidateShop } from '../../hooks/useProductQuery';
+import {
+  useProductDetail,
+  useRelatedProducts,
+  useInvalidateShop,
+  useShopDetail,
+  useFollowsUser,
+  productKeys,
+} from '../../hooks/useProductQuery';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { enqueue, flush } from '../../services/mutationQueue';
 
@@ -35,7 +43,7 @@ import { StockBadge } from '../../Components/product';
 import { ProductLocationMap } from '../../Components/map';
 
 const { width } = Dimensions.get('window');
-import { API_ENDPOINTS, IMAGE_BASE_URL, fetchV2OrLegacy, WEB_LINKS } from '../../config/api';
+import { API_ENDPOINTS, IMAGE_BASE_URL, WEB_LINKS } from '../../config/api';
 import { localizedText } from '../../utils/localizedText';
 import { conditionLabel, conditionTitle } from '../../utils/conditionLabel';
 
@@ -123,10 +131,14 @@ function ProductDetail() {
   const {
     data: product,
     isPending: loading,
+    // Showing the tapped card's ad while the full ad loads: buying, messaging and following
+    // wait for the full ad (owner, stock).
+    isPlaceholderData: partial,
     isError,
     error: productError,
     refetch: refetchProduct,
   } = useProductDetail(id);
+  const queryClient = useQueryClient();
 
   const [refreshing, setRefreshing] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -179,36 +191,37 @@ function ProductDetail() {
     () => product?.owner?._id || product?.owner || null,
     [product?.owner]
   );
+  // Defined before the handlers below use it (it was declared after them).
+  const isShopProduct = !!(product?.listingType === 'shop' && product?.shop);
+  const followShopId = !partial && isShopProduct ? product.shop._id : null;
 
-  // Check follow status
+  // Follow status, cached (the shop's followers, or the user-follows-user check).
+  const { data: followedShop } = useShopDetail(user ? followShopId : null);
+  const { data: followsOwner } = useFollowsUser(
+    !partial && !isShopProduct ? user?._id : null,
+    ownerId
+  );
   useEffect(() => {
-    if (!user || !product) return;
-    const shopProduct = product.listingType === 'shop' && product.shop;
-    if (shopProduct && product.shop._id) {
-      // Check shop follow status via shop details
-      fetchV2OrLegacy(API_ENDPOINTS.CATALOG_SHOP(product.shop._id), API_ENDPOINTS.GET_SHOP(product.shop._id))
-        .then((r) => r.json())
-        .then((data) => {
-          // The API answers { success, data: shop }; reading the envelope always gave
-          // "not following" for shops.
-          const shop = data?.data || data?.shop || data;
-          const followers = shop?.followers || [];
-          setIsFollowing(followers.some((f) => (f._id || f) === user._id));
-        })
-        .catch(() => {});
-    } else if (ownerId && user._id !== ownerId) {
-      checkFollowStatus(user._id, ownerId);
+    if (!user) return;
+    if (followShopId && followedShop) {
+      const followers = followedShop.followers || [];
+      setIsFollowing(followers.some((f) => (f._id || f) === user._id));
+    } else if (!followShopId && followsOwner !== undefined) {
+      setIsFollowing(followsOwner);
     }
-  }, [user, ownerId, product]);
+  }, [user, followShopId, followedShop, followsOwner]);
 
+  // After a follow/unfollow: the server's answer, also kept in the cache.
   const checkFollowStatus = useCallback(async (followerId, followingId) => {
     try {
       const { data } = await api.get(API_ENDPOINTS.CHECK_FOLLOW(followerId, followingId));
-      setIsFollowing(data?.isFollowing || false);
+      const following = !!data?.isFollowing;
+      setIsFollowing(following);
+      queryClient.setQueryData(productKeys.followsUser(followerId, followingId), following);
     } catch (err) {
       logger.error('Error checking follow status', err);
     }
-  }, []);
+  }, [queryClient]);
 
   // Refresh user data (wallet balance, etc.)
   const refreshUserData = useCallback(async () => {
@@ -456,6 +469,7 @@ function ProductDetail() {
     return <SkeletonLoader />;
   }
 
+
   if (!product) {
     return (
       <SafeAreaView style={styles.centerContainer}>
@@ -492,7 +506,6 @@ function ProductDetail() {
     product.postalCode || product.location?.postalCode || 'Unknown Location';
 
   const isOwnProduct = user?._id === ownerId;
-  const isShopProduct = product.listingType === 'shop' && product.shop;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -629,7 +642,11 @@ function ProductDetail() {
         {/* Action Buttons */}
         {!isOwnProduct && (
           <View style={styles.card}>
-            <TouchableOpacity style={styles.primaryButton} onPress={handleSendMessage}>
+            <TouchableOpacity
+              style={[styles.primaryButton, partial && styles.disabledButton]}
+              onPress={handleSendMessage}
+              disabled={partial}
+            >
               <Ionicons name="chatbubble-outline" size={20} color="#fff" />
               <Text style={styles.primaryButtonText}>Write a message</Text>
             </TouchableOpacity>
@@ -658,10 +675,10 @@ function ProductDetail() {
                 style={[
                   styles.halfButton,
                   styles.buyNowButton,
-                  product.quantity === 0 && styles.disabledButton,
+                  (product.quantity === 0 || partial) && styles.disabledButton,
                 ]}
                 onPress={handleBuyNow}
-                disabled={product.quantity === 0}
+                disabled={product.quantity === 0 || partial}
               >
                 <Ionicons name="cart-outline" size={20} color="#fff" />
                 <Text style={[styles.halfButtonText, styles.buyNowButtonText]}>
@@ -738,7 +755,7 @@ function ProductDetail() {
             <TouchableOpacity
               style={[styles.followButton, isFollowing && styles.unfollowButton]}
               onPress={handleFollowToggle}
-              disabled={followLoading}
+              disabled={followLoading || partial}
             >
               {followLoading ? (
                 <ActivityIndicator size="small" color={isFollowing ? "#ef4444" : "#16a34a"} />

@@ -1,13 +1,13 @@
-import { useCallback } from 'react';
+import { memo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   StatusBar,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,23 +16,11 @@ import { useUserAds } from '../../hooks/useUserQuery';
 import { useTransactions } from '../../hooks/useOrderQuery';
 import { withErrorBoundary } from '../../Components/ErrorBoundary';
 import { localizedText } from '../../utils/localizedText';
+import { SkeletonBox } from '../../Components/Skeleton';
 
-function DashboardScreen() {
-  const router = useRouter();
-  const { user } = useAuthStore();
-  const userId = user?._id || user?.id;
-
-  const { data: ads = [], isLoading: adsLoading } = useUserAds(userId);
-  const { data: txData, isLoading: txLoading } = useTransactions(userId);
-
-  const walletBalance = txData?.walletBalance || 0;
-  const totalCredit = txData?.totalCredit || 0;
-  const totalDebit = txData?.totalDebit || 0;
-
-  const activeAds = ads.filter((a) => !a.sold && a.status !== 'sold').length;
-  const soldAds = ads.filter((a) => a.sold || a.status === 'sold').length;
-
-  const StatCard = useCallback(({ icon, label, value, color, bg, onPress }) => (
+// A component made inside the screen (it was a useCallback) — now a plain memoized one.
+const StatCard = memo(function StatCard({ icon, label, value, color, bg, onPress }) {
+  return (
     <TouchableOpacity
       style={[styles.statCard, { backgroundColor: bg }]}
       onPress={onPress}
@@ -44,17 +32,35 @@ function DashboardScreen() {
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </TouchableOpacity>
-  ), []);
+  );
+});
+
+function DashboardScreen() {
+  const router = useRouter();
+  const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
+  const userId = user?._id || user?.id;
+
+  const { data: ads = [], isLoading: adsLoading } = useUserAds(userId);
+  const { data: txData, isLoading: txLoading } = useTransactions(userId);
+
+  // Numbers (the server may send them as strings; .toFixed on a string crashed the screen).
+  const walletBalance = Number(txData?.walletBalance) || 0;
+  const totalCredit = Number(txData?.totalCredit) || 0;
+
+  const activeAds = ads.filter((a) => !a.sold && a.status !== 'sold').length;
+  const soldAds = ads.filter((a) => a.sold || a.status === 'sold').length;
 
   const isAdmin = user?.role === 'admin';
 
   const quickActions = [
-    { icon: 'add-circle-outline',  label: 'Post Ad',        route: '/post',              color: '#008235' },
-    { icon: 'storefront-outline',  label: 'My Ads',         route: '/UserInfo/Userinfo', color: '#3B82F6' },
-    { icon: 'bag-outline',         label: 'Orders',         route: '/orders',            color: '#F59E0B' },
-    { icon: 'chatbubble-outline',  label: 'Messages',       route: '/chat',              color: '#8B5CF6' },
-    { icon: 'settings-outline',    label: 'Settings',       route: '/AccountManagement/Accountsetting', color: '#6B7280' },
-    { icon: 'person-outline',      label: 'Profile',        route: '/profile',           color: '#EC4899' },
+    { icon: 'add-circle-outline',  label: t('dashboard.postAd'),  route: '/post',              color: '#008235' },
+    { icon: 'storefront-outline',  label: t('profile.myAds'),     route: '/UserInfo/Userinfo', color: '#3B82F6' },
+    { icon: 'bag-outline',         label: t('tabs.orders'),       route: '/orders',            color: '#F59E0B' },
+    { icon: 'chatbubble-outline',  label: t('profile.messages'),  route: '/chat',              color: '#8B5CF6' },
+    { icon: 'settings-outline',    label: t('profile.settings'),  route: '/AccountManagement/Accountsetting', color: '#6B7280' },
+    { icon: 'person-outline',      label: t('tabs.profile'),      route: '/profile',           color: '#EC4899' },
+    // Admin only, so not translated.
     ...(isAdmin ? [{ icon: 'bug-outline', label: 'Error Logs', route: '/admin/error-logs', color: '#EF4444' }] : []),
   ];
 
@@ -67,7 +73,7 @@ function DashboardScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color="#111827" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Dashboard</Text>
+        <Text style={styles.headerTitle}>{t('dashboard.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -76,32 +82,35 @@ function DashboardScreen() {
         {/* Welcome */}
         <View style={styles.welcomeBox}>
           <Text style={styles.welcomeText}>
-            Welcome back, {user?.name || user?.userName || 'User'} 👋
+            {t('dashboard.welcome', { name: user?.name || user?.userName || '' })} 👋
           </Text>
-          <Text style={styles.welcomeSub}>Here's your activity overview</Text>
+          <Text style={styles.welcomeSub}>{t('dashboard.overviewSubtitle')}</Text>
         </View>
 
         {/* Stats */}
+        <Text style={styles.sectionTitle}>{t('dashboard.overview')}</Text>
         {adsLoading || txLoading ? (
-          <ActivityIndicator size="large" color="#008235" style={{ marginTop: 24 }} />
+          // Four card-shaped boxes where the numbers will be.
+          <View style={styles.statsGrid}>
+            {[0, 1, 2, 3].map((i) => (
+              <SkeletonBox key={i} width="47%" height={104} radius={12} />
+            ))}
+          </View>
         ) : (
-          <>
-            <Text style={styles.sectionTitle}>Overview</Text>
-            <View style={styles.statsGrid}>
-              <StatCard icon="wallet" label="Wallet" value={`₼ ${walletBalance.toFixed(2)}`} color="#008235" bg="#F0FFF4" onPress={() => router.push('/orders')} />
-              <StatCard icon="trending-up" label="Credited" value={`₼ ${totalCredit.toFixed(2)}`} color="#10B981" bg="#ECFDF5" />
-              <StatCard icon="pricetag" label="Active Ads" value={activeAds} color="#3B82F6" bg="#EFF6FF" onPress={() => router.push('/UserInfo/Userinfo')} />
-              <StatCard icon="checkmark-circle" label="Sold" value={soldAds} color="#F59E0B" bg="#FFFBEB" />
-            </View>
-          </>
+          <View style={styles.statsGrid}>
+            <StatCard icon="wallet" label={t('dashboard.wallet')} value={`₼ ${walletBalance.toFixed(2)}`} color="#008235" bg="#F0FFF4" onPress={() => router.push('/orders')} />
+            <StatCard icon="trending-up" label={t('dashboard.credited')} value={`₼ ${totalCredit.toFixed(2)}`} color="#10B981" bg="#ECFDF5" />
+            <StatCard icon="pricetag" label={t('dashboard.activeAds')} value={activeAds} color="#3B82F6" bg="#EFF6FF" onPress={() => router.push('/UserInfo/Userinfo')} />
+            <StatCard icon="checkmark-circle" label={t('dashboard.sold')} value={soldAds} color="#F59E0B" bg="#FFFBEB" />
+          </View>
         )}
 
         {/* Quick Actions */}
-        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <Text style={styles.sectionTitle}>{t('dashboard.quickActions')}</Text>
         <View style={styles.actionsGrid}>
           {quickActions.map((action) => (
             <TouchableOpacity
-              key={action.label}
+              key={action.route}
               style={styles.actionCard}
               onPress={() => router.push(action.route)}
               activeOpacity={0.75}
@@ -118,9 +127,9 @@ function DashboardScreen() {
         {ads.length > 0 && (
           <>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Recent Ads</Text>
+              <Text style={styles.sectionTitle}>{t('dashboard.recentAds')}</Text>
               <TouchableOpacity onPress={() => router.push('/UserInfo/Userinfo')}>
-                <Text style={styles.viewAll}>View All</Text>
+                <Text style={styles.viewAll}>{t('common.viewAll')}</Text>
               </TouchableOpacity>
             </View>
             {ads.slice(0, 3).map((ad) => {
@@ -137,7 +146,7 @@ function DashboardScreen() {
                   </View>
                   <View style={[styles.adStatus, { backgroundColor: ad.sold ? '#FEF3C7' : '#DCFCE7' }]}>
                     <Text style={[styles.adStatusText, { color: ad.sold ? '#D97706' : '#16A34A' }]}>
-                      {ad.sold ? 'Sold' : 'Active'}
+                      {ad.sold ? t('dashboard.statusSold') : t('dashboard.statusActive')}
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />

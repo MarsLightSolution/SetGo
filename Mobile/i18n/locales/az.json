@@ -55,7 +55,12 @@
       "electronics": "Elektronika",
       "furniture": "Mebel",
       "general": "Ümumi"
-    }
+    },
+    "noTitle": "Başlıq yoxdur",
+    "noDescription": "Təsvir yoxdur",
+    "unknownSeller": "Naməlum satıcı",
+    "wishlistLoginMessage": "Seçilmişlərə əlavə etmək üçün daxil olun",
+    "shopsError": "Mağazalar yüklənmədi"
   },
   "auth": {
     "loginTab": "Giriş",
@@ -210,7 +215,18 @@
     "tabSales": "Satışlar",
     "noSales": "Hələ satış yoxdur",
     "noSalesSubtitle": "Elanlarınıza verilən sifarişlər burada görünəcək",
-    "order": "Sifariş"
+    "order": "Sifariş",
+    "direction": {
+      "credit": "MƏDAXİL",
+      "debit": "MƏXARİC",
+      "refund": "GERİ QAYTARMA",
+      "transfer": "KÖÇÜRMƏ"
+    },
+    "txnStatus": {
+      "pending": "Gözləmədə",
+      "success": "Uğurlu",
+      "failed": "Uğursuz"
+    }
   },
   "shop": {
     "loading": "Mağaza yüklənir...",
@@ -226,7 +242,10 @@
     "socialLinks": "Sosial keçidlər",
     "productsCount": "Məhsullar ({{count}})",
     "noProducts": "Hələ məhsul yoxdur",
-    "noTitle": "Başlıq yoxdur"
+    "noTitle": "Başlıq yoxdur",
+    "loadMore": "Daha çox yüklə",
+    "loginFirst": "Əvvəlcə daxil olun",
+    "shareMessage": "SetGo-da {{name}} mağazasına baxın!"
   },
   "shops": {
     "title": "Mağazalara bax",
@@ -236,7 +255,22 @@
     "clearFilters": "Filtrləri sıfırla",
     "previous": "Əvvəlki",
     "next": "Növbəti",
-    "page": "Səhifə {{current}} / {{total}}"
+    "page": "Səhifə {{current}} / {{total}}",
+    "categoriesTitle": "Kateqoriyalar",
+    "clearAll": "Hamısını təmizlə",
+    "found": "Tapılan mağazalar: {{count}}",
+    "categories": {
+      "all": "Hamısı",
+      "electronics": "Elektronika",
+      "clothing": "Geyim və moda",
+      "homeGarden": "Ev və bağ",
+      "vehicles": "Nəqliyyat",
+      "sports": "İdman və istirahət",
+      "books": "Kitablar və media",
+      "services": "Xidmətlər",
+      "general": "Ümumi",
+      "other": "Digər"
+    }
   },
   "orderDetail": {
     "confirmed": "Sifariş təsdiqləndi!",
@@ -357,5 +391,75 @@
       "addFunds": "Pul kisəsinə vəsait",
       "back": "Geri"
     }
+  },
+  "notifications": {
+    "title": "Bildirişlər",
+    "markAllRead": "Hamısını oxunmuş et",
+    "empty": "Bildiriş yoxdur",
+    "emptySubtitle": "Yeni heç nə yoxdur!",
+    "justNow": "indicə",
+    "minutesAgo": "{{count}} dəq əvvəl",
+    "hoursAgo": "{{count}} saat əvvəl",
+    "daysAgo": "{{count}} gün əvvəl",
+    "delete": "Sil"
+  },
+  "dashboard": {
+    "title": "İdarə Paneli",
+    "welcome": "Xoş gəldiniz, {{name}}",
+    "overviewSubtitle": "Fəaliyyətinizin icmalı",
+    "overview": "İcmal",
+    "wallet": "Cüzdan",
+    "credited": "Mədaxil",
+    "activeAds": "Aktiv elanlar",
+    "sold": "Satılıb",
+    "quickActions": "Sürətli əməliyyatlar",
+    "postAd": "Elan yerləşdir",
+    "recentAds": "Son elanlar",
+    "statusActive": "Aktiv",
+    "statusSold": "Satılıb"
+  },
+  "myAds": {
+    "title": "Profilim",
+    "listings": "Elanlarım",
+    "activeCount": "Aktiv: {{count}}",
+    "adsAvailable": "Elanlar: {{count}}",
+    "memberSince": "{{date}} tarixindən üzv",
+    "verified": "Təsdiqlənmiş profil",
+    "untitled": "Adsız Elan",
+    "boosted": "Önə çəkilib",
+    "noImage": "Şəkil yoxdur",
+    "paused": "Dayandırılıb",
+    "showMore": "Daha çox göstər",
+    "showLess": "Daha az göstər",
+    "emptyTitle": "Hələ elan yoxdur",
+    "emptyText": "İlk elanınızı yerləşdirərək satışa başlayın",
+    "createAd": "Yeni elan yarat",
+    "boostTitle": "Elanı önə çəkin",
+    "boostMessage": "Elanı önə çəkin ki, daha çox alıcı onu görsün.",
+    "boostConfirm": "Önə çək",
+    "resumeTitle": "Elanı bərpa et",
+    "resumeMessage": "Elanınız yenidən görünəcək və alıcılar sizinlə əlaqə saxlaya biləcək.",
+    "resumeConfirm": "Bərpa et",
+    "pauseTitle": "Elanı dayandır",
+    "pauseMessage": "Elanınız müvəqqəti gizlədiləcək. İstənilən vaxt bərpa edə bilərsiniz.",
+    "pauseConfirm": "Dayandır",
+    "deleteTitle": "Elanı Sil",
+    "deleteMessage": "Bu elanı silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.",
+    "deleteConfirm": "Sil",
+    "successTitle": "Uğurlu",
+    "errorTitle": "Xəta",
+    "resumed": "Elan bərpa edildi!",
+    "pausedDone": "Elan dayandırıldı!",
+    "boostedDone": "Elan uğurla önə çəkildi!",
+    "deleted": "Elan uğurla silindi!",
+    "statusFailed": "Elan yenilənmədi. Yenidən cəhd edin.",
+    "boostFailed": "Elan önə çəkilmədi. Yenidən cəhd edin.",
+    "deleteFailed": "Elan silinmədi.",
+    "loadFailed": "Elanlar yüklənmədi. Yenidən cəhd edin.",
+    "authTitle": "Daxil olmaq lazımdır",
+    "authMessage": "Elanlarınızı görmək üçün daxil olun.",
+    "sessionExpired": "Sessiya başa çatıb",
+    "loginAgain": "Zəhmət olmasa, yenidən daxil olun.",
+    "ok": "OK"
   }
 }

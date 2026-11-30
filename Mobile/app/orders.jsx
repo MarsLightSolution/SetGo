@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -14,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../Store/authStore';
 import { useTranslation } from 'react-i18next';
 import { useTransactions, useUserOrders, useSellerOrders } from '../hooks/useOrderQuery';
+import { ListSkeleton, SkeletonBox } from '../Components/Skeleton';
 
 export default function OrdersScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
@@ -174,9 +174,7 @@ export default function OrdersScreen() {
         {activeTab === 'orders' ? (
           // ORDERS TAB
           ordersFetching && orders.length === 0 ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#008235" />
-            </View>
+            <ListSkeleton rows={4} thumb={0} />
           ) : orders.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="bag-outline" size={64} color="#D1D5DB" />
@@ -189,9 +187,7 @@ export default function OrdersScreen() {
         ) : activeTab === 'sales' ? (
           // SALES TAB (orders on my items)
           salesFetching && sales.length === 0 ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#008235" />
-            </View>
+            <ListSkeleton rows={4} thumb={0} />
           ) : sales.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="storefront-outline" size={64} color="#D1D5DB" />
@@ -205,9 +201,13 @@ export default function OrdersScreen() {
           // TRANSACTIONS TAB
           <>
             {isFetching && !txData ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#008235" />
-                <Text style={styles.loadingText}>{t('orders.loadingTransactions')}</Text>
+              <View accessibilityLabel={t('orders.loadingTransactions')}>
+                <View style={styles.statsContainer}>
+                  <SkeletonBox height={84} radius={16} style={styles.statSkeleton} />
+                  <SkeletonBox height={84} radius={16} style={styles.statSkeleton} />
+                  <SkeletonBox height={84} radius={16} style={styles.statSkeleton} />
+                </View>
+                <ListSkeleton rows={4} thumb={32} round />
               </View>
             ) : (
               <>
@@ -306,12 +306,16 @@ export default function OrdersScreen() {
                                   : styles.debitText,
                               ]}
                             >
-                              {String(txn.direction).toUpperCase()}
+                              {t(`orders.direction.${String(txn.direction).toLowerCase()}`, {
+                                defaultValue: String(txn.direction).toUpperCase(),
+                              })}
                             </Text>
                           </View>
 
                           <View style={styles.txnStatusBadge}>
-                            <Text style={styles.txnStatusText}>{txn.status}</Text>
+                            <Text style={styles.txnStatusText}>
+                              {t(`orders.txnStatus.${String(txn.status).toLowerCase()}`, { defaultValue: txn.status })}
+                            </Text>
                           </View>
                         </View>
                       </View>
@@ -490,6 +494,9 @@ const styles = StyleSheet.create({
   },
   statsContainer: {
     marginBottom: 16,
+  },
+  statSkeleton: {
+    marginBottom: 12,
   },
   statCard: {
     backgroundColor: '#FFFFFF',
