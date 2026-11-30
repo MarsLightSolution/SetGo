@@ -64,25 +64,28 @@ export default function FilterScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('filters.category')}</Text>
           <View style={styles.categoryGrid}>
-            {CATEGORIES.map((cat) => (
+            {CATEGORIES.map((cat) => {
+              const active = (localFilters.category || '') === cat.name;
+              return (
               <TouchableOpacity
-                key={cat.name}
+                key={cat.labelKey}
                 style={[
                   styles.categoryChip,
-                  localFilters.category === cat.name && styles.categoryChipActive
+                  active && styles.categoryChipActive
                 ]}
                 onPress={() => setLocalFilters({ ...localFilters, category: cat.name })}
               >
                 <Text
                   style={[
                     styles.categoryChipText,
-                    localFilters.category === cat.name && styles.categoryChipTextActive
+                    active && styles.categoryChipTextActive
                   ]}
                 >
-                  {cat.name}
+                  {t(cat.labelKey)}
                 </Text>
               </TouchableOpacity>
-            ))}
+              );
+            })}
           </View>
         </View>
 
@@ -167,13 +170,13 @@ export default function FilterScreen() {
             <>
               <TextInput
                 style={styles.input}
-                placeholder="City"
+                placeholder={t('filters.city')}
                 value={localFilters.city}
                 onChangeText={(text) => setLocalFilters({ ...localFilters, city: text })}
               />
               <TextInput
                 style={styles.input}
-                placeholder="Postal Code"
+                placeholder={t('filters.postalCode')}
                 value={localFilters.postalCode}
                 onChangeText={(text) => setLocalFilters({ ...localFilters, postalCode: text })}
               />

@@ -4,6 +4,8 @@ import ReviewSummary from './ReviewSummary';
 import ReviewFilters from './ReviewFilters';
 import ReviewItem from './ReviewItem';
 import logger from '../../utils/logger';
+import { useTranslation } from 'react-i18next';
+import { ListSkeleton } from '../Skeleton';
 
 import { API_ENDPOINTS } from '../../config/api';
 import api from '../../services/api';
@@ -14,6 +16,7 @@ import api from '../../services/api';
  * @param {string} currentUserId - Current user's ID
  */
 const ReviewSection = ({ productId, currentUserId }) => {
+  const { t } = useTranslation();
   const [reviewSummary, setReviewSummary] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +88,7 @@ const ReviewSection = ({ productId, currentUserId }) => {
 
         const transformedReviews = reviewsData.map((review) => ({
           ...review,
-          buyerName: review.buyerId?.username || review.buyerId?.profileName || 'Anonymous',
+          buyerName: review.buyerId?.username || review.buyerId?.profileName || t('reviews.anonymous'),
           verified: review.isVerifiedPurchase || false,
           sellerResponse: review.sellerResponse
             ? {
@@ -114,24 +117,24 @@ const ReviewSection = ({ productId, currentUserId }) => {
   // Mark review as helpful
   const handleMarkHelpful = useCallback(async (reviewId) => {
     if (!currentUserId) {
-      Alert.alert('Login Required', 'Please login to mark reviews as helpful');
+      Alert.alert(t('wishlist.loginRequired'), t('reviews.loginToVote'));
       return;
     }
 
     try {
       // Authenticated: the backend takes the voter from the login token.
       await api.post(API_ENDPOINTS.REVIEW_HELPFUL(reviewId), { userId: currentUserId });
-      Alert.alert('Success', 'Review marked as helpful!');
+      Alert.alert(t('myAds.successTitle'), t('reviews.votedHelpful'));
       fetchReviews(1, false);
     } catch (error) {
       const status = error?.response?.status;
       if (error?.response?.data?.message?.includes('already marked')) {
-        Alert.alert('Notice', "You've already marked this as helpful");
+        Alert.alert(t('product.noticeTitle'), t('reviews.alreadyVoted'));
       } else if (status === 401) {
-        Alert.alert('Login Required', 'Please log in again to mark reviews as helpful');
+        Alert.alert(t('wishlist.loginRequired'), t('reviews.loginToVote'));
       } else {
         logger.error('Error marking review as helpful:', error?.message);
-        Alert.alert('Error', 'Failed to mark review as helpful');
+        Alert.alert(t('product.errorTitle'), t('reviews.voteFailed'));
       }
     }
   }, [currentUserId, fetchReviews]);
@@ -174,16 +177,16 @@ const ReviewSection = ({ productId, currentUserId }) => {
 
   if (loading && !reviews.length) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#16a34a" />
-        <Text style={styles.loadingText}>Loading reviews...</Text>
+      <View style={styles.container} accessibilityLabel={t('reviews.loading')}>
+        <Text style={styles.sectionTitle}>{t('reviews.title')}</Text>
+        <ListSkeleton rows={2} thumb={36} round />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Customer Reviews</Text>
+      <Text style={styles.sectionTitle}>{t('reviews.title')}</Text>
 
       {/* Review Summary */}
       <ReviewSummary
@@ -228,12 +231,12 @@ const ReviewSection = ({ productId, currentUserId }) => {
                 disabled={currentPage === 1}
               >
                 <Text style={[styles.paginationButtonText, currentPage === 1 && styles.paginationButtonTextDisabled]}>
-                  Previous
+                  {t('home.previous')}
                 </Text>
               </TouchableOpacity>
 
               <Text style={styles.paginationInfo}>
-                Page {currentPage} of {totalPages}
+                {t('home.page', { current: currentPage, total: totalPages })}
               </Text>
 
               <TouchableOpacity
@@ -245,7 +248,7 @@ const ReviewSection = ({ productId, currentUserId }) => {
                   <ActivityIndicator size="small" color="#16a34a" />
                 ) : (
                   <Text style={[styles.paginationButtonText, currentPage === totalPages && styles.paginationButtonTextDisabled]}>
-                    Next
+                    {t('home.next')}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -255,12 +258,12 @@ const ReviewSection = ({ productId, currentUserId }) => {
       ) : (
         !loading && reviewSummary?.totalReviews > 0 && (
           <View style={styles.noMatchContainer}>
-            <Text style={styles.noMatchText}>No reviews match your filter.</Text>
+            <Text style={styles.noMatchText}>{t('reviews.noMatch')}</Text>
             <TouchableOpacity
               style={styles.clearFilterButton}
               onPress={() => handleFilterChange(null)}
             >
-              <Text style={styles.clearFilterText}>Clear Filter</Text>
+              <Text style={styles.clearFilterText}>{t('reviews.clearFilter')}</Text>
             </TouchableOpacity>
           </View>
         )

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
@@ -13,6 +14,7 @@ import { localizedText } from '../../utils/localizedText';
  * @param {string} listingType - 'shop' or 'individual'
  */
 const ShopBanner = React.memo(function ShopBanner({ shop, listingType }) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   if (!shop || listingType !== 'shop') {
@@ -25,7 +27,7 @@ const ShopBanner = React.memo(function ShopBanner({ shop, listingType }) {
     router.push(`/shop/${shop.slug || shop._id}`);
   };
 
-  const shopName = getLocalizedText(shop.shopName) || 'Shop';
+  const shopName = getLocalizedText(shop.shopName) || t('product.shopBadge');
 
   return (
     <TouchableOpacity
@@ -63,7 +65,7 @@ const ShopBanner = React.memo(function ShopBanner({ shop, listingType }) {
             )}
           </View>
           <View style={styles.metaRow}>
-            <Text style={styles.soldByText}>Sold by this shop</Text>
+            <Text style={styles.soldByText}>{t('product.soldByShop')}</Text>
             {shop.category && (
               <>
                 <Text style={styles.dot}>•</Text>
@@ -75,7 +77,7 @@ const ShopBanner = React.memo(function ShopBanner({ shop, listingType }) {
 
         {/* Arrow */}
         <View style={styles.arrowContainer}>
-          <Text style={styles.visitText}>Visit Shop</Text>
+          <Text style={styles.visitText}>{t('product.visitShop')}</Text>
           <Ionicons name="chevron-forward" size={18} color="#16a34a" />
         </View>
       </View>

@@ -28,6 +28,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { withErrorBoundary } from '../Components/ErrorBoundary';
 import { localizedText } from '../utils/localizedText';
 import { conditionLabel } from '../utils/conditionLabel';
+import { categoryLabel } from '../utils/categoryLabel';
 import ProductImage from '../Components/ProductImage';
 import { AdGridSkeleton, ShopStripSkeleton } from '../Components/Skeleton';
 
@@ -413,7 +414,7 @@ function HomeScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {filters.category && (
                 <View style={styles.filterChip}>
-                  <Text style={styles.filterChipText}>{filters.category}</Text>
+                  <Text style={styles.filterChipText}>{categoryLabel(filters.category)}</Text>
                   <TouchableOpacity onPress={() => updateFilters({ category: '' })}>
                     <Icon name="x" size={14} color="#008235" />
                   </TouchableOpacity>

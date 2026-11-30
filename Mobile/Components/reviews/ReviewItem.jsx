@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import StarRating from './StarRating';
+import { useTranslation } from 'react-i18next';
 
 /**
  * ReviewItem - Displays a single review with optional seller response
@@ -9,6 +10,7 @@ import StarRating from './StarRating';
  * @param {string} currentUserId - Current user's ID to prevent double marking
  */
 const ReviewItem = React.memo(function ReviewItem({ review, onHelpfulPress, currentUserId }) {
+  const { t } = useTranslation();
   const {
     _id,
     buyerName,
@@ -42,10 +44,10 @@ const ReviewItem = React.memo(function ReviewItem({ review, onHelpfulPress, curr
         </View>
         <View style={styles.headerInfo}>
           <View style={styles.nameRow}>
-            <Text style={styles.buyerName}>{buyerName || 'Anonymous'}</Text>
+            <Text style={styles.buyerName}>{buyerName || t('reviews.anonymous')}</Text>
             {verified && (
               <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>✓ Verified</Text>
+                <Text style={styles.verifiedText}>✓ {t('reviews.verified')}</Text>
               </View>
             )}
           </View>
@@ -62,7 +64,7 @@ const ReviewItem = React.memo(function ReviewItem({ review, onHelpfulPress, curr
       {/* Seller response */}
       {sellerResponse && (
         <View style={styles.sellerResponse}>
-          <Text style={styles.sellerResponseLabel}>Seller Response:</Text>
+          <Text style={styles.sellerResponseLabel}>{t('reviews.sellerResponse')}</Text>
           <Text style={styles.sellerResponseText}>
             {sellerResponse.responseText || sellerResponse.text}
           </Text>

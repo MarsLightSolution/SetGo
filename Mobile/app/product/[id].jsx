@@ -33,6 +33,7 @@ import {
   productKeys,
 } from '../../hooks/useProductQuery';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { enqueue, flush } from '../../services/mutationQueue';
 
@@ -123,6 +124,7 @@ const ThumbnailGallery = React.memo(function ThumbnailGallery({ pictures, curren
 function ProductDetail() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
+  const { t } = useTranslation();
   const dispatch = useDispatch();
 
   const { wishlist } = useSelector((state) => state.wishlist);
@@ -181,9 +183,9 @@ function ProductDetail() {
   useEffect(() => {
     if (isError && productError) {
       const msg = productError.name === 'AbortError'
-        ? 'Request timeout. Please check your connection.'
-        : productError.message || 'Failed to load product';
-      Alert.alert('Error', msg);
+        ? t('product.timeout')
+        : productError.message || t('product.loadFailed');
+      Alert.alert(t('product.errorTitle'), msg);
     }
   }, [isError, productError]);
 
@@ -243,11 +245,11 @@ function ProductDetail() {
   const handleAddToWatchlist = useCallback(() => {
     if (!isAuthenticated) {
       Alert.alert(
-        'Login Required',
-        'Please login to add items to your watchlist',
+        t('wishlist.loginRequired'),
+        t('product.loginToWatchlist'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Login', onPress: () => router.push('/auth') }
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('auth.loginTab'), onPress: () => router.push('/auth') }
         ]
       );
       return;
@@ -255,10 +257,10 @@ function ProductDetail() {
 
     if (isWishlisted) {
       dispatch(unlike(product));
-      Alert.alert('Success', 'Removed from watchlist');
+      Alert.alert(t('myAds.successTitle'), t('product.removedFromWatchlist'));
     } else {
       dispatch(like(product));
-      Alert.alert('Success', 'Added to watchlist');
+      Alert.alert(t('myAds.successTitle'), t('product.addedToWatchlist'));
     }
   }, [isAuthenticated, isWishlisted, product, dispatch, router]);
 
@@ -266,40 +268,40 @@ function ProductDetail() {
   const handleBuyNow = useCallback(() => {
     if (!isAuthenticated) {
       Alert.alert(
-        'Login Required',
-        'Please login to buy this product',
+        t('wishlist.loginRequired'),
+        t('product.loginToBuy'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Login', onPress: () => router.push('/auth') }
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('auth.loginTab'), onPress: () => router.push('/auth') }
         ]
       );
       return;
     }
 
     if (!product) {
-      Alert.alert('Error', 'Product information is not available');
+      Alert.alert(t('product.errorTitle'), t('product.notAvailable'));
       return;
     }
 
     const productOwnerId = product?.owner?._id || product?.owner;
     if (!productOwnerId) {
-      Alert.alert('Error', 'Seller information is missing. Please try again later.');
+      Alert.alert(t('product.errorTitle'), t('product.sellerMissing'));
       return;
     }
 
     if (user._id === productOwnerId) {
-      Alert.alert('Notice', 'You cannot buy your own product');
+      Alert.alert(t('product.noticeTitle'), t('product.ownProductBuy'));
       return;
     }
 
     if (!product.price || product.price <= 0) {
-      Alert.alert('Error', 'Invalid product price');
+      Alert.alert(t('product.errorTitle'), t('product.invalidPrice'));
       return;
     }
 
     // Check stock
     if (product.quantity !== undefined && product.quantity <= 0) {
-      Alert.alert('Out of Stock', 'This product is currently out of stock.');
+      Alert.alert(t('product.outOfStock'), t('product.outOfStockMessage'));
       return;
     }
 
@@ -311,11 +313,11 @@ function ProductDetail() {
     logger.log('Payment successful for amount:', amount);
 
     Alert.alert(
-      '🎉 Payment Successful!',
-      `Your payment of ₼${amount.toLocaleString()} has been processed successfully!\n\nYour order is being prepared.`,
+      `🎉 ${t('product.paymentSuccessTitle')}`,
+      t('product.paymentSuccessMessage', { amount: amount.toLocaleString() }),
       [
         {
-          text: 'OK',
+          text: t('myAds.ok'),
           onPress: () => {
             refreshUserData();
           }
@@ -333,11 +335,11 @@ function ProductDetail() {
   const handleSendMessage = useCallback(async () => {
     if (!isAuthenticated) {
       Alert.alert(
-        'Login Required',
-        'Please login to send messages',
+        t('wishlist.loginRequired'),
+        t('product.loginToMessage'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Login', onPress: () => router.push('/auth') }
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('auth.loginTab'), onPress: () => router.push('/auth') }
         ]
       );
       return;
@@ -345,12 +347,12 @@ function ProductDetail() {
 
     const productOwnerId = product?.owner?._id || product?.owner;
     if (!productOwnerId) {
-      Alert.alert('Error', 'Owner information is missing');
+      Alert.alert(t('product.errorTitle'), t('product.sellerMissing'));
       return;
     }
 
     if (user._id === productOwnerId) {
-      Alert.alert('Notice', 'You cannot message yourself');
+      Alert.alert(t('product.noticeTitle'), t('product.ownProductMessage'));
       return;
     }
 
@@ -361,7 +363,7 @@ function ProductDetail() {
       });
 
       if (!data.success) {
-        Alert.alert('Error', data.message || 'Failed to start conversation');
+        Alert.alert(t('product.errorTitle'), data.message || t('product.chatFailed'));
         return;
       }
 
@@ -370,7 +372,7 @@ function ProductDetail() {
       await api.post(API_ENDPOINTS.CHAT_SEND_MESSAGE, {
         conversationId,
         senderId: user._id,
-        text: `Hi! I'm interested in your product: ${getLocalizedText(product.title)}`,
+        text: t('product.chatFirstMessage', { title: getLocalizedText(product.title) }),
       });
 
       router.push({
@@ -382,18 +384,18 @@ function ProductDetail() {
       });
     } catch (err) {
       logger.error('Error starting chat:', err);
-      Alert.alert('Error', 'An error occurred while starting the conversation');
+      Alert.alert(t('product.errorTitle'), t('product.chatFailed'));
     }
   }, [isAuthenticated, product, user, router]);
 
   const handleFollowToggle = useCallback(async () => {
     if (!isAuthenticated || !ownerId) {
       Alert.alert(
-        'Authentication Required',
-        'Please login to follow users',
+        t('wishlist.loginRequired'),
+        t('product.loginToFollow'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Login', onPress: () => router.push('/auth') }
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('auth.loginTab'), onPress: () => router.push('/auth') }
         ]
       );
       return;
@@ -407,7 +409,7 @@ function ProductDetail() {
         if (isOffline) {
           await enqueue('SHOP_FOLLOW_TOGGLE', { shopId: product.shop._id });
           setIsFollowing((prev) => !prev);
-          Alert.alert('Saved offline', 'Follow action will sync when you reconnect.');
+          Alert.alert(t('product.savedOffline'), t('product.savedOfflineMessage'));
           return;
         }
 
@@ -416,9 +418,9 @@ function ProductDetail() {
         if (result.success !== false) {
           setIsFollowing(result.isFollowing);
           invalidateShop(product.shop._id);
-          Alert.alert('Success', result.isFollowing ? 'Followed successfully' : 'Unfollowed successfully');
+          Alert.alert(t('myAds.successTitle'), result.isFollowing ? t('product.followed') : t('product.unfollowed'));
         } else {
-          Alert.alert('Error', result.message || 'Follow/Unfollow failed');
+          Alert.alert(t('product.errorTitle'), result.message || t('product.followFailed'));
         }
       } else {
         const endpoint = isFollowing
@@ -429,14 +431,14 @@ function ProductDetail() {
 
         if (result.success !== false) {
           await checkFollowStatus(user._id, ownerId);
-          Alert.alert('Success', isFollowing ? 'Unfollowed successfully' : 'Followed successfully');
+          Alert.alert(t('myAds.successTitle'), isFollowing ? t('product.unfollowed') : t('product.followed'));
         } else {
-          Alert.alert('Error', result.message || 'Follow/Unfollow failed');
+          Alert.alert(t('product.errorTitle'), result.message || t('product.followFailed'));
         }
       }
     } catch (err) {
       logger.error('Follow/Unfollow error:', err);
-      Alert.alert('Error', 'An error occurred');
+      Alert.alert(t('product.errorTitle'), t('product.genericError'));
     } finally {
       setFollowLoading(false);
     }
@@ -449,7 +451,7 @@ function ProductDetail() {
       const productUrl = WEB_LINKS.product(id);
 
       await Share.share({
-        message: `Check out this product: ${productTitle}\nPrice: ₼${product.price?.toLocaleString()}\n\n${productUrl}`,
+        message: `${t('product.shareMessage', { title: productTitle, price: product.price?.toLocaleString() })}\n\n${productUrl}`,
         title: productTitle,
       });
     } catch (error) {
@@ -476,20 +478,20 @@ function ProductDetail() {
         <StatusBar barStyle="dark-content" backgroundColor="#f3f4f6" />
         <Ionicons name="alert-circle-outline" size={64} color="#ef4444" />
         <Text style={styles.errorText}>
-          {productError?.message || 'Product not found'}
+          {productError?.message || t('product.notFound')}
         </Text>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <Text style={styles.backButtonText}>Go Back</Text>
+          <Text style={styles.backButtonText}>{t('shop.goBack')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.backButton, styles.retryButton]}
           onPress={() => refetchProduct()}
         >
           <Ionicons name="refresh-outline" size={18} color="#fff" />
-          <Text style={styles.backButtonText}>Retry</Text>
+          <Text style={styles.backButtonText}>{t('common.retry')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -499,11 +501,11 @@ function ProductDetail() {
   const ownerName =
     typeof ownerRawName === 'object'
       ? getLocalizedText(ownerRawName)
-      : ownerRawName || 'Unknown Seller';
+      : ownerRawName || t('home.unknownSeller');
   const ownerInitial = ownerName.charAt(0).toUpperCase();
 
   const displayPostalCode =
-    product.postalCode || product.location?.postalCode || 'Unknown Location';
+    product.postalCode || product.location?.postalCode || t('product.unknownLocation');
 
   const isOwnProduct = user?._id === ownerId;
 
@@ -602,11 +604,11 @@ function ProductDetail() {
         {/* Product Info Card */}
         <View style={styles.card}>
           <Text style={styles.title}>
-            {getLocalizedText(product.title) || 'Product Title'}
+            {getLocalizedText(product.title) || t('home.noTitle')}
           </Text>
           <View style={styles.priceRow}>
             <Text style={styles.price}>₼ {product.price?.toLocaleString()}</Text>
-            <Text style={styles.negotiable}>negotiable</Text>
+            <Text style={styles.negotiable}>{t('product.negotiable')}</Text>
           </View>
 
           <View style={styles.metaRow}>
@@ -628,7 +630,7 @@ function ProductDetail() {
             {isShopProduct && (
               <View style={styles.metaItem}>
                 <Ionicons name="storefront-outline" size={16} color="#16a34a" />
-                <Text style={[styles.metaText, styles.shopBadgeText]}>Shop</Text>
+                <Text style={[styles.metaText, styles.shopBadgeText]}>{t('product.shopBadge')}</Text>
               </View>
             )}
           </View>
@@ -648,7 +650,7 @@ function ProductDetail() {
               disabled={partial}
             >
               <Ionicons name="chatbubble-outline" size={20} color="#fff" />
-              <Text style={styles.primaryButtonText}>Write a message</Text>
+              <Text style={styles.primaryButtonText}>{t('product.writeMessage')}</Text>
             </TouchableOpacity>
 
             <View style={styles.buttonRow}>
@@ -667,7 +669,7 @@ function ProductDetail() {
                     isWishlisted && styles.halfButtonTextActive,
                   ]}
                 >
-                  {isWishlisted ? 'Saved' : 'Watchlist'}
+                  {isWishlisted ? t('product.saved') : t('product.watchlist')}
                 </Text>
               </TouchableOpacity>
 
@@ -682,7 +684,7 @@ function ProductDetail() {
               >
                 <Ionicons name="cart-outline" size={20} color="#fff" />
                 <Text style={[styles.halfButtonText, styles.buyNowButtonText]}>
-                  {product.quantity === 0 ? 'Out of Stock' : 'Buy Now'}
+                  {product.quantity === 0 ? t('product.outOfStock') : t('product.buyNow')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -692,14 +694,14 @@ function ProductDetail() {
         {isOwnProduct && (
           <View style={styles.ownProductCard}>
             <Ionicons name="information-circle" size={24} color="#3b82f6" />
-            <Text style={styles.ownProductText}>This is your product</Text>
+            <Text style={styles.ownProductText}>{t('product.yourProduct')}</Text>
           </View>
         )}
 
         {/* Seller Info */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>
-            {isShopProduct ? 'Shop Information' : 'Seller Information'}
+            {isShopProduct ? t('product.shopInfo') : t('product.sellerInfo')}
           </Text>
           <TouchableOpacity
             style={styles.sellerHeader}
@@ -735,12 +737,12 @@ function ProductDetail() {
                 )}
               </View>
               <Text style={styles.sellerType}>
-                {isShopProduct ? 'Verified Shop' : 'Private user'}
+                {isShopProduct ? t('product.verifiedShop') : t('product.privateUser')}
               </Text>
               <View style={styles.sellerMetaItem}>
                 <Ionicons name="calendar-outline" size={14} color="#6b7280" />
                 <Text style={styles.sellerMetaText}>
-                  Active since {new Date(product.createdAt).toLocaleDateString()}
+                  {t('product.activeSince', { date: new Date(product.createdAt).toLocaleDateString() })}
                 </Text>
               </View>
             </View>
@@ -763,7 +765,7 @@ function ProductDetail() {
                 <Text
                   style={[styles.followButtonText, isFollowing && styles.unfollowButtonText]}
                 >
-                  {isFollowing ? 'Unfollow' : 'Follow'}
+                  {isFollowing ? t('product.unfollow') : t('product.follow')}
                 </Text>
               )}
             </TouchableOpacity>
@@ -773,12 +775,12 @@ function ProductDetail() {
         {/* Specifications */}
         {(product.type || product.brand || product.size || product.color || product.condition) && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Specifications</Text>
+            <Text style={styles.cardTitle}>{t('product.specifications')}</Text>
             <View style={styles.specsGrid}>
-              {product.type && <SpecRow label="Type" value={product.type} />}
-              {product.brand && <SpecRow label="Brand" value={product.brand} />}
-              {product.size && <SpecRow label="Size" value={product.size} />}
-              {product.color && <SpecRow label="Color" value={product.color} />}
+              {product.type && <SpecRow label={t('product.type')} value={product.type} />}
+              {product.brand && <SpecRow label={t('product.brand')} value={product.brand} />}
+              {product.size && <SpecRow label={t('product.size')} value={product.size} />}
+              {product.color && <SpecRow label={t('product.color')} value={product.color} />}
               {product.condition && <SpecRow label={conditionTitle()} value={conditionLabel(product.condition)} />}
             </View>
           </View>
@@ -786,9 +788,9 @@ function ProductDetail() {
 
         {/* Description */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Description</Text>
+          <Text style={styles.cardTitle}>{t('product.description')}</Text>
           <Text style={styles.descriptionText}>
-            {getLocalizedText(product.description) || 'No description available'}
+            {getLocalizedText(product.description) || t('product.noDescription')}
           </Text>
         </View>
 
@@ -796,7 +798,7 @@ function ProductDetail() {
         {product.location?.coordinates &&
          product.location.coordinates.length === 2 && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Location</Text>
+            <Text style={styles.cardTitle}>{t('product.location')}</Text>
             <ProductLocationMap
               latitude={product.location.coordinates[1]}
               longitude={product.location.coordinates[0]}
@@ -816,7 +818,7 @@ function ProductDetail() {
         {/* Related Products */}
         {relatedProducts.length > 0 && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>You might also like</Text>
+            <Text style={styles.cardTitle}>{t('product.mightLike')}</Text>
             {relatedProducts.map((item) => (
               <RelatedProductItem
                 key={item._id}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import StarRating from './StarRating';
+import { useTranslation } from 'react-i18next';
 
 /**
  * ReviewSummary - Displays overall rating summary with breakdown
@@ -9,11 +10,12 @@ import StarRating from './StarRating';
  * @param {number} activeFilter - Currently active filter rating
  */
 const ReviewSummary = React.memo(function ReviewSummary({ summary, onFilterPress, activeFilter }) {
+  const { t } = useTranslation();
   if (!summary || summary.totalReviews === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyTitle}>No Reviews Yet</Text>
-        <Text style={styles.emptySubtitle}>Be the first to review this product!</Text>
+        <Text style={styles.emptyTitle}>{t('reviews.emptyTitle')}</Text>
+        <Text style={styles.emptySubtitle}>{t('reviews.emptySubtitle')}</Text>
       </View>
     );
   }
