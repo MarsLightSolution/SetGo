@@ -30,6 +30,8 @@ import { useChatStore } from '../../Store/chatStore';
 import logger from '../../utils/logger';
 import { captureException } from '../../services/errorReporter';
 import { withErrorBoundary } from '../../Components/ErrorBoundary';
+import { ListSkeleton } from '../../Components/Skeleton';
+import { Image as CachedImage } from 'expo-image';
 
 const log = logger.create('Chat');
 
@@ -92,7 +94,8 @@ const theme = {
 
 // ─── Message item (needs own hooks) ───────────────────────────────────────────
 
-const MessageItem = ({ item }) => {
+// Memoized: a new message redraws only the new bubble, not the whole conversation.
+const MessageItem = React.memo(function MessageItem({ item }) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -128,7 +131,8 @@ const MessageItem = ({ item }) => {
                 </View>
               </View>
             ) : item.fileUrl ? (
-              <Image source={{ uri: `${IMAGE_BASE_URL}${item.fileUrl}` }} style={styles.messageImage} resizeMode="cover" />
+              // Cached on disk: scrolling back or reopening the chat doesn't download it again.
+              <CachedImage source={{ uri: `${IMAGE_BASE_URL}${item.fileUrl}` }} style={styles.messageImage} contentFit="cover" transition={150} />
             ) : null
           ) : (
             <Text style={[styles.messageText, { color: theme.text }]}>{item.text}</Text>
@@ -140,9 +144,11 @@ const MessageItem = ({ item }) => {
       </View>
     </Animated.View>
   );
-};
+});
 
 // ─── Main component ───────────────────────────────────────────────────────────
+
+const renderMessageItem = ({ item }) => <MessageItem item={item} />;
 
 function ChatApp() {
   // ── Store state ──────────────────────────────────────────────
@@ -615,7 +621,7 @@ function ChatApp() {
   };
 
   // ── Render helpers ───────────────────────────────────────────
-  const renderMessage = ({ item }) => <MessageItem item={item} />;
+  const renderMessage = renderMessageItem;
 
   const renderChatItem = ({ item }) => {
     const conversation = conversations.find((c) =>
@@ -731,12 +737,13 @@ function ChatApp() {
               contentContainerStyle={[styles.chatListFull, { paddingBottom: Platform.OS === 'ios' ? 100 : 80 }]}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
+              initialNumToRender={12}
+              windowSize={7}
+              removeClippedSubviews
               ListEmptyComponent={
                 isLoadingChats ? (
-                  <View style={styles.loadingChatsContainer}>
-                    <ActivityIndicator size="large" color={theme.primary} />
-                    <Text style={styles.loadingChatsText}>Loading chats...</Text>
-                  </View>
+                  // Chat rows (round picture, name, last message) while the chats load.
+                  <ListSkeleton rows={6} thumb={52} round style={styles.chatsSkeleton} />
                 ) : (
                   <View style={styles.emptyListContainer}>
                     <Ionicons name="chatbubbles-outline" size={72} color="#D1D5DB" />
@@ -806,6 +813,8 @@ function ChatApp() {
                     keyboardShouldPersistTaps="handled"
                     keyboardDismissMode="on-drag"
                     maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+                    initialNumToRender={20}
+                    windowSize={11}
                     onScrollBeginDrag={() => Keyboard.dismiss()}
                   />
                   {isTyping && (
@@ -861,6 +870,9 @@ function ChatApp() {
 }
 
 const styles = StyleSheet.create({
+  chatsSkeleton: {
+    paddingTop: 8,
+  },
   container: { flex: 1 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: 20, fontSize: 16, fontWeight: '500' },

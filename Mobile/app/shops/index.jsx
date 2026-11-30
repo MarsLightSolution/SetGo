@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import {
     ActivityIndicator,
     Dimensions,
     FlatList,
-    Image,
     RefreshControl,
     StyleSheet,
     Text,
@@ -14,15 +13,135 @@ import {
     StatusBar,
     Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTranslation } from 'react-i18next';
 import { IMAGE_BASE_URL } from '../../config/api';
 import { useShopsList } from '../../hooks/useShopQuery';
 import { localizedText } from '../../utils/localizedText';
+import { AdGridSkeleton } from '../../Components/Skeleton';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 48) / 2; // 2 columns with padding
+
+// Values sent to the server ('' = all) and their label keys.
+const CATEGORIES = [
+  { value: '', key: 'all' },
+  { value: 'Electronics', key: 'electronics' },
+  { value: 'Clothing & Fashion', key: 'clothing' },
+  { value: 'Home & Garden', key: 'homeGarden' },
+  { value: 'Vehicles', key: 'vehicles' },
+  { value: 'Sports & Outdoors', key: 'sports' },
+  { value: 'Books & Media', key: 'books' },
+  { value: 'Services', key: 'services' },
+  { value: 'General', key: 'general' },
+  { value: 'Other', key: 'other' },
+];
+const CATEGORY_KEYS = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.key]));
+/** A shop's category in the app language (unknown ones as they are). */
+const categoryLabel = (t, value) => {
+  const key = CATEGORY_KEYS[value || 'General'];
+  return key ? t(`shops.categories.${key}`) : value;
+};
+
+// The cards live outside the screen and are memoized, so typing in the search box or loading a
+// page doesn't rebuild every card (they were defined inside the screen before).
+const ShopCard = memo(function ShopCard({ shop, onPress }) {
+  const { t } = useTranslation();
+  const shopName = localizedText(shop.shopName);
+  const shopDescription = localizedText(shop.description);
+  const logoUri = shop.logo ? `${IMAGE_BASE_URL}${shop.logo}` : null;
+  const bannerUri = shop.banner ? `${IMAGE_BASE_URL}${shop.banner}` : null;
+
+  return (
+    <TouchableOpacity
+      style={styles.shopCard}
+      onPress={() => onPress(shop)}
+      activeOpacity={0.8}
+    >
+      {/* Banner */}
+      <View style={styles.shopBanner}>
+        {bannerUri ? (
+          <Image source={{ uri: bannerUri }} style={styles.shopBannerImage} contentFit="cover" transition={150} />
+        ) : (
+          <View style={styles.shopBannerPlaceholder} />
+        )}
+
+        {/* Verified Badge */}
+        {shop.isVerified && (
+          <View style={styles.verifiedBadge}>
+            <Icon name="check-circle" size={12} color="#FFFFFF" />
+          </View>
+        )}
+      </View>
+
+      {/* Content */}
+      <View style={styles.shopContent}>
+        {/* Logo */}
+        <View style={styles.shopLogoContainer}>
+          {logoUri ? (
+            <Image source={{ uri: logoUri }} style={styles.shopLogo} contentFit="cover" transition={150} />
+          ) : (
+            <View style={styles.shopLogoPlaceholder}>
+              <Icon name="shopping-bag" size={24} color="#FFFFFF" />
+            </View>
+          )}
+        </View>
+
+        {/* Shop Info */}
+        <Text style={styles.shopName} numberOfLines={1}>
+          {shopName}
+        </Text>
+
+        {/* Category Chip */}
+        <View style={styles.categoryChip}>
+          <Text style={styles.categoryChipText}>{categoryLabel(t, shop.category)}</Text>
+        </View>
+
+        {/* Description */}
+        {shopDescription && (
+          <Text style={styles.shopDescription} numberOfLines={2}>
+            {shopDescription}
+          </Text>
+        )}
+
+        {/* Stats Row */}
+        <View style={styles.shopStats}>
+          <View style={styles.statItem}>
+            <Icon name="package" size={12} color="#6B7280" />
+            <Text style={styles.statText}>{shop.totalProducts || 0}</Text>
+          </View>
+          <View style={styles.statItem}>
+            <Icon name="users" size={12} color="#6B7280" />
+            <Text style={styles.statText}>{shop.followerCount || 0}</Text>
+          </View>
+          {shop.address?.city && (
+            <View style={styles.statItem}>
+              <Icon name="map-pin" size={12} color="#6B7280" />
+              <Text style={styles.statText} numberOfLines={1}>
+                {shop.address.city}
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+});
+
+const CategoryChip = memo(function CategoryChip({ label, isSelected, onPress }) {
+  return (
+    <TouchableOpacity
+      style={[styles.filterChip, isSelected && styles.filterChipSelected]}
+      onPress={onPress}
+    >
+      <Text style={[styles.filterChipText, isSelected && styles.filterChipTextSelected]}>
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+});
 
 export default function AllShopsScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
@@ -49,22 +168,6 @@ export default function AllShopsScreen() {
     hasPrevPage: false,
   };
 
-  const categories = [
-    'All',
-    'Electronics',
-    'Clothing & Fashion',
-    'Home & Garden',
-    'Vehicles',
-    'Sports & Outdoors',
-    'Books & Media',
-    'Services',
-    'General',
-    'Other',
-  ];
-
-  // Get localized text helper
-  const getLocalizedText = (field) => localizedText(field);
-
   const onRefresh = useCallback(() => {
     refetch();
   }, [refetch]);
@@ -76,8 +179,11 @@ export default function AllShopsScreen() {
 
   const handleCategorySelect = (category) => {
     setPage(1);
-    setSelectedCategory(category === 'All' ? '' : category);
+    setSelectedCategory(category);
   };
+
+  const openShop = useCallback((shop) => router.push(`/shop/${shop._id}`), [router]);
+  const renderShop = useCallback(({ item }) => <ShopCard shop={item} onPress={openShop} />, [openShop]);
 
   const handlePageChange = (newPage) => {
     setPage(newPage);
@@ -90,123 +196,9 @@ export default function AllShopsScreen() {
     setPage(1);
   };
 
-  // Shop Card Component
-  const ShopCard = ({ shop }) => {
-    const shopName = getLocalizedText(shop.shopName);
-    const shopDescription = getLocalizedText(shop.description);
-
-    const getShopLogo = () => {
-      if (shop.logo) {
-        return `${IMAGE_BASE_URL}${shop.logo}`;
-      }
-      return null;
-    };
-
-    const getShopBanner = () => {
-      if (shop.banner) {
-        return `${IMAGE_BASE_URL}${shop.banner}`;
-      }
-      return null;
-    };
-
-    return (
-      <TouchableOpacity
-        style={styles.shopCard}
-        onPress={() => router.push(`/shop/${shop._id}`)}
-        activeOpacity={0.8}
-      >
-        {/* Banner */}
-        <View style={styles.shopBanner}>
-          {getShopBanner() ? (
-            <Image
-              source={{ uri: getShopBanner() }}
-              style={styles.shopBannerImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={styles.shopBannerPlaceholder} />
-          )}
-
-          {/* Verified Badge */}
-          {shop.isVerified && (
-            <View style={styles.verifiedBadge}>
-              <Icon name="check-circle" size={12} color="#FFFFFF" />
-            </View>
-          )}
-        </View>
-
-        {/* Content */}
-        <View style={styles.shopContent}>
-          {/* Logo */}
-          <View style={styles.shopLogoContainer}>
-            {getShopLogo() ? (
-              <Image
-                source={{ uri: getShopLogo() }}
-                style={styles.shopLogo}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={styles.shopLogoPlaceholder}>
-                <Icon name="shopping-bag" size={24} color="#FFFFFF" />
-              </View>
-            )}
-          </View>
-
-          {/* Shop Info */}
-          <Text style={styles.shopName} numberOfLines={1}>
-            {shopName}
-          </Text>
-
-          {/* Category Chip */}
-          <View style={styles.categoryChip}>
-            <Text style={styles.categoryChipText}>{shop.category || 'General'}</Text>
-          </View>
-
-          {/* Description */}
-          {shopDescription && (
-            <Text style={styles.shopDescription} numberOfLines={2}>
-              {shopDescription}
-            </Text>
-          )}
-
-          {/* Stats Row */}
-          <View style={styles.shopStats}>
-            <View style={styles.statItem}>
-              <Icon name="package" size={12} color="#6B7280" />
-              <Text style={styles.statText}>{shop.totalProducts || 0}</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Icon name="users" size={12} color="#6B7280" />
-              <Text style={styles.statText}>{shop.followerCount || 0}</Text>
-            </View>
-            {shop.address?.city && (
-              <View style={styles.statItem}>
-                <Icon name="map-pin" size={12} color="#6B7280" />
-                <Text style={styles.statText} numberOfLines={1}>
-                  {shop.address.city}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  // Category Chip Component
-  const CategoryChip = ({ category, isSelected, onPress }) => (
-    <TouchableOpacity
-      style={[styles.filterChip, isSelected && styles.filterChipSelected]}
-      onPress={onPress}
-    >
-      <Text style={[styles.filterChipText, isSelected && styles.filterChipTextSelected]}>
-        {category}
-      </Text>
-    </TouchableOpacity>
-  );
-
-  // Empty State Component
-  const EmptyState = () => (
+  // Plain elements, not components made inside the screen (the list remounted those on
+  // every render).
+  const emptyState = (
     <View style={styles.emptyState}>
       <Icon name="shopping-bag" size={64} color="#D1D5DB" />
       <Text style={styles.emptyTitle}>{t('shops.noShops')}</Text>
@@ -222,24 +214,21 @@ export default function AllShopsScreen() {
     </View>
   );
 
-  // Header Component
-  const ListHeader = () => (
+  const listHeader = (
     <View>
       {/* Categories */}
       <View style={styles.categoriesSection}>
-        <Text style={styles.categoriesTitle}>Categories</Text>
+        <Text style={styles.categoriesTitle}>{t('shops.categoriesTitle')}</Text>
         <FlatList
           horizontal
-          data={categories}
-          keyExtractor={(item) => item}
+          data={CATEGORIES}
+          keyExtractor={(item) => item.key}
           showsHorizontalScrollIndicator={false}
           renderItem={({ item }) => (
             <CategoryChip
-              category={item}
-              isSelected={
-                (item === 'All' && !selectedCategory) || item === selectedCategory
-              }
-              onPress={() => handleCategorySelect(item)}
+              label={t(`shops.categories.${item.key}`)}
+              isSelected={item.value === selectedCategory}
+              onPress={() => handleCategorySelect(item.value)}
             />
           )}
           contentContainerStyle={styles.categoriesList}
@@ -249,24 +238,23 @@ export default function AllShopsScreen() {
       {/* Results Count */}
       <View style={styles.resultsHeader}>
         <Text style={styles.resultsCount}>
-          {shops.length} shop{shops.length !== 1 ? 's' : ''} found
+          {t('shops.found', { count: shops.length })}
         </Text>
+        {/* Another page/search loading: the current shops stay until it arrives. */}
+        {loading && <ActivityIndicator size="small" color="#008235" />}
         {(searchText || selectedCategory) && (
           <TouchableOpacity
             onPress={handleClearFilters}
           >
-            <Text style={styles.clearText}>Clear all</Text>
+            <Text style={styles.clearText}>{t('shops.clearAll')}</Text>
           </TouchableOpacity>
         )}
       </View>
     </View>
   );
 
-  // Footer Component (Pagination)
-  const ListFooter = () => {
-    if (shops.length === 0) return null;
-
-    return (
+  // Pagination
+  const listFooter = shops.length === 0 ? null : (
       <View style={styles.pagination}>
         <TouchableOpacity
           disabled={!pagination.hasPrevPage}
@@ -318,8 +306,7 @@ export default function AllShopsScreen() {
           />
         </TouchableOpacity>
       </View>
-    );
-  };
+  );
 
   return (
     <View style={styles.container}>
@@ -364,9 +351,9 @@ export default function AllShopsScreen() {
 
       {/* Content */}
       {loading && shops.length === 0 ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#008235" />
-          <Text style={styles.loadingText}>Loading shops...</Text>
+        <View style={styles.listContent} accessibilityLabel={t('home.loadingShops')}>
+          <View style={styles.skeletonTop} />
+          <AdGridSkeleton count={6} imageHeight={80} cardStyle={styles.skeletonCard} />
         </View>
       ) : (
         <FlatList
@@ -374,10 +361,13 @@ export default function AllShopsScreen() {
           keyExtractor={(item) => item._id}
           numColumns={2}
           columnWrapperStyle={styles.row}
-          renderItem={({ item }) => <ShopCard shop={item} />}
-          ListHeaderComponent={ListHeader}
-          ListFooterComponent={ListFooter}
-          ListEmptyComponent={EmptyState}
+          renderItem={renderShop}
+          ListHeaderComponent={listHeader}
+          ListFooterComponent={listFooter}
+          ListEmptyComponent={emptyState}
+          initialNumToRender={6}
+          windowSize={7}
+          removeClippedSubviews
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl refreshing={isRefetching} onRefresh={onRefresh} />
@@ -445,6 +435,13 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 20,
+  },
+  skeletonTop: {
+    height: 16,
+  },
+  skeletonCard: {
+    width: CARD_WIDTH,
+    borderRadius: 16,
   },
   categoriesSection: {
     marginTop: 16,

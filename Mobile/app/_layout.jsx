@@ -11,7 +11,7 @@ import ErrorBoundary from '../Components/ErrorBoundary';
 import SplashScreen from '../Components/SplashScreen';
 import OfflineBanner from '../Components/OfflineBanner';
 import { useEffect, useState, useCallback } from 'react';
-import { View, StatusBar } from 'react-native';
+import { View, StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -167,185 +167,193 @@ function AppContent() {
     pathname?.startsWith('/order/') ||
     pathname?.startsWith('/shop/');
 
-  // Show splash screen until app is ready and splash animation completes
-  if (showSplash || !appReady) {
-    return <SplashScreen onFinish={handleSplashFinish} />;
-  }
-
+  // The splash covers the app until the saved login and onboarding state are read and a short
+  // minimum has passed. The app is mounted under it as soon as that state is read, so the home
+  // feed is already loading while the logo fades out. (One splash element throughout, so the
+  // logo doesn't restart its animation when the app becomes ready.)
   return (
     <View style={{ flex: 1 }}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="#008235"
-        translucent={false}
-      />
-      <OfflineBanner />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: 'none',
-          contentStyle: { backgroundColor: '#F9FAFB' }
-        }}
-      >
-        {/* Onboarding screens — no header, no tabs */}
-        <Stack.Screen name="onboarding/language" options={{ animation: 'fade' }} />
-        <Stack.Screen name="onboarding/slides" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="onboarding/gate" options={{ animation: 'slide_from_right' }} />
+      {appReady && (
+        <>
+          {!showSplash && (
+            <StatusBar
+              barStyle="light-content"
+              backgroundColor="#008235"
+              translucent={false}
+            />
+          )}
+          <OfflineBanner />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'none',
+              contentStyle: { backgroundColor: '#F9FAFB' }
+            }}
+          >
+            {/* Onboarding screens — no header, no tabs */}
+            <Stack.Screen name="onboarding/language" options={{ animation: 'fade' }} />
+            <Stack.Screen name="onboarding/slides" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="onboarding/gate" options={{ animation: 'slide_from_right' }} />
 
-        <Stack.Screen name="index" />
-        <Stack.Screen name="wishlist" />
-        <Stack.Screen name="post" />
-        <Stack.Screen name="orders" />
-        <Stack.Screen name="profile" />
+            <Stack.Screen name="index" />
+            <Stack.Screen name="wishlist" />
+            <Stack.Screen name="post" />
+            <Stack.Screen name="orders" />
+            <Stack.Screen name="profile" />
 
-        {/* Chat screen — deep-linkable from product detail */}
-        <Stack.Screen
-          name="chat"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            {/* Chat screen — deep-linkable from product detail */}
+            <Stack.Screen
+              name="chat"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        {/* Product detail screen */}
-        <Stack.Screen
-          name="product/[id]"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            {/* Product detail screen */}
+            <Stack.Screen
+              name="product/[id]"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        {/* Order detail screen */}
-        <Stack.Screen
-          name="order/[orderId]"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            {/* Order detail screen */}
+            <Stack.Screen
+              name="order/[orderId]"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        {/* Modal/Fullscreen screens */}
-        <Stack.Screen
-          name="auth"
-          options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom'
-          }}
-        />
+            {/* Modal/Fullscreen screens */}
+            <Stack.Screen
+              name="auth"
+              options={{
+                presentation: 'modal',
+                animation: 'slide_from_bottom'
+              }}
+            />
 
-        <Stack.Screen
-          name="confirm"
-          options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom'
-          }}
-        />
+            <Stack.Screen
+              name="confirm"
+              options={{
+                presentation: 'modal',
+                animation: 'slide_from_bottom'
+              }}
+            />
 
-        {/* Opened from the auth modal, so also a modal (a card would open behind it on iOS) */}
-        <Stack.Screen
-          name="forgot-password"
-          options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom'
-          }}
-        />
+            {/* Opened from the auth modal, so also a modal (a card would open behind it on iOS) */}
+            <Stack.Screen
+              name="forgot-password"
+              options={{
+                presentation: 'modal',
+                animation: 'slide_from_bottom'
+              }}
+            />
 
-        <Stack.Screen
-          name="filters"
-          options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom'
-          }}
-        />
+            <Stack.Screen
+              name="filters"
+              options={{
+                presentation: 'modal',
+                animation: 'slide_from_bottom'
+              }}
+            />
 
-        <Stack.Screen
-          name="Chat/chat"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            <Stack.Screen
+              name="Chat/chat"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        <Stack.Screen
-          name="AccountManagement/Accountsetting"
-          options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom'
-          }}
-        />
+            <Stack.Screen
+              name="AccountManagement/Accountsetting"
+              options={{
+                presentation: 'modal',
+                animation: 'slide_from_bottom'
+              }}
+            />
 
-        <Stack.Screen
-          name="UserInfo/Userinfo"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            <Stack.Screen
+              name="UserInfo/Userinfo"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        <Stack.Screen
-          name="UserInfo/EditForm"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            <Stack.Screen
+              name="UserInfo/EditForm"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        {/* Dashboard screens */}
-        <Stack.Screen
-          name="Dashboard/Dashboard"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            {/* Dashboard screens */}
+            <Stack.Screen
+              name="Dashboard/Dashboard"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        {/* Categories screen */}
-        <Stack.Screen
-          name="categories/index"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            {/* Categories screen */}
+            <Stack.Screen
+              name="categories/index"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        {/* Force update screen */}
-        <Stack.Screen
-          name="update-required"
-          options={{ animation: 'fade', presentation: 'fullScreenModal' }}
-        />
+            {/* Force update screen */}
+            <Stack.Screen
+              name="update-required"
+              options={{ animation: 'fade', presentation: 'fullScreenModal' }}
+            />
 
-        {/* Notifications */}
-        <Stack.Screen
-          name="notifications"
-          options={{ animation: 'slide_from_right', presentation: 'card' }}
-        />
+            {/* Notifications */}
+            <Stack.Screen
+              name="notifications"
+              options={{ animation: 'slide_from_right', presentation: 'card' }}
+            />
 
-        {/* Admin screens */}
-        <Stack.Screen
-          name="admin/error-logs"
-          options={{ animation: 'slide_from_right', presentation: 'card' }}
-        />
+            {/* Admin screens */}
+            <Stack.Screen
+              name="admin/error-logs"
+              options={{ animation: 'slide_from_right', presentation: 'card' }}
+            />
 
-        {/* Shop screens */}
-        <Stack.Screen
-          name="shops/index"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
+            {/* Shop screens */}
+            <Stack.Screen
+              name="shops/index"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
 
-        <Stack.Screen
-          name="shop/[id]"
-          options={{
-            animation: 'slide_from_right',
-            presentation: 'card'
-          }}
-        />
-      </Stack>
-      {!shouldHideTabs && <BottomTabBar />}
-      <Toast />
+            <Stack.Screen
+              name="shop/[id]"
+              options={{
+                animation: 'slide_from_right',
+                presentation: 'card'
+              }}
+            />
+          </Stack>
+          {!shouldHideTabs && <BottomTabBar />}
+          <Toast />
+        </>
+      )}
+      {showSplash && (
+        <SplashScreen ready={appReady} onFinish={handleSplashFinish} style={StyleSheet.absoluteFill} />
+      )}
     </View>
   );
 }

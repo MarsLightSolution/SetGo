@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { API_ENDPOINTS, fetchV2OrLegacy } from '../config/api';
 
 // ==================== QUERY KEYS ====================
@@ -6,6 +6,7 @@ import { API_ENDPOINTS, fetchV2OrLegacy } from '../config/api';
 export const shopQueryKeys = {
   profile: (id) => ['shop', 'profile', id],
   products: (id, page) => ['shop', 'products', id, page],
+  productsAll: (id) => ['shop', 'products', id, 'all'],
   list: (page, search, category) => ['shops', 'list', page, search, category],
 };
 
@@ -80,6 +81,21 @@ export const useShopProducts = (shopId, page = 1) =>
     enabled: !!shopId,
     staleTime: 5 * 60 * 1000,
     placeholderData: (prev) => prev,
+  });
+
+/**
+ * A shop's products, one page after another ("Load More" adds the next page under the ones
+ * already shown; it used to replace them).
+ */
+export const useShopProductsInfinite = (shopId) =>
+  useInfiniteQuery({
+    queryKey: shopQueryKeys.productsAll(shopId),
+    queryFn: ({ pageParam }) => fetchShopProducts(shopId, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.pagination.hasNextPage ? last.pagination.currentPage + 1 : undefined,
+    enabled: !!shopId,
+    staleTime: 5 * 60 * 1000,
   });
 
 /**

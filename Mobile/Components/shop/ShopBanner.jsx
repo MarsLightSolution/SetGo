@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
@@ -39,7 +40,8 @@ const ShopBanner = React.memo(function ShopBanner({ shop, listingType }) {
             <Image
               source={{ uri: `${IMAGE_BASE_URL}${shop.logo}` }}
               style={styles.logo}
-              resizeMode="cover"
+              contentFit="cover"
+              transition={150}
             />
           ) : (
             <View style={styles.logoPlaceholder}>

@@ -1,8 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo, memo } from 'react';
 import {
   ActivityIndicator,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -15,26 +14,182 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
+import { useTranslation } from 'react-i18next';
 import { IMAGE_BASE_URL } from '../config/api';
 import { useFilters } from '../context/FilterContext';
 import { useAuthStore } from '../Store/authStore';
 import { useDispatch, useSelector } from 'react-redux';
 import { like, unlike } from '../Store/wishSlice';
-import logger from '../utils/logger';
-import { useFeedProducts, useGalleryProducts, useShops } from '../hooks/useFeedQuery';
+import { useFeedProducts, useGalleryProducts, useShops, feedKeys } from '../hooks/useFeedQuery';
 import { useQueryClient } from '@tanstack/react-query';
-import { feedKeys } from '../hooks/useFeedQuery';
 import { withErrorBoundary } from '../Components/ErrorBoundary';
 import { localizedText } from '../utils/localizedText';
 import { conditionLabel } from '../utils/conditionLabel';
 import ProductImage from '../Components/ProductImage';
+import { AdGridSkeleton, ShopStripSkeleton } from '../Components/Skeleton';
+
+const QUICK_ACTIONS = [
+  { icon: '🚗', key: 'vehicles', category: 'Cars & Motorcycles' },
+  { icon: '🏠', key: 'property', category: 'Real Estate' },
+  { icon: '📱', key: 'electronics', category: 'Electronics' },
+  { icon: '🛋️', key: 'furniture', category: 'Household & Furniture' },
+];
+
+const getImageUrl = (product) => {
+  if (product.image) return product.image;
+  if (product.pictures && product.pictures.length > 0) {
+    const picturePath = product.pictures[0].replace(/\\/g, '/');
+    return `${IMAGE_BASE_URL}/${picturePath}`;
+  }
+  return null; // ProductImage shows a placeholder
+};
+
+// The cards live outside the screen and are memoized: defined inside it, every screen update
+// (typing in search, a like, a refresh) made React throw all cards away and build them again,
+// pictures included.
+
+const AdCard = memo(function AdCard({ ad, isWishlisted, onPress, onToggleWishlist }) {
+  const { t } = useTranslation();
+  const title = localizedText(ad.title);
+  const description = localizedText(ad.description);
+
+  return (
+    <TouchableOpacity style={styles.adCard} onPress={() => onPress(ad)}>
+      <TouchableOpacity style={styles.likeButton} onPress={() => onToggleWishlist(ad, isWishlisted)}>
+        <Icon name="heart" size={20} color={isWishlisted ? '#EF4444' : '#D1D5DB'} />
+      </TouchableOpacity>
+      <View style={styles.adImage}>
+        <ProductImage uri={getImageUrl(ad)} style={styles.adImageContent} />
+      </View>
+      <View style={styles.adContent}>
+        <Text style={styles.adTitle} numberOfLines={1}>
+          {title || t('home.noTitle')}
+        </Text>
+        <Text style={styles.adDescription} numberOfLines={2}>
+          {description || t('home.noDescription')}
+        </Text>
+        <View style={styles.adFooter}>
+          <Text style={styles.adPrice}>₼ {ad.price || 0}</Text>
+          {!!ad.condition && (
+            <View style={styles.conditionBadge}>
+              <Text style={styles.conditionText}>{conditionLabel(ad.condition)}</Text>
+            </View>
+          )}
+        </View>
+        <View style={styles.adMeta}>
+          <View style={styles.seller}>
+            <Icon name="user" size={12} color="#9CA3AF" />
+            <Text style={styles.sellerText}>{ad.name || t('home.unknownSeller')}</Text>
+          </View>
+          <Text style={styles.dateText}>{new Date(ad.createdAt).toLocaleDateString()}</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+});
+
+const ShopCard = memo(function ShopCard({ shop, onPress }) {
+  const { t } = useTranslation();
+  const logoUri = shop.logo ? `${IMAGE_BASE_URL}${shop.logo}` : null;
+  const bannerUri = shop.banner ? `${IMAGE_BASE_URL}${shop.banner}` : null;
+
+  return (
+    <TouchableOpacity style={styles.shopCard} onPress={() => onPress(shop)}>
+      <View style={styles.shopBanner}>
+        {bannerUri ? (
+          <Image source={{ uri: bannerUri }} style={styles.shopBannerImage} contentFit="cover" transition={150} />
+        ) : (
+          <View style={styles.shopBannerPlaceholder} />
+        )}
+      </View>
+      <View style={styles.shopContent}>
+        <View style={styles.shopLogoContainer}>
+          {logoUri ? (
+            <Image source={{ uri: logoUri }} style={styles.shopLogo} contentFit="cover" transition={150} />
+          ) : (
+            <View style={styles.shopLogoPlaceholder}>
+              <Icon name="shopping-bag" size={20} color="#FFFFFF" />
+            </View>
+          )}
+        </View>
+        <Text style={styles.shopName} numberOfLines={1}>
+          {localizedText(shop.shopName)}
+        </Text>
+        <Text style={styles.shopCategory} numberOfLines={1}>
+          {shop.category || t('home.categories.general')}
+        </Text>
+        <View style={styles.shopStats}>
+          <View style={styles.shopStatItem}>
+            <Icon name="package" size={12} color="#6B7280" />
+            <Text style={styles.shopStatText}>
+              {t('home.products', { count: shop.totalProducts || 0 })}
+            </Text>
+          </View>
+          {shop.address?.city && (
+            <Text style={styles.shopCity} numberOfLines={1}>
+              {shop.address.city}
+            </Text>
+          )}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+});
+
+const ShopsSection = memo(function ShopsSection({ shops, loading, error, onRetry, onOpenShop, onViewAll }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.shopsSection}>
+      <View style={styles.shopsSectionHeader}>
+        <View style={styles.shopsTitleRow}>
+          <Icon name="shopping-bag" size={20} color="#008235" />
+          <Text style={styles.shopsSectionTitle}>{t('home.featuredShops')}</Text>
+        </View>
+        <TouchableOpacity style={styles.viewAllButton} onPress={onViewAll}>
+          <Text style={styles.viewAllText}>{t('common.viewAll')}</Text>
+          <Icon name="chevron-right" size={16} color="#008235" />
+        </TouchableOpacity>
+      </View>
+
+      {loading ? (
+        <ShopStripSkeleton />
+      ) : error ? (
+        <View style={styles.shopsError}>
+          <Icon name="alert-circle" size={24} color="#EF4444" />
+          <Text style={styles.errorText}>{t('home.shopsError')}</Text>
+          <TouchableOpacity onPress={onRetry} style={styles.retryButton}>
+            <Text style={styles.retryText}>{t('common.retry')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : shops.length === 0 ? (
+        <View style={styles.shopsEmpty}>
+          <Icon name="shopping-bag" size={32} color="#D1D5DB" />
+          <Text style={styles.emptyShopsText}>{t('home.noShops')}</Text>
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.shopsScrollContent}
+        >
+          {shops.map((shop) => (
+            <ShopCard key={shop._id} shop={shop} onPress={onOpenShop} />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+});
 
 function HomeScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
+  const dispatch = useDispatch();
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { filters, updateFilters } = useFilters();
@@ -42,6 +197,8 @@ function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [page, setPage] = useState(1);
+  const scrollRef = useRef(null);
+  const adsSectionY = useRef(0);
 
   // New filters start again at page 1.
   useEffect(() => {
@@ -52,6 +209,7 @@ function HomeScreen() {
   const {
     data: feedData,
     isPending: loading,
+    isPlaceholderData: changingPage, // the previous page's ads, shown while the new page loads
   } = useFeedProducts({ ...filters, page });
 
   const { data: galleryData } = useGalleryProducts();
@@ -65,6 +223,11 @@ function HomeScreen() {
     hasNextPage: feedData?.hasNextPage || false,
     hasPrevPage: feedData?.hasPrevPage || false,
   };
+
+  // The wishlist as a set of ids, so each card gets a plain true/false (and only the card
+  // whose heart changed redraws).
+  const wishlist = useSelector((state) => state.wishlist.wishlist);
+  const wishlistIds = useMemo(() => new Set(wishlist.map((item) => item._id)), [wishlist]);
 
   // Chatbot animation
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -82,7 +245,7 @@ function HomeScreen() {
 
   // Chatbot button animation
   useEffect(() => {
-    Animated.loop(
+    const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(scaleAnim, {
           toValue: 1.1,
@@ -95,19 +258,10 @@ function HomeScreen() {
           useNativeDriver: true,
         }),
       ])
-    ).start();
+    );
+    pulse.start();
+    return () => pulse.stop();
   }, [scaleAnim]);
-
-  const quickActions = [
-    { icon: '🚗', label: 'Vehicles', category: 'Cars & Motorcycles' },
-    { icon: '🏠', label: 'Property', category: 'Real Estate' },
-    { icon: '📱', label: 'Electronics', category: 'Electronics' },
-    { icon: '🛋️', label: 'Furniture', category: 'Household & Furniture' },
-  ];
-
-  // Get localized text helper
-  const getLocalizedText = useCallback((field) => localizedText(field), []);
-
 
   const handleSearch = useCallback(() => {
     updateFilters({ searchQuery: searchText });
@@ -117,212 +271,39 @@ function HomeScreen() {
     updateFilters({ category });
   }, [updateFilters]);
 
-  const getImageUrl = useCallback((product) => {
-    if (product.image) return product.image;
-    if (product.pictures && product.pictures.length > 0) {
-      const picturePath = product.pictures[0].replace(/\\/g, '/');
-      return `${IMAGE_BASE_URL}/${picturePath}`;
-    }
-    return null; // ProductImage shows a placeholder
-  }, []);
-
   const handleChatbotPress = useCallback(() => {
     router.push('Chat/chatbot');
   }, [router]);
 
-  // Ad Card Component
-  const AdCard = ({ ad }) => {
-    const imageUrl = getImageUrl(ad);
-    const title = localizedText(ad.title);
-    const description = localizedText(ad.description);
+  const openProduct = useCallback((ad) => router.push(`/product/${ad._id}`), [router]);
+  const openShop = useCallback((shop) => router.push(`/shop/${shop.slug || shop._id}`), [router]);
+  const openAllShops = useCallback(() => router.push('/shops'), [router]);
+  const retryShops = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: feedKeys.shops() }),
+    [queryClient]
+  );
 
-    const { wishlist } = useSelector((state) => state.wishlist);
-    const isWishlisted = wishlist.some((item) => item._id === ad._id);
-    const dispatch = useDispatch();
+  const toggleWishlist = useCallback((ad, isWishlisted) => {
+    if (!isAuthenticated) {
+      Alert.alert(t('wishlist.loginRequired'), t('home.wishlistLoginMessage'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('auth.loginTab'), onPress: () => router.push('/auth') },
+      ]);
+      return;
+    }
+    dispatch(isWishlisted ? unlike({ _id: ad._id }) : like(ad));
+  }, [isAuthenticated, dispatch, router, t]);
 
-    const toggleWishlist = () => {
-      if (!isAuthenticated) {
-        Alert.alert(
-          'Login Required',
-          'Please login to add items to your wishlist',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Login', onPress: () => router.push('/auth') },
-          ]
-        );
-        return;
-      }
-
-      if (isWishlisted) {
-        dispatch(unlike({ _id: ad._id }));
-      } else {
-        dispatch(like(ad));
-      }
-    };
-
-    return (
-      <TouchableOpacity
-        style={styles.adCard}
-        onPress={() => router.push(`/product/${ad._id}`)}
-      >
-        <TouchableOpacity style={styles.likeButton} onPress={toggleWishlist}>
-          <Icon
-            name="heart"
-            size={20}
-            color={isWishlisted ? '#EF4444' : '#D1D5DB'}
-          />
-        </TouchableOpacity>
-        <View style={styles.adImage}>
-          <ProductImage uri={imageUrl} style={styles.adImageContent} />
-        </View>
-        <View style={styles.adContent}>
-          <Text style={styles.adTitle} numberOfLines={1}>
-            {title || 'No title'}
-          </Text>
-          <Text style={styles.adDescription} numberOfLines={2}>
-            {description || 'No description'}
-          </Text>
-          <View style={styles.adFooter}>
-            <Text style={styles.adPrice}>₼ {ad.price || 0}</Text>
-            {!!ad.condition && (
-              <View style={styles.conditionBadge}>
-                <Text style={styles.conditionText}>{conditionLabel(ad.condition)}</Text>
-              </View>
-            )}
-          </View>
-          <View style={styles.adMeta}>
-            <View style={styles.seller}>
-              <Icon name="user" size={12} color="#9CA3AF" />
-              <Text style={styles.sellerText}>{ad.name || 'Unknown'}</Text>
-            </View>
-            <Text style={styles.dateText}>
-              {new Date(ad.createdAt).toLocaleDateString()}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  // Shop Card Component
-  const ShopCard = ({ shop }) => {
-    const shopName = getLocalizedText(shop.shopName);
-    const logoUri = shop.logo ? `${IMAGE_BASE_URL}${shop.logo}` : null;
-    const bannerUri = shop.banner ? `${IMAGE_BASE_URL}${shop.banner}` : null;
-
-    return (
-      <TouchableOpacity
-        style={styles.shopCard}
-        onPress={() => router.push(`/shop/${shop.slug || shop._id}`)}
-      >
-        <View style={styles.shopBanner}>
-          {bannerUri ? (
-            <Image
-              source={{ uri: bannerUri }}
-              style={styles.shopBannerImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={styles.shopBannerPlaceholder} />
-          )}
-        </View>
-        <View style={styles.shopContent}>
-          <View style={styles.shopLogoContainer}>
-            {logoUri ? (
-              <Image
-                source={{ uri: logoUri }}
-                style={styles.shopLogo}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={styles.shopLogoPlaceholder}>
-                <Icon name="shopping-bag" size={20} color="#FFFFFF" />
-              </View>
-            )}
-          </View>
-          <Text style={styles.shopName} numberOfLines={1}>
-            {shopName}
-          </Text>
-          <Text style={styles.shopCategory} numberOfLines={1}>
-            {shop.category || 'General'}
-          </Text>
-          <View style={styles.shopStats}>
-            <View style={styles.shopStatItem}>
-              <Icon name="package" size={12} color="#6B7280" />
-              <Text style={styles.shopStatText}>
-                {shop.totalProducts || 0} products
-              </Text>
-            </View>
-            {shop.address?.city && (
-              <Text style={styles.shopCity} numberOfLines={1}>
-                {shop.address.city}
-              </Text>
-            )}
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  // Shops Section Component - ALWAYS VISIBLE FOR DEBUGGING
-  const ShopsSection = () => {
-    // Debug info
-    logger.log('ShopsSection render - loading:', shopsLoading, 'shops:', shops.length, 'error:', shopsError);
-
-    return (
-      <View style={styles.shopsSection}>
-        {/* Header - Always show */}
-        <View style={styles.shopsSectionHeader}>
-          <View style={styles.shopsTitleRow}>
-            <Icon name="shopping-bag" size={20} color="#008235" />
-            <Text style={styles.shopsSectionTitle}>Featured Shops</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.viewAllButton}
-            onPress={() => router.push('/shops')}
-          >
-            <Text style={styles.viewAllText}>View All</Text>
-            <Icon name="chevron-right" size={16} color="#008235" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Content based on state */}
-        {shopsLoading ? (
-          <View style={styles.shopsLoading}>
-            <ActivityIndicator size="small" color="#008235" />
-            <Text style={styles.loadingText}>Loading shops...</Text>
-          </View>
-        ) : shopsError ? (
-          <View style={styles.shopsError}>
-            <Icon name="alert-circle" size={24} color="#EF4444" />
-            <Text style={styles.errorText}>Failed to load shops</Text>
-            <TouchableOpacity onPress={() => queryClient.invalidateQueries({ queryKey: feedKeys.shops() })} style={styles.retryButton}>
-              <Text style={styles.retryText}>Retry</Text>
-            </TouchableOpacity>
-          </View>
-        ) : shops.length === 0 ? (
-          <View style={styles.shopsEmpty}>
-            <Icon name="shopping-bag" size={32} color="#D1D5DB" />
-            <Text style={styles.emptyShopsText}>No shops available</Text>
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.shopsScrollContent}
-          >
-            {shops.map((shop) => (
-              <ShopCard key={shop._id} shop={shop} />
-            ))}
-          </ScrollView>
-        )}
-      </View>
-    );
-  };
+  // Another page: back up to the start of the ads, which stay visible (dimmed) until it arrives.
+  const goToPage = useCallback((next) => {
+    setPage(next);
+    scrollRef.current?.scrollTo({ y: Math.max(0, adsSectionY.current - 8), animated: true });
+  }, []);
 
   return (
     <View style={styles.mainContainer}>
       <ScrollView
+        ref={scrollRef}
         style={styles.container}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -356,7 +337,7 @@ function HomeScreen() {
             <Icon name="search" size={20} color="#9CA3AF" />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search for products, services..."
+              placeholder={t('home.searchPlaceholder')}
               placeholderTextColor="#9CA3AF"
               value={searchText}
               onChangeText={setSearchText}
@@ -378,16 +359,16 @@ function HomeScreen() {
 
         {/* Quick Actions */}
         <View style={styles.quickActions}>
-          {quickActions.map((action, index) => (
+          {QUICK_ACTIONS.map((action) => (
             <TouchableOpacity
-              key={index}
+              key={action.key}
               style={styles.quickActionItem}
               onPress={() => handleQuickAction(action.category)}
             >
               <View style={styles.quickActionIcon}>
                 <Text style={styles.quickActionEmoji}>{action.icon}</Text>
               </View>
-              <Text style={styles.quickActionLabel}>{action.label}</Text>
+              <Text style={styles.quickActionLabel}>{t(`home.categories.${action.key}`)}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -395,13 +376,13 @@ function HomeScreen() {
         {/* Gallery Section */}
         {galleryAds.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Featured Products</Text>
+            <Text style={styles.sectionTitle}>{t('home.featuredProducts')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {galleryAds.map((ad) => (
                 <TouchableOpacity
                   key={ad._id}
                   style={styles.galleryCard}
-                  onPress={() => router.push(`/product/${ad._id}`)}
+                  onPress={() => openProduct(ad)}
                 >
                   <ProductImage uri={getImageUrl(ad)} style={styles.galleryImage} />
                   <Text style={styles.galleryTitle} numberOfLines={1}>
@@ -415,13 +396,20 @@ function HomeScreen() {
         )}
 
         {/* ========== FEATURED SHOPS SECTION ========== */}
-        <ShopsSection />
+        <ShopsSection
+          shops={shops}
+          loading={shopsLoading}
+          error={shopsError}
+          onRetry={retryShops}
+          onOpenShop={openShop}
+          onViewAll={openAllShops}
+        />
         {/* ========== END SHOPS SECTION ========== */}
 
         {/* Active Filters */}
         {(filters.category || filters.searchQuery || filters.condition) && (
           <View style={styles.filtersActive}>
-            <Text style={styles.filtersTitle}>Active Filters:</Text>
+            <Text style={styles.filtersTitle}>{t('home.activeFilters')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {filters.category && (
                 <View style={styles.filterChip}>
@@ -449,27 +437,40 @@ function HomeScreen() {
         )}
 
         {/* Latest Ads */}
-        <View style={styles.section}>
+        <View
+          style={styles.section}
+          onLayout={(e) => { adsSectionY.current = e.nativeEvent.layout.y; }}
+        >
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Latest Ads</Text>
-            <Text style={styles.sectionCount}>({latestAds.length} items)</Text>
+            <Text style={styles.sectionTitle}>{t('home.latestAds')}</Text>
+            {!loading && (
+              <Text style={styles.sectionCount}>({t('home.itemsCount', { count: latestAds.length })})</Text>
+            )}
+            {changingPage && <ActivityIndicator size="small" color="#008235" />}
           </View>
 
           {loading ? (
-            <ActivityIndicator size="large" color="#008235" style={styles.loader} />
+            // Card-shaped placeholders instead of a spinner, so the screen doesn't jump.
+            <AdGridSkeleton count={6} imageHeight={120} cardStyle={styles.skeletonCard} />
           ) : latestAds.length > 0 ? (
             <>
-              <View style={styles.adsGrid}>
+              <View style={[styles.adsGrid, changingPage && styles.adsGridLoading]}>
                 {latestAds.map((ad) => (
-                  <AdCard key={ad._id} ad={ad} />
+                  <AdCard
+                    key={ad._id}
+                    ad={ad}
+                    isWishlisted={wishlistIds.has(ad._id)}
+                    onPress={openProduct}
+                    onToggleWishlist={toggleWishlist}
+                  />
                 ))}
               </View>
 
               {/* Pagination */}
               <View style={styles.pagination}>
                 <TouchableOpacity
-                  disabled={!pagination.hasPrevPage}
-                  onPress={() => setPage(Math.max(1, pagination.currentPage - 1))}
+                  disabled={!pagination.hasPrevPage || changingPage}
+                  onPress={() => goToPage(Math.max(1, pagination.currentPage - 1))}
                   style={[
                     styles.paginationButton,
                     !pagination.hasPrevPage && styles.paginationButtonDisabled,
@@ -486,17 +487,17 @@ function HomeScreen() {
                       !pagination.hasPrevPage && styles.paginationTextDisabled,
                     ]}
                   >
-                    Previous
+                    {t('home.previous')}
                   </Text>
                 </TouchableOpacity>
 
                 <Text style={styles.paginationInfo}>
-                  Page {pagination.currentPage} of {pagination.totalPages}
+                  {t('home.page', { current: pagination.currentPage, total: pagination.totalPages })}
                 </Text>
 
                 <TouchableOpacity
-                  disabled={!pagination.hasNextPage}
-                  onPress={() => setPage(pagination.currentPage + 1)}
+                  disabled={!pagination.hasNextPage || changingPage}
+                  onPress={() => goToPage(pagination.currentPage + 1)}
                   style={[
                     styles.paginationButton,
                     !pagination.hasNextPage && styles.paginationButtonDisabled,
@@ -508,7 +509,7 @@ function HomeScreen() {
                       !pagination.hasNextPage && styles.paginationTextDisabled,
                     ]}
                   >
-                    Next
+                    {t('home.next')}
                   </Text>
                   <Icon
                     name="chevron-right"
@@ -521,7 +522,7 @@ function HomeScreen() {
           ) : (
             <View style={styles.emptyState}>
               <Icon name="inbox" size={48} color="#D1D5DB" />
-              <Text style={styles.emptyText}>No products found</Text>
+              <Text style={styles.emptyText}>{t('home.noProducts')}</Text>
             </View>
           )}
         </View>
@@ -882,6 +883,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
+  },
+  // The previous page's ads while the next page loads.
+  adsGridLoading: {
+    opacity: 0.5,
+  },
+  skeletonCard: {
+    borderRadius: 16,
+    marginBottom: 12,
   },
   adCard: {
     width: '48%',

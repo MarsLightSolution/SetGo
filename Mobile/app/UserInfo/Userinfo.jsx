@@ -1,12 +1,11 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
-  Image,
   ScrollView,
+  FlatList,
   TouchableOpacity,
   Alert,
-  ActivityIndicator,
   Modal,
   StyleSheet,
   Dimensions,
@@ -14,6 +13,9 @@ import {
   Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
 import { useRouter } from 'expo-router';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import { getUserId, getUserData } from '../../services/secureAuthService';
@@ -22,6 +24,7 @@ import { API_ENDPOINTS, IMAGE_BASE_URL } from '../../config/api';
 import api from '../../services/api';
 import { localizedText } from '../../utils/localizedText';
 import { invalidateAdCaches } from '../../services/queryClient';
+import { SkeletonBox } from '../../Components/Skeleton';
 
 const { width } = Dimensions.get('window');
 
@@ -52,18 +55,19 @@ const getInitials = (name) => {
 
 const formatDate = (dateString) => {
   const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
+  return date.toLocaleDateString(i18n.language || 'en', { year: 'numeric', month: 'long' });
 };
 
 // ==================== CUSTOM HEADER COMPONENT ====================
 const CustomHeader = ({ userName, onBack }) => {
+  const { t } = useTranslation();
   return (
     <View style={styles.header}>
       <TouchableOpacity style={styles.backButton} onPress={onBack}>
         <Icon name="arrow-left" size={20} color="#111827" />
       </TouchableOpacity>
       <View style={styles.headerContent}>
-        <Text style={styles.headerTitle}>My Profile</Text>
+        <Text style={styles.headerTitle}>{t('myAds.title')}</Text>
         <Text style={styles.headerSubtitle}>{userName}</Text>
       </View>
       <View style={styles.headerRight} />
@@ -73,6 +77,7 @@ const CustomHeader = ({ userName, onBack }) => {
 
 // ==================== CONFIRMATION DIALOG ====================
 const ConfirmDialog = ({ visible, onConfirm, onCancel, action, adIsSellStatus }) => {
+  const { t } = useTranslation();
   const scaleAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -90,31 +95,31 @@ const ConfirmDialog = ({ visible, onConfirm, onCancel, action, adIsSellStatus })
 
   const config = {
     boost: {
-      title: 'Boost Your Ad',
-      message: 'Boost this ad for better visibility and reach more potential buyers.',
-      confirmText: 'Boost Now',
+      title: t('myAds.boostTitle'),
+      message: t('myAds.boostMessage'),
+      confirmText: t('myAds.boostConfirm'),
       icon: 'rocket',
       color: '#2563eb',
     },
     pause: adIsSellStatus
       ? {
-          title: 'Resume Listing',
-          message: 'Your ad will be visible again and buyers can contact you.',
-          confirmText: 'Resume',
+          title: t('myAds.resumeTitle'),
+          message: t('myAds.resumeMessage'),
+          confirmText: t('myAds.resumeConfirm'),
           icon: 'play',
           color: '#16a34a',
         }
       : {
-          title: 'Pause Listing',
-          message: 'Your ad will be hidden temporarily. You can resume it anytime.',
-          confirmText: 'Pause',
+          title: t('myAds.pauseTitle'),
+          message: t('myAds.pauseMessage'),
+          confirmText: t('myAds.pauseConfirm'),
           icon: 'pause',
           color: '#ca8a04',
         },
     delete: {
-      title: 'Delete Ad',
-      message: 'This action is permanent. Are you sure you want to delete this ad?',
-      confirmText: 'Delete',
+      title: t('myAds.deleteTitle'),
+      message: t('myAds.deleteMessage'),
+      confirmText: t('myAds.deleteConfirm'),
       icon: 'trash',
       color: '#dc2626',
     },
@@ -133,7 +138,7 @@ const ConfirmDialog = ({ visible, onConfirm, onCancel, action, adIsSellStatus })
           <Text style={styles.modalMessage}>{config.message}</Text>
           <View style={styles.modalButtons}>
             <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
-              <Text style={styles.cancelButtonText}>Cancel</Text>
+              <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.confirmButton, { backgroundColor: config.color }]}
@@ -149,7 +154,8 @@ const ConfirmDialog = ({ visible, onConfirm, onCancel, action, adIsSellStatus })
 };
 
 // ==================== PROFILE CARD ====================
-const ProfileCard = ({ userName, adsCount, userCreatedAt }) => {
+const ProfileCard = ({ userName, adsCount, userCreatedAt, loading }) => {
+  const { t } = useTranslation();
   return (
     <View style={styles.profileCard}>
       <View style={styles.profileHeader}>
@@ -163,20 +169,22 @@ const ProfileCard = ({ userName, adsCount, userCreatedAt }) => {
         </View>
         <View style={styles.profileInfo}>
           <Text style={styles.profileName}>{userName}</Text>
-          <Text style={styles.profileAdsCount}>
-            {adsCount} {adsCount === 1 ? 'ad' : 'ads'} available
-          </Text>
+          {loading ? (
+            <SkeletonBox width={90} height={12} />
+          ) : (
+            <Text style={styles.profileAdsCount}>{t('myAds.adsAvailable', { count: adsCount })}</Text>
+          )}
         </View>
       </View>
 
       <View style={styles.profileStats}>
         <View style={styles.statItem}>
           <Icon name="calendar" size={16} color="#6b7280" />
-          <Text style={styles.statText}>Member since {formatDate(userCreatedAt)}</Text>
+          <Text style={styles.statText}>{t('myAds.memberSince', { date: formatDate(userCreatedAt) })}</Text>
         </View>
         <View style={styles.statItem}>
           <Icon name="shield" size={16} color="#16a34a" />
-          <Text style={styles.statTextGreen}>Verified Account</Text>
+          <Text style={styles.statTextGreen}>{t('myAds.verified')}</Text>
         </View>
       </View>
     </View>
@@ -184,19 +192,20 @@ const ProfileCard = ({ userName, adsCount, userCreatedAt }) => {
 };
 
 // ==================== AD CARD ====================
-const AdCard = ({
+// Memoized and told only whether it is expanded, so opening one card's text redraws only it.
+const AdCard = memo(function AdCard({
   ad,
   onEdit,
   onPause,
   onBoost,
   onDelete,
   onPreview,
-  expandedAdId,
+  isExpanded,
   onToggleExpand,
-}) => {
-  const displayTitle = getLocalizedText(ad.title) || 'Untitled Product';
-  const displayDescription = getLocalizedText(ad.description) || 'No description';
-  const isExpanded = expandedAdId === ad._id;
+}) {
+  const { t } = useTranslation();
+  const displayTitle = getLocalizedText(ad.title) || t('myAds.untitled');
+  const displayDescription = getLocalizedText(ad.description) || t('home.noDescription');
 
   return (
     <TouchableOpacity
@@ -207,7 +216,7 @@ const AdCard = ({
       {ad.priority && (
         <View style={styles.priorityBadge}>
           <Icon name="star" size={12} color="#fff" />
-          <Text style={styles.priorityText}>Boosted</Text>
+          <Text style={styles.priorityText}>{t('myAds.boosted')}</Text>
         </View>
       )}
 
@@ -216,12 +225,13 @@ const AdCard = ({
           <Image
             source={{ uri: getImageUrl(ad.pictures[0]) }}
             style={styles.adImage}
-            resizeMode="cover"
+            contentFit="cover"
+            transition={150}
           />
         ) : (
           <View style={styles.noImageContainer}>
             <Icon name="image" size={40} color="#d1d5db" />
-            <Text style={styles.noImageText}>No Image</Text>
+            <Text style={styles.noImageText}>{t('myAds.noImage')}</Text>
           </View>
         )}
         
@@ -230,7 +240,7 @@ const AdCard = ({
           <View style={styles.pausedImageOverlay}>
             <View style={styles.pausedBadge}>
               <Icon name="pause" size={12} color="#fff" />
-              <Text style={styles.pausedText}>Paused</Text>
+              <Text style={styles.pausedText}>{t('myAds.paused')}</Text>
             </View>
           </View>
         )}
@@ -251,7 +261,7 @@ const AdCard = ({
             }}
           >
             <Text style={styles.showMoreText}>
-              {isExpanded ? 'Show less' : 'Show more'}
+              {isExpanded ? t('myAds.showLess') : t('myAds.showMore')}
             </Text>
           </TouchableOpacity>
         )}
@@ -309,26 +319,48 @@ const AdCard = ({
       </View>
     </TouchableOpacity>
   );
-};
+});
 
 // ==================== EMPTY STATE ====================
-const EmptyState = ({ onPlaceAd }) => (
-  <View style={styles.emptyState}>
-    <View style={styles.emptyIconContainer}>
-      <Icon name="inbox" size={64} color="#d1d5db" />
+const EmptyState = ({ onPlaceAd }) => {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.emptyState}>
+      <View style={styles.emptyIconContainer}>
+        <Icon name="inbox" size={64} color="#d1d5db" />
+      </View>
+      <Text style={styles.emptyTitle}>{t('myAds.emptyTitle')}</Text>
+      <Text style={styles.emptyText}>{t('myAds.emptyText')}</Text>
+      <TouchableOpacity style={styles.placeAdButton} onPress={onPlaceAd}>
+        <Icon name="plus" size={16} color="#fff" style={{ marginRight: 8 }} />
+        <Text style={styles.placeAdButtonText}>{t('myAds.createAd')}</Text>
+      </TouchableOpacity>
     </View>
-    <Text style={styles.emptyTitle}>No Ads Yet</Text>
-    <Text style={styles.emptyText}>Start selling by creating your first ad</Text>
-    <TouchableOpacity style={styles.placeAdButton} onPress={onPlaceAd}>
-      <Icon name="plus" size={16} color="#fff" style={{ marginRight: 8 }} />
-      <Text style={styles.placeAdButtonText}>Create New Ad</Text>
-    </TouchableOpacity>
+  );
+};
+
+// Ad-card-shaped boxes while the ads load (the profile above is shown at once).
+const AdsSkeleton = () => (
+  <View style={styles.adsScrollContent}>
+    <View style={styles.skeletonRow}>
+      {[0, 1].map((i) => (
+        <View key={i} style={[styles.adCard, styles.skeletonCard]}>
+          <SkeletonBox height={140} radius={0} />
+          <View style={styles.skeletonBody}>
+            <SkeletonBox width="80%" height={14} />
+            <SkeletonBox width="95%" height={12} />
+            <SkeletonBox width="40%" height={16} />
+          </View>
+        </View>
+      ))}
+    </View>
   </View>
 );
 
 // ==================== MAIN COMPONENT ====================
 export default function UserProfile() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [userId, setUserId] = useState(null);
   const [expandedAdId, setExpandedAdId] = useState(null);
   const [confirmAdId, setConfirmAdId] = useState(null);
@@ -349,10 +381,10 @@ export default function UserProfile() {
       try {
         const [id, userData] = await Promise.all([getUserId(), getUserData()]);
         setUserId(id || null);
-        setUserName(userData?.userName || userData?.name || 'User');
+        setUserName(userData?.userName || userData?.name || '');
         setUserCreatedAt(userData?.createdAt || new Date().toISOString());
         if (!id) {
-          Alert.alert('Authentication Required', 'Please log in to view your ads.');
+          Alert.alert(t('myAds.authTitle'), t('myAds.authMessage'));
         }
       } catch {
         // silent
@@ -365,28 +397,28 @@ export default function UserProfile() {
   useEffect(() => {
     if (adsError) {
       if (adsError.status === 401) {
-        Alert.alert('Session Expired', 'Please log in again.', [
-          { text: 'OK', onPress: () => router.replace('/auth') },
+        Alert.alert(t('myAds.sessionExpired'), t('myAds.loginAgain'), [
+          { text: t('myAds.ok'), onPress: () => router.replace('/auth') },
         ]);
       } else {
-        Alert.alert('Error', 'Failed to load ads. Please try again.');
+        Alert.alert(t('myAds.errorTitle'), t('myAds.loadFailed'));
       }
     }
   }, [adsError]);
 
-  const handleAction = async (id, action, actionFn, successMessage) => {
+  const handleAction = async (id, actionFn, successMessage, failMessage) => {
     try {
       await actionFn(id);
       invalidateAdCaches(id); // home feed, product page, shop pages too
       await refetchAds();
-      Alert.alert('Success', successMessage);
+      Alert.alert(t('myAds.successTitle'), successMessage);
     } catch (err) {
       if (err.response?.status === 401) {
-        Alert.alert('Session Expired', 'Please log in again.', [
-          { text: 'OK', onPress: () => router.replace('/auth') },
+        Alert.alert(t('myAds.sessionExpired'), t('myAds.loginAgain'), [
+          { text: t('myAds.ok'), onPress: () => router.replace('/auth') },
         ]);
       } else {
-        Alert.alert('Error', `Failed to ${action}. Please try again.`);
+        Alert.alert(t('myAds.errorTitle'), failMessage);
       }
     } finally {
       setConfirmAdId(null);
@@ -395,25 +427,40 @@ export default function UserProfile() {
 
   const pauseAd = (id) => {
     const ad = ads.find((a) => a._id === id);
-    const message = ad?.isSell ? 'Ad resumed!' : 'Ad paused!';
-    handleAction(id, 'update status', ApiService.toggleAdStatus, message);
+    const message = ad?.isSell ? t('myAds.resumed') : t('myAds.pausedDone');
+    handleAction(id, ApiService.toggleAdStatus, message, t('myAds.statusFailed'));
   };
 
-  const boostAd = (id) => 
-    handleAction(id, 'boost', ApiService.boostAd, 'Ad boosted successfully!');
+  const boostAd = (id) =>
+    handleAction(id, ApiService.boostAd, t('myAds.boostedDone'), t('myAds.boostFailed'));
 
-  const deleteAd = (id) => 
-    handleAction(id, 'delete', ApiService.deleteAd, 'Ad deleted successfully!');
+  const deleteAd = (id) =>
+    handleAction(id, ApiService.deleteAd, t('myAds.deleted'), t('myAds.deleteFailed'));
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-        <ActivityIndicator size="large" color="#16a34a" />
-        <Text style={styles.loadingText}>Loading your profile...</Text>
-      </SafeAreaView>
-    );
-  }
+  // Stable callbacks, so the memoized cards only redraw when their own ad changes.
+  const openEdit = useCallback((id) => router.push(`/UserInfo/EditForm?id=${id}`), [router]);
+  const openPreview = useCallback((id) => router.push(`/product/${id}`), [router]);
+  const askConfirm = useCallback((action) => (id) => {
+    setConfirmAction(action);
+    setConfirmAdId(id);
+  }, []);
+  const [askPause, askBoost, askDelete] = React.useMemo(
+    () => [askConfirm('pause'), askConfirm('boost'), askConfirm('delete')],
+    [askConfirm]
+  );
+  const toggleExpand = useCallback((id) => setExpandedAdId((cur) => (cur === id ? null : id)), []);
+  const renderAd = useCallback(({ item }) => (
+    <AdCard
+      ad={item}
+      onEdit={openEdit}
+      onPause={askPause}
+      onBoost={askBoost}
+      onDelete={askDelete}
+      onPreview={openPreview}
+      isExpanded={expandedAdId === item._id}
+      onToggleExpand={toggleExpand}
+    />
+  ), [openEdit, askPause, askBoost, askDelete, openPreview, expandedAdId, toggleExpand]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -442,6 +489,7 @@ export default function UserProfile() {
           userName={userName}
           adsCount={ads.length}
           userCreatedAt={userCreatedAt}
+          loading={loading}
         />
 
         <View style={styles.quickActions}>
@@ -453,7 +501,7 @@ export default function UserProfile() {
             <View style={[styles.quickActionIcon, { backgroundColor: '#fef3c7' }]}>
               <Icon name="heart" size={20} color="#f59e0b" />
             </View>
-            <Text style={styles.quickActionLabel}>Favourites</Text>
+            <Text style={styles.quickActionLabel}>{t('profile.favorites')}</Text>
             <Icon name="angle-right" size={18} color="#9ca3af" />
           </TouchableOpacity>
 
@@ -467,51 +515,37 @@ export default function UserProfile() {
             <View style={[styles.quickActionIcon, { backgroundColor: '#dcfce7' }]}>
               <Icon name="comments" size={20} color="#16a34a" />
             </View>
-            <Text style={styles.quickActionLabel}>Messages</Text>
+            <Text style={styles.quickActionLabel}>{t('profile.messages')}</Text>
             <Icon name="angle-right" size={18} color="#9ca3af" />
           </TouchableOpacity>
         </View>
 
         <View style={styles.adsSection}>
           <View style={styles.adsSectionHeader}>
-            <Text style={styles.sectionTitle}>My Listings</Text>
+            <Text style={styles.sectionTitle}>{t('myAds.listings')}</Text>
             {ads.length > 0 && (
-              <Text style={styles.sectionSubtitle}>{ads.length} active</Text>
+              <Text style={styles.sectionSubtitle}>{t('myAds.activeCount', { count: ads.length })}</Text>
             )}
           </View>
 
-          {ads.length === 0 ? (
+          {loading ? (
+            <AdsSkeleton />
+          ) : ads.length === 0 ? (
             <EmptyState onPlaceAd={() => router.push('/post')} />
           ) : (
-            <ScrollView
+            // Horizontal list that draws only the cards near the screen.
+            <FlatList
               ref={scrollViewRef}
               horizontal
+              data={ads}
+              keyExtractor={(ad) => ad._id}
+              renderItem={renderAd}
+              extraData={expandedAdId}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.adsScrollContent}
-            >
-              {ads.map((ad) => (
-                <AdCard
-                  key={ad._id}
-                  ad={ad}
-                  onEdit={(id) => router.push(`/UserInfo/EditForm?id=${id}`)}
-                  onPause={(id) => {
-                    setConfirmAction('pause');
-                    setConfirmAdId(id);
-                  }}
-                  onBoost={(id) => {
-                    setConfirmAction('boost');
-                    setConfirmAdId(id);
-                  }}
-                  onDelete={(id) => {
-                    setConfirmAction('delete');
-                    setConfirmAdId(id);
-                  }}
-                  onPreview={(id) => router.push(`/product/${id}`)}
-                  expandedAdId={expandedAdId}
-                  onToggleExpand={(id) => setExpandedAdId(expandedAdId === id ? null : id)}
-                />
-              ))}
-            </ScrollView>
+              initialNumToRender={3}
+              windowSize={5}
+            />
           )}
         </View>
       </ScrollView>
@@ -723,6 +757,19 @@ const styles = StyleSheet.create({
   adsScrollContent: {
     paddingHorizontal: 16,
     gap: 12,
+  },
+
+  skeletonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  skeletonCard: {
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  skeletonBody: {
+    padding: 12,
+    gap: 8,
   },
 
   // Ad Card Styles

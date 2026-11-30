@@ -1,12 +1,10 @@
-import { useEffect } from "react";
+import { memo, useCallback } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  FlatList,
   TouchableOpacity,
-  Image,
-  RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
@@ -17,33 +15,63 @@ import { unlike } from "../Store/wishSlice";
 import { IMAGE_BASE_URL } from "../config/api";
 import { useTranslation } from "react-i18next";
 import ProductImage from '../Components/ProductImage';
+import { localizedText } from '../utils/localizedText';
+import { conditionLabel } from '../utils/conditionLabel';
+
+const getImageUrl = (product) => {
+  if (product.image) return product.image;
+  if (product.pictures && product.pictures.length > 0) {
+    const picturePath = product.pictures[0].replace(/\\/g, "/");
+    return `${IMAGE_BASE_URL}/${picturePath}`;
+  }
+  return null; // ProductImage shows a placeholder
+};
+
+// Outside the screen and memoized: removing one item redraws only the list, not every card.
+const WishlistCard = memo(function WishlistCard({ item, onOpen, onRemove }) {
+  useTranslation(); // redraw in the new language when it changes
+  return (
+    <View style={styles.wishlistCard}>
+      <TouchableOpacity style={styles.cardContent} onPress={() => onOpen(item)}>
+        <View style={styles.imageContainer}>
+          <ProductImage uri={getImageUrl(item)} style={styles.productImage} />
+        </View>
+        <View style={styles.productInfo}>
+          <Text style={styles.productTitle} numberOfLines={1}>
+            {localizedText(item.title)}
+          </Text>
+          <Text style={styles.productDescription} numberOfLines={2}>
+            {localizedText(item.description)}
+          </Text>
+          <Text style={styles.productPrice}>₼ {item.price}</Text>
+          {/* No condition on the ad: nothing (it said "Used"). */}
+          {!!item.condition && (
+            <Text style={styles.productCondition}>{conditionLabel(item.condition)}</Text>
+          )}
+        </View>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.removeButton} onPress={() => onRemove(item)}>
+        <Ionicons name="trash-outline" size={20} color="#EF4444" />
+      </TouchableOpacity>
+    </View>
+  );
+});
 
 export default function WishlistScreen() {
   // Real status-bar / notch / Dynamic Island inset on iOS and Android (edge-to-edge).
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { t, i18n } = useTranslation();
-  // Titles/descriptions are stored per language ({ en, az, ru }): show the app language.
-  const localized = (v) =>
-    v && typeof v === "object" ? v[i18n.language] || v.en || v.az || v.ru || "" : v || "";
-  const { isAuthenticated } = useAuthStore();
+  const { t } = useTranslation();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const wishlistItems = useSelector((state) => state.wishlist.wishlist);
   const dispatch = useDispatch();
 
-  const loading = false; // refresh not really needed now since redux-persist handles persistence
-
-  const onRefresh = () => {
-    // optional: could reload from API if needed
-  };
-
-  const getImageUrl = (product) => {
-    if (product.image) return product.image;
-    if (product.pictures && product.pictures.length > 0) {
-      const picturePath = product.pictures[0].replace(/\\/g, "/");
-      return `${IMAGE_BASE_URL}/${picturePath}`;
-    }
-    return null; // ProductImage shows a placeholder
-  };
+  const openItem = useCallback((item) => router.push(`/product/${item._id}`), [router]);
+  const removeItem = useCallback((item) => dispatch(unlike({ _id: item._id })), [dispatch]);
+  const renderItem = useCallback(
+    ({ item }) => <WishlistCard item={item} onOpen={openItem} onRemove={removeItem} />,
+    [openItem, removeItem]
+  );
 
   // IF NOT AUTHENTICATED
   if (!isAuthenticated) {
@@ -76,11 +104,17 @@ export default function WishlistScreen() {
         <Text style={styles.headerSubtitle}>{t('wishlist.itemsCount', { count: wishlistItems.length })}</Text>
       </View>
 
-      <ScrollView
+      {/* Saved on the phone, so there is nothing to load. Only the cards on screen are drawn. */}
+      <FlatList
         style={styles.content}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} />}
-      >
-        {wishlistItems.length === 0 ? (
+        contentContainerStyle={styles.listContent}
+        data={wishlistItems}
+        keyExtractor={(item) => item._id}
+        renderItem={renderItem}
+        initialNumToRender={8}
+        windowSize={7}
+        removeClippedSubviews
+        ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name="heart-outline" size={64} color="#D1D5DB" />
             <Text style={styles.emptyTitle}>{t('wishlist.empty')}</Text>
@@ -92,39 +126,8 @@ export default function WishlistScreen() {
               <Text style={styles.browseButtonText}>{t('wishlist.browse')}</Text>
             </TouchableOpacity>
           </View>
-        ) : (
-          wishlistItems.map((item) => (
-            <View key={item._id} style={styles.wishlistCard}>
-              <TouchableOpacity
-                style={styles.cardContent}
-                onPress={() => router.push(`/product/${item._id}`)}
-              >
-                <View style={styles.imageContainer}>
-                  <ProductImage uri={getImageUrl(item)} style={styles.productImage} />
-                </View>
-                <View style={styles.productInfo}>
-                  <Text style={styles.productTitle} numberOfLines={1}>
-                    {localized(item.title)}
-                  </Text>
-                  <Text style={styles.productDescription} numberOfLines={2}>
-                    {localized(item.description)}
-                  </Text>
-                  <Text style={styles.productPrice}>₼ {item.price}</Text>
-                  <Text style={styles.productCondition}>
-                    {item.condition || "Used"}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.removeButton}
-                onPress={() => dispatch(unlike({ _id: item._id }))}
-              >
-                <Ionicons name="trash-outline" size={20} color="#EF4444" />
-              </TouchableOpacity>
-            </View>
-          ))
-        )}
-      </ScrollView>
+        }
+      />
     </View>
   );
 }
@@ -166,7 +169,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   loginButtonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  content: { flex: 1, padding: 16 },
+  content: { flex: 1 },
+  listContent: { padding: 16 },
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
