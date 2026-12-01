@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import PaymentDialog from "../../pages/PaymentDialog";
 import ShareModal from "../../components/Popups/ShareModal";
 import { useTranslation } from "react-i18next";
+import { conditionLabel } from "../../utils/conditionLabel";
 import { authFetch } from "../../utils/authFetch";
 
 // Azerbaijani postal code: AZ + 4 digits; "1000", "AZ 1000" and "az-1000" are accepted too.
@@ -246,7 +247,7 @@ const CheckoutPage = () => {
                 {product.condition && (
                   <p>
                     <span className="font-semibold">{t("checkout.condition")}:</span>{" "}
-                    <span className="text-gray-800">{product.condition}</span>
+                    <span className="text-gray-800">{conditionLabel(t, product.condition)}</span>
                   </p>
                 )}
                 {product.name?.en && (

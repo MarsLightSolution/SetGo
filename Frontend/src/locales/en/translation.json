@@ -40,7 +40,7 @@
     "conditionNew": "New",
     "conditionLikeNew": "Like New",
     "conditionUsed": "Used",
-    "conditionDefective": "Defective/Need Repair",
+    "conditionDefective": "Defective / Needs Repair",
     "radius": "Radius",
     "city": "City",
     "selectCity": "Select City",
@@ -470,7 +470,7 @@
     "conditionNew": "New",
     "conditionUsed": "Used",
     "conditionLikeNew": "Like New",
-    "conditionDefective": "Defective/Needs Repair",
+    "conditionDefective": "Defective / Needs Repair",
     "notFound": "Product not found.",
     "fetchError": "Failed to load product details.",
     "relatedProductsFetchError": "Failed to load related products.",
@@ -601,6 +601,8 @@
     "deleteFailed": "Failed to delete search request."
   },
   "editForm": {
+    "photosReplaceHint": "New photos replace all current photos.",
+    "currentPhotosLabel": "Current photos",
     "editAdTitle": "Edit Ad",
     "titleHelperText": "Tip: You sell better with a meaningful title",
     "streetNoLabel": "Street No.",
@@ -618,6 +620,8 @@
     "adUpdateError": "Failed to update ad. Please try again."
   },
   "transactionHistory": {
+    "walletHint": "Topping up the wallet isn't available. At checkout, whatever your balance doesn't cover is paid by card.",
+    "withdrawRequest": "I would like to withdraw my wallet balance (₼{{amount}}). My bank account (IBAN) for the payout:",
     "noUserId": "User ID not found. Cannot fetch transactions.",
     "loadingTransactions": "Loading transactions...",
     "emptyState": "No transactions found.",

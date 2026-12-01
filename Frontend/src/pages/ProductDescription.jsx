@@ -23,6 +23,7 @@ import SafeImage from "../components/common/SafeImage";
 // i18n import
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
+import { conditionLabel } from "../utils/conditionLabel";
 
 // Helper for multilingual fields
 const getLocalizedText = (field) => {
@@ -841,7 +842,7 @@ const ProductDetail = () => {
                           {t("productDetail.conditionLabel")}
                         </div>
                         <div>
-                          {product.condition ||
+                          {conditionLabel(t, product.condition) ||
                             t("productDetail.notAvailableAbbr")}
                         </div>
                       </div>

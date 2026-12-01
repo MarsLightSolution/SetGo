@@ -40,7 +40,7 @@
     "conditionNew": "Новое",
     "conditionLikeNew": "Как новое",
     "conditionUsed": "Использованное",
-    "conditionDefective": "Неисправное/Требует ремонта",
+    "conditionDefective": "Неисправное / Требует ремонта",
     "radius": "Радиус",
     "city": "Город",
     "selectCity": "Выберите город",
@@ -470,7 +470,7 @@
     "conditionNew": "Новое",
     "conditionUsed": "Использованное",
     "conditionLikeNew": "Как новое",
-    "conditionDefective": "Неисправное/Требует ремонта",
+    "conditionDefective": "Неисправное / Требует ремонта",
     "notFound": "Продукт не найден.",
     "fetchError": "Не удалось загрузить детали продукта.",
     "relatedProductsFetchError": "Не удалось загрузить похожие товары.",
@@ -601,6 +601,8 @@
     "deleteFailed": "Не удалось удалить поисковый запрос."
   },
   "editForm": {
+    "photosReplaceHint": "Новые фото заменяют все текущие фото.",
+    "currentPhotosLabel": "Текущие фото",
     "editAdTitle": "Редактировать объявление",
     "titleHelperText": "Совет: Вы лучше продаете со значимым заголовком",
     "streetNoLabel": "Номер улицы",
@@ -618,6 +620,8 @@
     "adUpdateError": "Не удалось обновить объявление. Попробуйте ещё раз."
   },
   "transactionHistory": {
+    "walletHint": "Пополнение кошелька недоступно. При оформлении заказа то, что не покрывает баланс, оплачивается картой.",
+    "withdrawRequest": "Я хочу вывести баланс кошелька (₼{{amount}}). Мой банковский счёт (IBAN) для выплаты:",
     "noUserId": "ID пользователя не найдено. Невозможно получить транзакции.",
     "loadingTransactions": "Загрузка транзакций...",
     "emptyState": "Транзакции не найдены.",
