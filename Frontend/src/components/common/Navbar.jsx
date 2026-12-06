@@ -305,7 +305,7 @@ const Navbar = () => {
             navigate("/");
           }}
           className="ml-2 p-2 bg-gray-200 hover:bg-gray-300 rounded-full text-gray-700"
-          title={t("Clear")}
+          title={t('navbar.clear')}
         >
           <FaTimes />
         </button>
@@ -377,7 +377,7 @@ const Navbar = () => {
         onClick={() => navigate("/dashboard")}
       >
         <FaBars className="text-lg" />
-        <span>{t("Dashboard")}</span>
+        <span>{t('dashboard.heading')}</span>
       </div>
     </div>
   </div>
@@ -482,7 +482,7 @@ const Navbar = () => {
                 navigate("/");
               }}
               className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-gray-700"
-              title={t("Clear")}
+              title={t('navbar.clear')}
             >
               <FaTimes />
             </button>

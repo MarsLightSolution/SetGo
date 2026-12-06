@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { t } from 'i18next';
 import { Search, Building2 } from "lucide-react"
 import { statusBadge } from "../adminUtils"
 
@@ -20,14 +21,14 @@ export default function SellersTab({ sellers, renderText }) {
       {/* Header */}
       <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Seller Management</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{t('admin.sellers.title')}</h2>
           <p className="text-xs text-slate-400 mt-0.5">{filtered.length} sellers</p>
         </div>
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search sellers…"
+            placeholder={t('admin.sellers.search')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && setSearch(searchInput)}
@@ -43,7 +44,7 @@ export default function SellersTab({ sellers, renderText }) {
             <Building2 className="w-5 h-5 text-slate-400" />
           </div>
           <p className="text-sm font-medium text-slate-500">
-            {search ? "No sellers match your search" : "No sellers yet"}
+            {search ? t('admin.sellers.noMatch') : t('admin.sellers.empty')}
           </p>
         </div>
       ) : (
@@ -51,7 +52,7 @@ export default function SellersTab({ sellers, renderText }) {
           <table className="min-w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                {["Seller ID", "Name", "Email", "Total Earnings", "Pending Payout", "Commission", "Status"].map((h) => (
+                {[t('support.sellerId'), t('admin.col.name'), t('admin.col.email'), t('admin.col.totalEarnings'), t('admin.col.pendingPayout'), t('admin.col.commission'), t('transactionHistory.tableHeader.status')].map((h) => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
                     {h}
                   </th>

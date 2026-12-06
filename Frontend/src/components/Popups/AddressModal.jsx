@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import {
   showSuccessToast,
   showErrorToast,
@@ -6,6 +8,7 @@ import {
 } from '../../Hooks/Tostify';
 
 const AddressModal = ({ isOpen, onClose, onSave }) => {
+  useTranslation(); // redraw in the new language when it changes
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [address, setAddress] = useState({
@@ -30,7 +33,7 @@ const AddressModal = ({ isOpen, onClose, onSave }) => {
     const { firstName, lastName, street, houseNumber, postalCode, location } = address;
 
     if (!firstName || !lastName || !street || !houseNumber || !postalCode || !location) {
-      return showErrorToast("Please fill all required fields.");
+      return showErrorToast('address.fillRequired');
     }
 
     setLoading(true);
@@ -39,10 +42,10 @@ const AddressModal = ({ isOpen, onClose, onSave }) => {
       const fullAddress = `${firstName} ${lastName}, ${address.suffix || ''}, ${street} ${houseNumber}, ${postalCode}, ${location}`.trim();
       onSave(fullAddress);
       setShowForm(false);
-      showSuccessToast("Address updated successfully!");
+      showSuccessToast('address.updated');
       onClose();
     } catch (error) {
-      showErrorToast("Something went wrong.");
+      showErrorToast('common.somethingWentWrongDot');
     } finally {
       setLoading(false);
     }
@@ -61,26 +64,26 @@ const AddressModal = ({ isOpen, onClose, onSave }) => {
 
         {showForm ? (
           <form className="space-y-3" onSubmit={handleSubmit}>
-            <h2 className="text-lg font-semibold mb-4">Enter address</h2>
+            <h2 className="text-lg font-semibold mb-4">{t('address.enter')}</h2>
             <input
               name="firstName"
               value={address.firstName}
               onChange={handleInputChange}
-              placeholder="First name*"
+              placeholder={t('address.firstName')}
               className="w-full border rounded px-4 py-2 cursor-pointer"
             />
             <input
               name="lastName"
               value={address.lastName}
               onChange={handleInputChange}
-              placeholder="Last name*"
+              placeholder={t('address.lastName')}
               className="w-full border rounded px-4 py-2 cursor-pointer"
             />
             <input
               name="suffix"
               value={address.suffix}
               onChange={handleInputChange}
-              placeholder="Address suffix"
+              placeholder={t('address.suffix')}
               className="w-full border rounded px-4 py-2 cursor-pointer"
             />
             <div className="flex gap-2">
@@ -88,14 +91,14 @@ const AddressModal = ({ isOpen, onClose, onSave }) => {
                 name="street"
                 value={address.street}
                 onChange={handleInputChange}
-                placeholder="Street*"
+                placeholder={t('address.street')}
                 className="flex-1 border rounded px-4 py-2 cursor-pointer"
               />
               <input
                 name="houseNumber"
                 value={address.houseNumber}
                 onChange={handleInputChange}
-                placeholder="House number*"
+                placeholder={t('address.houseNumber')}
                 className="w-1/3 border rounded px-4 py-2 cursor-pointer"
               />
             </div>
@@ -104,14 +107,14 @@ const AddressModal = ({ isOpen, onClose, onSave }) => {
                 name="postalCode"
                 value={address.postalCode}
                 onChange={handleInputChange}
-                placeholder="Postal code*"
+                placeholder={t('address.postalCode')}
                 className="flex-1 border rounded px-4 py-2 cursor-pointer"
               />
               <input
                 name="location"
                 value={address.location}
                 onChange={handleInputChange}
-                placeholder="Location*"
+                placeholder={t('address.city')}
                 className="flex-1 border rounded px-4 py-2 cursor-pointer"
               />
             </div>
@@ -121,7 +124,7 @@ const AddressModal = ({ isOpen, onClose, onSave }) => {
                 onClick={() => setShowForm(false)}
                 className="border rounded-full px-5 py-1 text-sm text-green-600 hover:bg-gray-100 cursor-pointer"
               >
-                Cancel
+                {t('navbar.cancel')}
               </button>
               <button
                 type="submit"
@@ -149,19 +152,19 @@ const AddressModal = ({ isOpen, onClose, onSave }) => {
                     />
                   </svg>
                 )}
-                {loading ? 'Saving...' : 'Save'}
+                {loading ? t('common.saving') : t('common.save')}
               </button>
             </div>
           </form>
         ) : (
           <div>
-            <h2 className="text-lg font-semibold mb-4">Delivery address</h2>
-            <p className="mb-6 text-sm text-gray-700">Manage your saved delivery address here.</p>
+            <h2 className="text-lg font-semibold mb-4">{t('address.title')}</h2>
+            <p className="mb-6 text-sm text-gray-700">{t('address.hint')}</p>
             <button
               onClick={() => setShowForm(true)}
               className="text-green-700 text-sm font-medium flex items-center gap-2 cursor-pointer"
             >
-              <span className="text-lg">➕</span> Add address
+              <span className="text-lg">➕</span> {t('address.add')}
             </button>
             <div className="flex justify-end mt-6">
               <button

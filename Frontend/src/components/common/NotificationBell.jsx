@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { FaBell } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../Hooks/useNotifications.js';
 
 const NotificationBell = () => {
+  useTranslation(); // redraw in the new language when it changes
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
@@ -48,10 +51,10 @@ const NotificationBell = () => {
     const notificationTime = new Date(timestamp);
     const diffInMinutes = Math.floor((now - notificationTime) / (1000 * 60));
     
-    if (diffInMinutes < 1) return 'Just now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
-    return `${Math.floor(diffInMinutes / 1440)}d ago`;
+    if (diffInMinutes < 1) return t('notificationsPage.justNow');
+    if (diffInMinutes < 60) return t('notificationsPage.minutesAgo', { count: diffInMinutes });
+    if (diffInMinutes < 1440) return t('notificationsPage.hoursAgo', { count: Math.floor(diffInMinutes / 60) });
+    return t('notificationsPage.daysAgoShort', { count: Math.floor(diffInMinutes / 1440) });
   };
 
   const getNotificationIcon = (type) => {
@@ -75,7 +78,7 @@ const NotificationBell = () => {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 text-green-900 hover:bg-lime-100 rounded-full transition-colors duration-200"
-        title="Notifications"
+        title={t('notificationsPage.title')}
       >
         <FaBell className="text-lg" />
         {unreadCount > 0 && (
@@ -90,7 +93,7 @@ const NotificationBell = () => {
         <div className="absolute top-full right-0 mt-2 w-80 bg-white shadow-lg rounded-lg border border-gray-200 z-50 max-h-96 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-gray-200">
-            <h3 className="font-semibold text-gray-800">Notifications</h3>
+            <h3 className="font-semibold text-gray-800">{t('notificationsPage.title')}</h3>
             {unreadCount > 0 && (
               <button
                 onClick={() => {
@@ -99,7 +102,7 @@ const NotificationBell = () => {
                 }}
                 className="text-sm text-lime-600 hover:text-lime-700 font-medium"
               >
-                Mark all read
+                {t('notificationsPage.markAllRead')}
               </button>
             )}
           </div>
@@ -109,7 +112,7 @@ const NotificationBell = () => {
             {notifications.length === 0 ? (
               <div className="p-4 text-center text-gray-500">
                 <FaBell className="mx-auto mb-2 text-gray-300 text-2xl" />
-                <p>No notifications yet</p>
+                <p>{t('notificationsPage.empty')}</p>
               </div>
             ) : (
               notifications.map((notification) => (
@@ -156,7 +159,7 @@ const NotificationBell = () => {
                 }}
                 className="text-sm text-lime-600 hover:text-lime-700 font-medium"
               >
-                View all notifications
+                {t('notificationsPage.viewAll')}
               </button>
             </div>
           )}

@@ -248,7 +248,7 @@ const ProductDetail = () => {
         // Transform reviews to include buyer name
         const transformedReviews = reviewsData.map(review => ({
           ...review,
-          buyerName: review.buyerId?.username || review.buyerId?.profileName || "Anonymous",
+          buyerName: review.buyerId?.username || review.buyerId?.profileName || t('productDetail.anonymous'),
           verified: review.isVerifiedPurchase || false,
           sellerResponse: review.sellerResponse ? {
             responseText: review.sellerResponse.text,
@@ -269,7 +269,7 @@ const ProductDetail = () => {
 
   const handleMarkHelpful = async (reviewId) => {
     if (!user?._id) {
-      toast.error("Please login to mark reviews as helpful");
+      toast.error(t('productDetail.loginToVote'));
       return;
     }
 
@@ -290,18 +290,18 @@ const ProductDetail = () => {
       if (!res.ok) {
         const errorData = await res.json();
         if (errorData.message?.includes("already marked")) {
-          toast("You've already marked this as helpful");
+          toast('productDetail.alreadyVoted');
         } else {
-          throw new Error("Failed to mark review as helpful");
+          throw new Error(t('productDetail.voteFailed'));
         }
         return;
       }
 
-      toast.success("Review marked as helpful!");
+      toast.success(t('productDetail.voted'));
       fetchReviews();
     } catch (error) {
       console.error("Error marking review as helpful:", error);
-      toast.error("Failed to mark review as helpful");
+      toast.error(t('productDetail.voteFailed'));
     }
   };
 
@@ -580,7 +580,7 @@ const ProductDetail = () => {
                             <button
                               onClick={prevImage}
                               className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-2xl transition"
-                              aria-label="Previous Image"
+                              aria-label={t('productDetail.prevImage')}
                             >
                               &#10094;
                             </button>
@@ -590,7 +590,7 @@ const ProductDetail = () => {
                             <button
                               onClick={nextImage}
                               className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-2xl transition"
-                              aria-label="Next Image"
+                              aria-label={t('productDetail.nextImage')}
                             >
                               &#10095;
                             </button>
@@ -601,7 +601,7 @@ const ProductDetail = () => {
                           src={`${
                             import.meta.env.VITE_SERVER
                           }/uploads/placeholder.jpg`}
-                          alt="Placeholder"
+                          alt={t('checkout.placeholderAlt')}
                           className="max-h-full object-contain"
                         />
                       )}
@@ -643,7 +643,7 @@ const ProductDetail = () => {
                               {product.shop.logo ? (
                                 <SafeImage
                                   src={`${import.meta.env.VITE_SERVER}${product.shop.logo}`}
-                                  alt="Shop logo"
+                                  alt={t('createShop.shopLogo')}
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
@@ -751,7 +751,7 @@ const ProductDetail = () => {
                       product.location.coordinates.length === 2 && (
                         <div className="bg-white rounded-md shadow p-4 mb-6">
                           <h2 className="text-lg font-semibold text-gray-800 mb-4">
-                            Location
+                            {t('form.location')}
                           </h2>
                           <div className="w-full overflow-hidden rounded-md h-[220px] sm:h-[300px]">
                             <GoogleMapsLoader>
@@ -795,7 +795,7 @@ const ProductDetail = () => {
                         <InventoryIcon className="text-green-600" fontSize="small" />
                         <div>
                           <span className="text-sm font-semibold text-gray-800">
-                            {product.quantity} {product.quantity === 1 ? 'Unit' : 'Units'} Available
+                            {product.quantity === 1 ? t('productDetail.oneUnitAvailable') : t('productDetail.unitsAvailable', { count: product.quantity })}
                           </span>
                           {product.quantity <= 5 && product.quantity > 1 && (
                             <span className="ml-2 text-xs text-orange-600 font-medium">
@@ -804,7 +804,7 @@ const ProductDetail = () => {
                           )}
                           {product.quantity === 1 && (
                             <span className="ml-2 text-xs text-red-600 font-medium">
-                              • Last one available!
+                              {t('productDetail.lastOne')}
                             </span>
                           )}
                         </div>
@@ -917,7 +917,7 @@ const ProductDetail = () => {
                   {/* ============= CUSTOMER REVIEWS SECTION ============= */}
                   <div className="bg-white rounded-md shadow p-4 mt-6">
                     <h2 className="text-lg font-semibold text-gray-800 mb-4">
-                      Customer Reviews
+                      {t('productDetail.customerReviews')}
                     </h2>
 
                     {reviewSummary && reviewSummary.totalReviews > 0 ? (
@@ -985,7 +985,7 @@ const ProductDetail = () => {
                                 : "bg-gray-200 text-gray-700 hover:bg-gray-300"
                             }`}
                           >
-                            All
+                            {t('notificationsPage.all')}
                           </button>
                           {[5, 4, 3, 2, 1].map((star) => (
                             <button
@@ -1012,10 +1012,10 @@ const ProductDetail = () => {
                             }}
                             className="ml-auto px-3 py-1 border border-gray-300 rounded-md text-sm"
                           >
-                            <option value="recent">Most Recent</option>
-                            <option value="helpful">Most Helpful</option>
-                            <option value="highest">Highest Rating</option>
-                            <option value="lowest">Lowest Rating</option>
+                            <option value="recent">{t('productDetail.sortRecent')}</option>
+                            <option value="helpful">{t('productDetail.sortHelpful')}</option>
+                            <option value="highest">{t('productDetail.sortHighest')}</option>
+                            <option value="lowest">{t('productDetail.sortLowest')}</option>
                           </select>
                         </div>
 
@@ -1039,11 +1039,11 @@ const ProductDetail = () => {
                                   <div className="flex-1">
                                     <div className="flex items-center justify-between mb-1">
                                       <h4 className="font-semibold text-gray-900">
-                                        {review.buyerName || "Anonymous"}
+                                        {review.buyerName || t('productDetail.anonymous')}
                                       </h4>
                                       {review.verified && (
                                         <span className="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded-full">
-                                          ✓ Verified
+                                          {t('productDetail.verified')}
                                         </span>
                                       )}
                                     </div>
@@ -1068,7 +1068,7 @@ const ProductDetail = () => {
                                     {review.sellerResponse && (
                                       <div className="bg-gray-50 rounded p-3 mb-2 border-l-2 border-green-600">
                                         <p className="text-xs font-semibold text-gray-900 mb-1">
-                                          Seller Response:
+                                          {t('productDetail.sellerResponse')}
                                         </p>
                                         <p className="text-xs text-gray-700">
                                           {review.sellerResponse.responseText}
@@ -1099,7 +1099,7 @@ const ProductDetail = () => {
                                   disabled={currentPage === 1}
                                   className="px-3 py-1 text-sm rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
                                 >
-                                  Previous
+                                  {t('common.previous')}
                                 </button>
                                 <span className="px-3 py-1 text-sm">
                                   Page {currentPage} of {totalPages}
@@ -1113,24 +1113,24 @@ const ProductDetail = () => {
                                   disabled={currentPage === totalPages}
                                   className="px-3 py-1 text-sm rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
                                 >
-                                  Next
+                                  {t('home.pagination.next')}
                                 </button>
                               </div>
                             )}
                           </div>
                         ) : (
                           <p className="text-center text-gray-500 py-4">
-                            No reviews match your filter.
+                            {t('productDetail.noReviewMatch')}
                           </p>
                         )}
                       </>
                     ) : (
                       <div className="text-center py-8">
                         <p className="text-gray-500 mb-2">
-                          No reviews yet for this product.
+                          {t('productDetail.noReviews')}
                         </p>
                         <p className="text-sm text-gray-400">
-                          Be the first to review!
+                          {t('productDetail.beFirstReview')}
                         </p>
                       </div>
                     )}
@@ -1145,7 +1145,7 @@ const ProductDetail = () => {
                         onClick={handleSendMessage}
                         className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-full text-sm cursor-pointer"
                       >
-                        Write a message
+                        {t('productDetail.writeMessageButton')}
                       </button>
 
                       <button
@@ -1188,7 +1188,7 @@ const ProductDetail = () => {
                                 {product.shop.logo ? (
                                   <SafeImage
                                     src={`${import.meta.env.VITE_SERVER}${product.shop.logo}`}
-                                    alt="Shop"
+                                    alt={t('form.shop')}
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (

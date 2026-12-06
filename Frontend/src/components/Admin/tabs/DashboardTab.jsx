@@ -1,4 +1,5 @@
 import { TrendingUp, Users, ShoppingCart, Wallet, ArrowUpRight, Clock } from "lucide-react"
+import { t } from 'i18next';
 import { statusBadge } from "../adminUtils"
 
 const StatCard = ({ label, value, icon: Icon, iconBg, iconColor, badge }) => (
@@ -31,7 +32,7 @@ export default function DashboardTab({ dashboardData, renderText }) {
       {/* ── Stat cards ────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <StatCard
-          label="Total Revenue"
+          label={t('admin.totalRevenue')}
           value={`₼ ${Number(renderText(stats.totalRevenue)).toLocaleString()}`}
           icon={TrendingUp}
           iconBg="bg-blue-50"
@@ -39,7 +40,7 @@ export default function DashboardTab({ dashboardData, renderText }) {
           badge="+12%"
         />
         <StatCard
-          label="Active Buyers"
+          label={t('admin.activeBuyers')}
           value={renderText(stats.activeBuyers)}
           icon={Users}
           iconBg="bg-violet-50"
@@ -47,14 +48,14 @@ export default function DashboardTab({ dashboardData, renderText }) {
           badge="+3 new"
         />
         <StatCard
-          label="Pending Orders"
+          label={t('admin.pendingOrders')}
           value={renderText(stats.pendingOrders)}
           icon={ShoppingCart}
           iconBg="bg-amber-50"
           iconColor="text-amber-600"
         />
         <StatCard
-          label="Funds Held"
+          label={t('admin.fundsHeld')}
           value={`₼ ${Number(renderText(stats.fundsHeld)).toLocaleString()}`}
           icon={Wallet}
           iconBg="bg-emerald-50"
@@ -68,12 +69,12 @@ export default function DashboardTab({ dashboardData, renderText }) {
         {/* Recent Transactions */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Recent Transactions</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t('admin.recentTransactions')}</h2>
             <span className="text-xs text-slate-400">{transactions.slice(0, 5).length} latest</span>
           </div>
           <div className="divide-y divide-slate-100">
             {transactions.slice(0, 5).length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-10">No transactions yet</p>
+              <p className="text-sm text-slate-400 text-center py-10">{t('admin.noTransactions')}</p>
             ) : (
               transactions.slice(0, 5).map((t) => {
                 const type   = renderText(t.type)
@@ -104,7 +105,7 @@ export default function DashboardTab({ dashboardData, renderText }) {
         {/* Pending Actions */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Pending Actions</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t('admin.pendingActions')}</h2>
             <span className="text-xs text-slate-400">{pendingOrders.length} require attention</span>
           </div>
           <div className="divide-y divide-slate-100">
@@ -113,7 +114,7 @@ export default function DashboardTab({ dashboardData, renderText }) {
                 <div className="w-10 h-10 bg-emerald-50 rounded-full flex items-center justify-center">
                   <ArrowUpRight className="w-5 h-5 text-emerald-600" />
                 </div>
-                <p className="text-sm text-slate-400">All caught up!</p>
+                <p className="text-sm text-slate-400">{t('admin.allCaughtUp')}</p>
               </div>
             ) : (
               pendingOrders.map((order) => {

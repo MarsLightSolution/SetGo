@@ -1,9 +1,12 @@
 import React, { useState } from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { X } from "lucide-react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
 function SmsVerification({ phoneNumber, email, onClose, showCloseButton = false, onSuccess }) {
+  useTranslation(); // redraw in the new language when it changes
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -11,7 +14,7 @@ function SmsVerification({ phoneNumber, email, onClose, showCloseButton = false,
 
   const verifyOTP = async () => {
     if (!otp.trim()) {
-      setError("Please enter the OTP");
+      setError(t('verify.otpRequired'));
       return;
     }
 
@@ -38,13 +41,13 @@ function SmsVerification({ phoneNumber, email, onClose, showCloseButton = false,
           navigate("/login");
         }
       } else {
-        setError(response.data.message || "Invalid OTP");
+        setError(response.data.message || t('verify.invalidOtp'));
       }
     } catch (error) {
       console.error("Error verifying OTP:", error);
       setError(
         error.response?.data?.message ||
-        "An error occurred while verifying OTP. Please try again."
+        t('verify.verifyError')
       );
     } finally {
       setLoading(false);
@@ -68,15 +71,15 @@ function SmsVerification({ phoneNumber, email, onClose, showCloseButton = false,
       );
 
       if (response.data.success) {
-        alert("OTP sent successfully!");
+        alert('verify.sent');
       } else {
-        setError(response.data.message || "Failed to resend OTP");
+        setError(response.data.message || t('verify.resendFailed'));
       }
     } catch (error) {
       console.error("Error resending OTP:", error);
       setError(
         error.response?.data?.message ||
-        "An error occurred while resending OTP. Please try again."
+        t('verify.resendError')
       );
     } finally {
       setLoading(false);
@@ -97,23 +100,23 @@ function SmsVerification({ phoneNumber, email, onClose, showCloseButton = false,
       )}
 
       <h2 className="text-xl font-semibold text-gray-800 mb-4">
-        SMS Verification
+        {t('verify.smsTitle')}
       </h2>
 
       <p className="text-sm text-gray-600 mb-4">
-        We've sent a verification code to <strong>{phoneNumber}</strong>
+        {t('verify.codeSentTo')} <strong>{phoneNumber}</strong>
       </p>
 
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Enter OTP
+            {t('verify.enterOtp')}
           </label>
           <input
             type="text"
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
-            placeholder="Enter 6-digit OTP"
+            placeholder={t('verify.enter6')}
             maxLength="6"
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-lime-500 focus:border-transparent text-center text-lg tracking-widest"
           />
@@ -130,7 +133,7 @@ function SmsVerification({ phoneNumber, email, onClose, showCloseButton = false,
           disabled={loading}
           className="w-full bg-lime-500 text-white py-2 px-4 rounded-md hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? "Verifying..." : "Verify OTP"}
+          {loading ? t('smsVerify.verifying') : t('verify.verifyOtp')}
         </button>
 
         <div className="text-center">
@@ -139,7 +142,7 @@ function SmsVerification({ phoneNumber, email, onClose, showCloseButton = false,
             disabled={loading}
             className="text-sm text-lime-600 hover:text-lime-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Didn't receive the code? Resend OTP
+            {t('verify.resend')}
           </button>
         </div>
       </div>

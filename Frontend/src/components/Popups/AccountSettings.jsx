@@ -257,8 +257,8 @@ function AccountSettings() {
     className="text-green-600 hover:text-green-700 text-sm cursor-pointer mt-2 md:mt-0"
   >
     {profile.phoneNumber
-      ? t("Change")
-      : t("Add")}
+      ? t('accountSettings.changeButton')
+      : t('accountSettings.addButton')}
   </button>
 </div>
 
@@ -427,7 +427,7 @@ function AccountSettings() {
 
         {/* {ads.length > 5 && (
           <button className="text-green-600 hover:text-green-700 text-sm mt-2">
-            {t("View All ")}
+            {t('home.viewAll')}
           </button>
         )} */}
       </div>

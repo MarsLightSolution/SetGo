@@ -1,4 +1,5 @@
 import React from "react";
+import { t } from 'i18next';
 import { useJsApiLoader } from "@react-google-maps/api";
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY || "";
@@ -16,7 +17,7 @@ export const GoogleMapsLoader = ({ children, fallback }) => {
   if (loadError) {
     return (
       <div className="flex items-center justify-center h-full bg-gray-100 rounded-md text-sm text-gray-500">
-        Failed to load map
+        {t('common.mapFailed')}
       </div>
     );
   }

@@ -148,7 +148,7 @@ const Form = () => {
       const filesArray = Array.from(files);
 
       if (filesArray.length + formData.pictures.length > 8) {
-        showErrorToast(t("Maximum 8 pictures allowed"));
+        showErrorToast(t('form.max8Pictures'));
         return;
       }
 
@@ -255,52 +255,52 @@ const Form = () => {
 
     // Validation
     const currentErrors = {};
-    if (!formData.title.trim()) currentErrors.title = t("Title is required");
+    if (!formData.title.trim()) currentErrors.title = t('form.titleRequired');
     if (formData.title.length > 24)
-      currentErrors.title = t("Title cannot exceed 24 characters");
+      currentErrors.title = t('form.titleTooLong');
     if (!formData.category.trim())
-      currentErrors.category = t("Category is required");
-    if (!formData.price.trim()) currentErrors.price = t("Price is required");
+      currentErrors.category = t('form.categoryRequired');
+    if (!formData.price.trim()) currentErrors.price = t('form.priceRequired');
     else if (!/^\d+$/.test(formData.price))
-      currentErrors.price = t("Price must be a number");
+      currentErrors.price = t('form.priceNumber');
     if (!formData.description.trim())
-      currentErrors.description = t("Description is required");
+      currentErrors.description = t('form.descriptionRequired');
     if (!formData.postalCode.trim())
-      currentErrors.postalCode = t("Postal Code is required");
+      currentErrors.postalCode = t('form.postalCodeRequired');
     else if (!/^\d{4}$/.test(formData.postalCode))
-      currentErrors.postalCode = t("Invalid Postal Code format");
+      currentErrors.postalCode = t('form.postalCodeInvalid');
     if (formData.location.length > 50)
-      currentErrors.location = t("Location cannot exceed 50 characters");
+      currentErrors.location = t('form.locationTooLong');
     if (!/^[A-Za-z\s]+$/.test(formData.name))
-      currentErrors.name = t("Name must contain only alphabets");
+      currentErrors.name = t('form.nameLettersOnly');
 
     // ✅ NEW: Quantity validation
     if (!formData.quantity || formData.quantity < 1) {
-      currentErrors.quantity = t("Quantity must be at least 1") || "Quantity must be at least 1";
+      currentErrors.quantity = t('form.quantityMinError') || "Quantity must be at least 1";
     } else if (formData.quantity > 10000) {
-      currentErrors.quantity = t("Quantity cannot exceed 10,000 units") || "Quantity cannot exceed 10,000 units";
+      currentErrors.quantity = t('form.quantityMax10k');
     }
 
     // Quantity validation
     if (!formData.quantity || formData.quantity < 1) {
       currentErrors.quantity = t("form.quantityMinError");
     } else if (formData.quantity > 10000) {
-      currentErrors.quantity = t("form.quantityMaxError");
+      currentErrors.quantity = t('form.quantityMax10k');
     }
 
     setErrors(currentErrors);
     if (Object.keys(currentErrors).length > 0) {
-      showErrorToast(t("Please fix the errors in the form"));
+      showErrorToast(t('createShop.fixFormErrors'));
       return;
     }
 
     if (!formData.termsAccepted) {
-      showErrorToast(t("Please accept the terms and conditions"));
+      showErrorToast(t('form.acceptTerms'));
       return;
     }
 
     if (formData.pictures.length === 0) {
-      showErrorToast(t("Please upload at least one picture"));
+      showErrorToast(t('form.atLeastOnePicture'));
       return;
     }
 
@@ -375,11 +375,11 @@ const Form = () => {
         setIsBulkListing(false); // ✅ NEW: Reset bulk listing toggle
         if (fileInputRef.current) fileInputRef.current.value = null;
       } else {
-        showErrorToast(data.message || t("Something went wrong"));
+        showErrorToast(data.message || t('form.somethingWentWrong'));
       }
     } catch (error) {
       console.error("Error submitting ad:", error);
-      showErrorToast(t("Failed to submit form"));
+      showErrorToast(t('form.failedToSubmitForm'));
     } finally {
       setLoading(false);
     }
@@ -444,13 +444,13 @@ const Form = () => {
           {/* Ad Details */}
           <div>
             <h2 className="text-lg sm:text-xl font-semibold mb-4 border-b pb-2 text-green-700">
-              {t("Ad Details")}
+              {t('form.adDetails')}
             </h2>
 
             {/* Input Language Selector */}
             <TextField
               select
-              label={t("Language of Input")}
+              label={t('form.inputLanguage')}
               name="inputLanguage"
               value={formData.inputLanguage}
               onChange={handleChange}
@@ -465,17 +465,17 @@ const Form = () => {
             {/* Inputs */}
             <div className="flex flex-col gap-4">
               <TextField
-                label={t("Title")}
+                label={t('form.title')}
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
                 error={!!errors.title}
-                helperText={errors.title || t("Enter a descriptive title")}
+                helperText={errors.title || t('form.titlePlaceholder')}
                 fullWidth
               />
               <TextField
                 select
-                label={t("Category")}
+                label={t('form.category')}
                 name="category"
                 value={formData.category}
                 onChange={handleChange}
@@ -483,7 +483,7 @@ const Form = () => {
                 helperText={errors.category}
                 fullWidth
               >
-                <MenuItem value="">{t("Choose Category")}</MenuItem>
+                <MenuItem value="">{t('form.chooseCategory')}</MenuItem>
                 <MenuItem value="Cars & Motorcycles">
                   {t("home.category.carsMotorcycles")}
                 </MenuItem>
@@ -504,7 +504,7 @@ const Form = () => {
                 <MenuItem value="Other">{t("home.category.other")}</MenuItem>
               </TextField>
               <TextField
-                label={t("Price")}
+                label={t('form.price')}
                 name="price"
                 value={formData.price}
                 onChange={handleChange}
@@ -513,7 +513,7 @@ const Form = () => {
                 fullWidth
                 InputProps={{
                   endAdornment: (
-                    <span className="text-gray-500">{t("Currency")}</span>
+                    <span className="text-gray-500">{t('form.currency')}</span>
                   ),
                 }}
               />
@@ -606,7 +606,7 @@ const Form = () => {
                 error={!!errors.description}
                 helperText={
                   errors.description ||
-                  t("Characters left: {{count}}", {
+                  t('form.charsLeft', {
                     count: maxDescriptionLength - formData.description.length,
                   })
                 }
@@ -616,7 +616,7 @@ const Form = () => {
             {/* Upload Section */}
             <div className="mt-4">
               <label className="block font-medium mb-2">
-                {t("Pictures")} <span className="text-red-600">*</span>
+                {t('form.pictures')} <span className="text-red-600">*</span>
               </label>
               <div className="relative">
                 <div className="border-2 border-dashed border-gray-400 rounded-lg p-6 text-center cursor-pointer hover:border-green-600 transition-all">
@@ -636,10 +636,10 @@ const Form = () => {
                   >
                     <CloudUploadIcon style={{ fontSize: 40, color: "gray" }} />
                     <span className="text-gray-600 text-sm mt-2">
-                      {t("Click or Drag to upload")}
+                      {t('form.clickOrDrag')}
                     </span>
                     <span className="text-xs text-gray-500">
-                      {t("Max 8 images")}
+                      {t('form.max8Images')}
                     </span>
                   </label>
                 </div>
@@ -689,7 +689,7 @@ const Form = () => {
           {/* Location */}
           <div>
             <h2 className="text-lg sm:text-xl font-semibold mb-4 border-b pb-2 text-green-700">
-              {t("Location")}
+              {t('form.location')}
               {hasShop && postToShop && (
                 <span className="text-sm font-normal text-gray-500 ml-2">
                   ({t("form.autoFilledFromShop")})
@@ -698,7 +698,7 @@ const Form = () => {
             </h2>
             <div className="flex flex-col sm:flex-row gap-4 mb-4">
               <TextField
-                label={t("Postal Code")}
+                label={t('form.postalCode')}
                 name="postalCode"
                 value={formData.postalCode}
                 onChange={handleChange}
@@ -707,7 +707,7 @@ const Form = () => {
                 fullWidth
               />
               <TextField
-                label={t("City")}
+                label={t('home.city')}
                 name="location"
                 value={formData.location}
                 onChange={handleChange}
@@ -718,11 +718,11 @@ const Form = () => {
             </div>
             <TextField
               className="mt-4"
-              label={t("Street No")}
+              label={t('form.streetNo')}
               name="streetNo"
               value={formData.streetNo}
               onChange={handleChange}
-              helperText={t("Enter street number")}
+              helperText={t('form.streetNoPlaceholder')}
               fullWidth
             />
             <FormControlLabel
@@ -733,14 +733,14 @@ const Form = () => {
                   onChange={handleChange}
                 />
               }
-              label={t("Show full address")}
+              label={t('form.showFullAddress')}
             />
           </div>
 
           {/* Your Details */}
           <div>
             <h2 className="text-lg sm:text-xl font-semibold mb-4 border-b pb-2 text-green-700">
-              {t("Your Details")}
+              {t('form.yourDetails')}
             </h2>
             <TextField
               label={t("form.name")}
@@ -767,7 +767,7 @@ const Form = () => {
                   onChange={handleChange}
                 />
               }
-              label={t("Subscribe to updates")}
+              label={t('form.subscribeToUpdates')}
             />
           </div>
 

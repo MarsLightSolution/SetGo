@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { t } from 'i18next';
 import { Search, Users } from "lucide-react"
 import { statusBadge } from "../adminUtils"
 
@@ -20,14 +21,14 @@ export default function BuyersTab({ buyers, renderText }) {
       {/* Header */}
       <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Buyer Management</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{t('admin.buyers.title')}</h2>
           <p className="text-xs text-slate-400 mt-0.5">{filtered.length} buyers</p>
         </div>
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search buyers…"
+            placeholder={t('admin.buyers.search')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && setSearch(searchInput)}
@@ -43,7 +44,7 @@ export default function BuyersTab({ buyers, renderText }) {
             <Users className="w-5 h-5 text-slate-400" />
           </div>
           <p className="text-sm font-medium text-slate-500">
-            {search ? "No buyers match your search" : "No buyers yet"}
+            {search ? t('admin.buyers.noMatch') : t('admin.buyers.empty')}
           </p>
         </div>
       ) : (
@@ -51,7 +52,7 @@ export default function BuyersTab({ buyers, renderText }) {
           <table className="min-w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                {["Buyer ID", "Name", "Email", "Total Spent", "Orders", "Status", "Joined"].map((h) => (
+                {[t('admin.col.buyerId'), t('admin.col.name'), t('admin.col.email'), t('admin.col.totalSpent'), t('admin.nav.orders'), t('transactionHistory.tableHeader.status'), t('admin.col.joined')].map((h) => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
                     {h}
                   </th>

@@ -1,8 +1,11 @@
 import React from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { FaWhatsapp, FaFacebookF, FaEnvelope } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 
 const ShareModal = ({ onClose, product }) => {
+  useTranslation(); // redraw in the new language when it changes
   const shareUrl = `${import.meta.env.VITE_SERVER}/products/product/${product._id}`;
   const title = encodeURIComponent(product.title);
 
@@ -20,10 +23,10 @@ const ShareModal = ({ onClose, product }) => {
 
         {/* Title */}
         <h2 className="text-xl font-semibold text-gray-800 mb-3 text-center">
-          Share this ad
+          {t('share.title')}
         </h2>
         <p className="text-sm text-gray-600 mb-5 text-center">
-          Let others know about this product via:
+          {t('share.text')}
         </p>
 
         {/* Share Buttons */}
@@ -43,7 +46,7 @@ const ShareModal = ({ onClose, product }) => {
             className="flex items-center justify-center gap-2 border border-gray-500 text-gray-700 hover:bg-gray-100 py-2 rounded-full transition text-sm"
           >
             <FaEnvelope size={15} />
-            Email
+            {t('share.email')}
           </a>
 
           <a

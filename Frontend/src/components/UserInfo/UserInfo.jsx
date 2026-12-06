@@ -22,21 +22,21 @@
         <div className="bg-white rounded-xl p-6 shadow-2xl w-[350px] text-center border border-gray-200">
           <h2 className="text-lg font-bold mb-3">
             {isBoost
-              ? "Confirm Boost Ad"
+              ? t('userInfo.confirmBoostTitle')
               : isPause
                 ? adIsSellStatus
-                  ? "Resume Listing"
-                  : "Pause Listing"
-                : "Confirm Delete Ad"}
+                  ? t('userInfo.resumeTitle')
+                  : t('userInfo.pauseTitle')
+                : t('userInfo.confirmDeleteTitle')}
           </h2>
           <p className="text-sm text-gray-600 mb-5">
             {isBoost
-              ? "Are you sure you want to boost this ad? This will increase its visibility."
+              ? t('userInfo.confirmBoostText')
               : isPause
                 ? adIsSellStatus
-                  ? "Do you want to resume listing? This will make your ad visible again."
-                  : "Are you sure you want to pause this listing? It will be hidden from listings."
-                : "Are you sure you want to delete this ad? This action cannot be undone."}
+                  ? t('userInfo.confirmResumeText')
+                  : t('userInfo.confirmPauseText')
+                : t('userInfo.confirmDeleteAdMessage')}
           </p>
           <div className="flex justify-center gap-4">
             <button
@@ -57,7 +57,7 @@
                     : "bg-red-600 hover:bg-red-700"
               }`}
             >
-              {isBoost ? "Yes, Boost" : isPause ? (adIsSellStatus ? "Yes, Resume" : "Yes, Pause") : "Yes, Delete"}
+              {isBoost ? t('userInfo.yesBoost') : isPause ? (adIsSellStatus ? t('userInfo.yesResume') : t('userInfo.yesPause')) : t('userInfo.yesDeleteButton')}
             </button>
           </div>
         </div>
@@ -127,10 +127,10 @@
         } catch (err) {
           setAds([])
           if (err.response && err.response.status === 401) {
-            toast.error("You are not authorized. Please log in again.")
+            toast.error(t('userInfo.notAuthorized'))
             navigate("/login")
           } else {
-            toast.error("Failed to load your products.")
+            toast.error(t('userInfo.loadFailed'))
           }
         }
       }
@@ -161,10 +161,10 @@
 
         setAds((prev) => prev.map((ad) => (ad._id === id ? { ...ad, isSell: !ad.isSell } : ad)))
 
-        toast.success(wasPaused ? "Listing resumed!" : "Listing paused!")
+        toast.success(wasPaused ? t('userInfo.resumed') : t('userInfo.paused'))
       } catch (err) {
         console.error("ERROR: Failed to toggle product status:", err.response ? err.response.data : err.message)
-        toast.error("Failed to update ad status. Please try again.")
+        toast.error(t('userInfo.statusFailed'))
         if (err.response && err.response.status === 401) {
           navigate("/login")
         }
@@ -188,10 +188,10 @@
             ad._id === id ? { ...ad, priority: true, boostExpiry: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) } : ad,
           ),
         )
-        toast.success("Ad boosted successfully! Priority increased for better visibility.")
+        toast.success(t('userInfo.boosted'))
       } catch (err) {
         console.error("ERROR: Failed to boost product:", err.response ? err.response.data : err.message)
-        toast.error("Failed to boost ad. Please try again.")
+        toast.error(t('userInfo.boostFailed'))
         if (err.response && err.response.status === 401) {
           navigate("/login")
         }
@@ -211,10 +211,10 @@
           withCredentials: true,
         })
         setAds((prev) => prev.filter((ad) => ad._id !== id))
-        toast.success("Ad deleted successfully!")
+        toast.success(t('userInfo.adDeletedSuccess'))
       } catch (err) {
         console.error("ERROR: Failed to delete product:", err.response ? err.response.data : err.message)
-        toast.error("Failed to delete ad. Please try again.")
+        toast.error(t('userInfo.deleteFailed'))
         if (err.response && err.response.status === 401) {
           navigate("/login")
         }
@@ -427,7 +427,7 @@
                               handlePause(ad._id)
                             }}
                             className={`${ad.isSell ? "text-green-600 hover:bg-green-600" : "text-yellow-600 hover:bg-yellow-600"} bg-white border hover:text-white px-3 py-1.5 text-sm rounded-md shadow-sm transition`}
-                            title={ad.isSell ? "Resume Listing" : "Pause Listing"}
+                            title={ad.isSell ? t('userInfo.resumeTitle') : t('userInfo.pauseTitle')}
                           >
                             {ad.isSell ? <FaPlay className="w-4 h-4" /> : <FaPause className="w-4 h-4" />}
                           </button>
@@ -442,7 +442,7 @@
                                   ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
                                   : "text-blue-600 bg-white border hover:bg-blue-600 hover:text-white"
                               } px-3 py-1.5 text-sm rounded-md shadow-sm transition`}
-                              title={ad.priority === true ? "Already Boosted" : "Boost Ad"}
+                              title={ad.priority === true ? t('userInfo.alreadyBoosted') : t('userInfo.boostAd')}
                             >
                               <FaRocket className="w-4 h-4" />
                             </button>
@@ -453,7 +453,7 @@
                               handleDelete(ad._id)
                             }}
                             className="text-red-600 bg-white border hover:bg-red-600 hover:text-white px-3 py-1.5 text-sm rounded-md shadow-sm transition"
-                            title="Delete Ad"
+                            title={t('userInfo.deleteAdTitle')}
                           >
                             <FaTrash className="w-4 h-4" />
                           </button>

@@ -112,7 +112,7 @@ function PhoneVerification({ onSendOTP, setPhoneNumber, email }) {
           type="tel"
           value={localPhoneNumber}
           onChange={(e) => setLocalPhoneNumber(e.target.value)}
-          placeholder="Phone number"
+          placeholder={t('verify.phoneNumber')}
           className="w-1/2 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-lime-500 cursor-pointer"
         />
       </div>

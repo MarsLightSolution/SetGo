@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { t } from 'i18next';
 
 const LazyImage = ({ 
   src, 
@@ -33,7 +34,7 @@ const LazyImage = ({
     <div ref={imgRef} className={`relative ${className}`} {...props}>
       {!isLoaded && (
         <div className="absolute inset-0 bg-gray-200 animate-pulse flex items-center justify-center">
-          <div className="text-gray-400 text-sm">Loading...</div>
+          <div className="text-gray-400 text-sm">{t('common.loading')}</div>
         </div>
       )}
       {isInView && (

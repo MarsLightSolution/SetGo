@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { t } from 'i18next';
 import { RefreshCw, Star, Tag, User, ImageOff, TrendingDown } from "lucide-react"
 import { SERVER_URL } from "../adminUtils"
 
@@ -22,7 +23,7 @@ export default function GalleryTab() {
           condition:   p.condition,
           category:    p.category,
           location:    p.location,
-          owner:       p.name || "Unknown",
+          owner:       p.name || t('common.unknown'),
         })))
       }
     } catch (err) {
@@ -33,7 +34,7 @@ export default function GalleryTab() {
   }
 
   const handleUnboost = async (productId) => {
-    if (!window.confirm("Are you sure you want to unboost this product?")) return
+    if (!window.confirm(t('admin.gallery.unboostConfirm'))) return
     try {
       const response = await fetch(`${SERVER_URL}/api/products/priority/${productId}`, {
         method: "PUT",
@@ -42,12 +43,12 @@ export default function GalleryTab() {
         credentials: "include",
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.message || "Failed to unboost product")
-      alert(result.message || "Product unboosted successfully!")
+      if (!response.ok) throw new Error(result.message || t('admin.gallery.unboostFailed'))
+      alert(result.message || t('admin.gallery.unboosted'))
       await fetchGalleryData()
     } catch (error) {
       console.error("Error unboosting product:", error)
-      alert(`Failed to unboost product: ${error.message}`)
+      alert(`${t('admin.gallery.unboostFailed')}: ${error.message}`)
     }
   }
 
@@ -59,7 +60,7 @@ export default function GalleryTab() {
       {/* Header bar */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Boosted Products</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{t('admin.nav.boosted')}</h2>
           <p className="text-xs text-slate-400 mt-0.5">
             {galleryData.length} product{galleryData.length !== 1 ? "s" : ""} currently boosted
           </p>
@@ -70,7 +71,7 @@ export default function GalleryTab() {
           className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 transition-colors"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${galleryLoading ? "animate-spin" : ""}`} />
-          {galleryLoading ? "Refreshing…" : "Refresh"}
+          {galleryLoading ? t('admin.refreshing') : t('admin.refresh')}
         </button>
       </div>
 
@@ -78,7 +79,7 @@ export default function GalleryTab() {
       {galleryLoading && galleryData.length === 0 ? (
         <div className="flex flex-col items-center py-20 gap-3">
           <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500">Loading boosted products…</p>
+          <p className="text-sm text-slate-500">{t('admin.gallery.loading')}</p>
         </div>
       ) : galleryData.length === 0 ? (
         /* Empty state */
@@ -86,13 +87,13 @@ export default function GalleryTab() {
           <div className="w-14 h-14 bg-slate-100 rounded-full flex items-center justify-center">
             <Star className="w-6 h-6 text-slate-400" />
           </div>
-          <p className="text-sm font-semibold text-slate-700">No boosted products</p>
-          <p className="text-xs text-slate-400">Boost a product to have it appear here.</p>
+          <p className="text-sm font-semibold text-slate-700">{t('admin.gallery.empty')}</p>
+          <p className="text-xs text-slate-400">{t('admin.gallery.emptyHint')}</p>
           <button
             onClick={fetchGalleryData}
             className="mt-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
           >
-            Refresh
+            {t('admin.refresh')}
           </button>
         </div>
       ) : (
@@ -108,7 +109,7 @@ export default function GalleryTab() {
                 {product.image ? (
                   <img
                     src={product.image}
-                    alt={product.name || "Product"}
+                    alt={product.name || t('admin.product')}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -118,17 +119,17 @@ export default function GalleryTab() {
                 )}
                 {/* Boost badge */}
                 <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 bg-amber-400 text-amber-900 text-xs font-bold px-2 py-0.5 rounded-full">
-                  <Star className="w-3 h-3 fill-current" /> Boosted
+                  <Star className="w-3 h-3 fill-current" /> {t('admin.gallery.boosted')}
                 </span>
               </div>
 
               {/* Body */}
               <div className="p-4">
                 <h3 className="text-sm font-semibold text-slate-900 truncate mb-1">
-                  {product.name || "Unnamed Product"}
+                  {product.name || t('orders.unnamedProduct')}
                 </h3>
                 <p className="text-xs text-slate-500 line-clamp-2 mb-3 min-h-[2rem]">
-                  {product.description || "No description available"}
+                  {product.description || t('checkout.noDescription')}
                 </p>
 
                 {/* Meta row */}
@@ -147,7 +148,7 @@ export default function GalleryTab() {
                 <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                   <span className="text-lg font-bold text-emerald-600">₼ {product.price || "0.00"}</span>
                   <span className="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
-                    {product.condition || "Unknown"}
+                    {product.condition || t('common.unknown')}
                   </span>
                 </div>
 
@@ -157,7 +158,7 @@ export default function GalleryTab() {
                   className="w-full flex items-center justify-center gap-2 py-2 text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
                 >
                   <TrendingDown className="w-4 h-4" />
-                  Unboost Product
+                  {t('admin.gallery.unboost')}
                 </button>
               </div>
             </div>

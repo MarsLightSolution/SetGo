@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { io } from "socket.io-client";
 
 const PaymentStatus = () => {
+  useTranslation(); // redraw in the new language when it changes
   const [status, setStatus] = useState("PENDING");
   const [price, setPrice] = useState(0); // Set appropriately or pass as prop
   const orderId = new URLSearchParams(window.location.search).get('orderId');
@@ -32,10 +35,10 @@ const PaymentStatus = () => {
   return (
     <div>
       {status === "SUCCESS"
-        ? "Payment Successful! Thank you."
+        ? t('paymentStatus.success')
         : status === "PENDING"
-        ? "Waiting for payment confirmation..."
-        : "Payment Failed."}
+        ? t('paymentStatus.waiting')
+        : t('paymentStatus.failed')}
     </div>
   );
 };

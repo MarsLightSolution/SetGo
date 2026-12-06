@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { t } from 'i18next';
 import { Search, Megaphone, Edit2, Trash2, ToggleLeft, ToggleRight, Upload, X, Plus } from "lucide-react"
 import { SERVER_URL } from "../adminUtils"
 
@@ -36,9 +37,9 @@ export default function AdsTab() {
   const handleImageChange = (e) => {
     const file = e.target.files[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) { alert("Image must be under 5 MB"); return }
+    if (file.size > 5 * 1024 * 1024) { alert(t('admin.ads.imageTooBig')); return }
     const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
-    if (!validTypes.includes(file.type)) { alert("Only JPG, PNG, or WebP allowed"); return }
+    if (!validTypes.includes(file.type)) { alert(t('admin.ads.imageType')); return }
     setAdFormData((p) => ({ ...p, image: file }))
     const reader = new FileReader()
     reader.onloadend = () => setAdPreview(reader.result)
@@ -47,8 +48,8 @@ export default function AdsTab() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!adFormData.image && !editingAd) { alert("Please select an image"); return }
-    if (!adFormData.title.trim())        { alert("Please enter a title"); return }
+    if (!adFormData.image && !editingAd) { alert(t('admin.ads.selectImage')); return }
+    if (!adFormData.title.trim())        { alert(t('admin.ads.enterTitle')); return }
     setSubmitting(true)
     const formData = new FormData()
     formData.append("position", adFormData.position)
@@ -62,15 +63,15 @@ export default function AdsTab() {
       const res    = await fetch(url, { method, body: formData, ...adminAuth() })
       const data   = await res.json()
       if (data.success) {
-        alert(data.message || (editingAd ? "Ad updated!" : "Ad created!"))
+        alert(data.message || (editingAd ? t('admin.ads.updatedBang') : t('admin.ads.createdBang')))
         fetchAds()
         resetForm()
       } else {
-        alert(data.message || "Error saving ad")
+        alert(data.message || t('admin.ads.saveError'))
       }
     } catch (err) {
       console.error("Error saving ad:", err)
-      alert("Error saving ad. Please try again.")
+      alert(t('admin.ads.saveErrorRetry'))
     } finally {
       setSubmitting(false)
     }
@@ -101,23 +102,23 @@ export default function AdsTab() {
       const res  = await fetch(`${SERVER_URL}/api/ads/${adId}`, { method: "PUT", body: formData, ...adminAuth() })
       const data = await res.json()
       if (data.success) { fetchAds() }
-      else alert(data.message || "Failed to update status")
+      else alert(data.message || t('admin.statusFailed'))
     } catch (err) {
       console.error("Error toggling ad:", err)
-      alert("Failed to update ad status")
+      alert(t('admin.ads.statusFailed'))
     }
   }
 
   const deleteAd = async (adId) => {
-    if (!window.confirm("Delete this ad? This cannot be undone.")) return
+    if (!window.confirm(t('admin.ads.deleteConfirm'))) return
     try {
       const res  = await fetch(`${SERVER_URL}/api/ads/${adId}`, { method: "DELETE", ...adminAuth() })
       const data = await res.json()
-      if (data.success) { alert("Ad deleted"); fetchAds() }
-      else alert(data.message || "Failed to delete ad")
+      if (data.success) { alert(t('admin.ads.deleted')); fetchAds() }
+      else alert(data.message || t('admin.ads.deleteFailed'))
     } catch (err) {
       console.error("Error deleting ad:", err)
-      alert("Failed to delete ad")
+      alert(t('admin.ads.deleteFailed'))
     }
   }
 
@@ -130,9 +131,9 @@ export default function AdsTab() {
   )
 
   const positionLabel = (p) => {
-    if (p === "banner")                       return "Main Banner"
-    if (p === "left"  || p === "left-sidebar")  return "Left Sidebar"
-    if (p === "right" || p === "right-sidebar") return "Right Sidebar"
+    if (p === "banner")                       return t('admin.ads.pos.mainBanner')
+    if (p === "left"  || p === "left-sidebar")  return t('admin.ads.pos.left')
+    if (p === "right" || p === "right-sidebar") return t('admin.ads.pos.right')
     return p
   }
 
@@ -144,10 +145,10 @@ export default function AdsTab() {
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              {editingAd ? "Edit Advertisement" : "Create Advertisement"}
+              {editingAd ? t('admin.ads.editTitle') : t('admin.ads.createTitle')}
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              {editingAd ? `Editing: ${editingAd.title}` : "Add a new ad to the storefront"}
+              {editingAd ? t('admin.ads.editing', { title: editingAd.title }) : t('admin.ads.createHint')}
             </p>
           </div>
           {editingAd && (
@@ -162,7 +163,7 @@ export default function AdsTab() {
 
             {/* Position */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Position *</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('admin.ads.positionReq')}</label>
               <select
                 value={adFormData.position}
                 onChange={(e) => setAdFormData((p) => ({ ...p, position: e.target.value }))}
@@ -179,7 +180,7 @@ export default function AdsTab() {
             {/* Title */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Title * <span className="font-normal text-slate-400">{adFormData.title.length}/100</span>
+                {t('admin.ads.titleReq')} <span className="font-normal text-slate-400">{adFormData.title.length}/100</span>
               </label>
               <input
                 type="text"
@@ -187,14 +188,14 @@ export default function AdsTab() {
                 onChange={(e) => setAdFormData((p) => ({ ...p, title: e.target.value }))}
                 maxLength={100}
                 required
-                placeholder="e.g. Summer Sale 2024"
+                placeholder={t('admin.ads.titlePlaceholder')}
                 className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
 
             {/* Link URL */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Link URL <span className="font-normal text-slate-400">(optional)</span></label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('admin.ads.link')} <span className="font-normal text-slate-400">(optional)</span></label>
               <input
                 type="url"
                 value={adFormData.linkUrl}
@@ -216,7 +217,7 @@ export default function AdsTab() {
                 <div className="w-10 h-5 bg-slate-200 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:bg-blue-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
               </label>
               <span className="text-sm font-medium text-slate-700">
-                {adFormData.isActive ? "Active — visible on storefront" : "Inactive — hidden"}
+                {adFormData.isActive ? t('admin.ads.activeHint') : t('admin.ads.inactiveHint')}
               </span>
             </div>
           </div>
@@ -224,11 +225,11 @@ export default function AdsTab() {
           {/* Image upload */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-2">
-              Ad Image * <span className="font-normal text-slate-400">Max 5 MB · JPG, PNG, WebP</span>
+              {t('admin.ads.imageReq')} <span className="font-normal text-slate-400">{t('admin.ads.imageRules')}</span>
             </label>
             {adPreview ? (
               <div className="relative inline-block">
-                <img src={adPreview} alt="Preview" className="max-h-48 rounded-lg border border-slate-200 object-contain" />
+                <img src={adPreview} alt={t('admin.preview')} className="max-h-48 rounded-lg border border-slate-200 object-contain" />
                 <button
                   type="button"
                   onClick={() => { setAdPreview(null); setAdFormData((p) => ({ ...p, image: null })) }}
@@ -240,8 +241,8 @@ export default function AdsTab() {
             ) : (
               <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-colors">
                 <Upload className="w-7 h-7 text-slate-400 mb-2" />
-                <span className="text-sm font-medium text-slate-500">Click to upload image</span>
-                <span className="text-xs text-slate-400 mt-0.5">or drag and drop</span>
+                <span className="text-sm font-medium text-slate-500">{t('admin.ads.clickUpload')}</span>
+                <span className="text-xs text-slate-400 mt-0.5">{t('admin.ads.orDrag')}</span>
                 <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onChange={handleImageChange} className="hidden" />
               </label>
             )}
@@ -260,16 +261,16 @@ export default function AdsTab() {
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
               {submitting ? (
-                <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Saving…</>
+                <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> {t('admin.savingDots')}</>
               ) : editingAd ? (
-                <><Edit2 className="w-3.5 h-3.5" /> Update Ad</>
+                <><Edit2 className="w-3.5 h-3.5" /> {t('editForm.updateAdButton')}</>
               ) : (
-                <><Plus className="w-3.5 h-3.5" /> Create Ad</>
+                <><Plus className="w-3.5 h-3.5" /> {t('admin.ads.create')}</>
               )}
             </button>
             {editingAd && (
               <button type="button" onClick={resetForm} className="px-5 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors">
-                Cancel
+                {t('navbar.cancel')}
               </button>
             )}
           </div>
@@ -280,14 +281,14 @@ export default function AdsTab() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Advertisement Management</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t('admin.ads.management')}</h2>
             <p className="text-xs text-slate-400 mt-0.5">{filteredAds.length} ads</p>
           </div>
           <div className="relative w-full sm:w-56">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
             <input
               type="text"
-              placeholder="Search ads…"
+              placeholder={t('admin.ads.search')}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && setAdSearch(searchInput)}
@@ -306,7 +307,7 @@ export default function AdsTab() {
               <Megaphone className="w-5 h-5 text-slate-400" />
             </div>
             <p className="text-sm font-medium text-slate-500">
-              {adSearch ? "No ads match your search" : "No ads created yet"}
+              {adSearch ? t('admin.ads.noMatch') : t('admin.ads.emptyYet')}
             </p>
           </div>
         ) : (
@@ -314,7 +315,7 @@ export default function AdsTab() {
             <table className="min-w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  {["Preview", "Title", "Position", "Clicks", "Impressions", "CTR", "Status", "Actions"].map((h) => (
+                  {[t('admin.preview'), t('form.title'), t('admin.ads.position'), t('admin.ads.clicks'), t('admin.ads.impressions'), "CTR", t('transactionHistory.tableHeader.status'), t('mySearch.tableHeaderActions')].map((h) => (
                     <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
                       {h}
                     </th>
@@ -350,28 +351,28 @@ export default function AdsTab() {
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : "bg-slate-100 text-slate-500 border-slate-200"
                         }`}>
-                          {ad.isActive ? "Active" : "Inactive"}
+                          {ad.isActive ? t('admin.active') : t('admin.inactive')}
                         </span>
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => handleEdit(ad)}
-                            title="Edit"
+                            title={t('profileMgmt.editButton')}
                             className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => toggleStatus(ad._id, ad.isActive)}
-                            title={ad.isActive ? "Deactivate" : "Activate"}
+                            title={ad.isActive ? t('admin.deactivate') : t('admin.activate')}
                             className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                           >
                             {ad.isActive ? <ToggleRight className="w-3.5 h-3.5" /> : <ToggleLeft className="w-3.5 h-3.5" />}
                           </button>
                           <button
                             onClick={() => deleteAd(ad._id)}
-                            title="Delete"
+                            title={t('mySearch.deleteButton')}
                             className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

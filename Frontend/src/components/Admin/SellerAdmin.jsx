@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { t } from 'i18next';
 import axios from "axios";
 import { motion } from "framer-motion";
 import {
@@ -39,15 +40,15 @@ export default function SellerAdminDashboard() {
   // Upload tracking ID
   const handleUploadTracking = async (id) => {
     const trackingId = trackingInputs[id];
-    if (!trackingId) return alert("Enter a tracking ID");
+    if (!trackingId) return alert(t('seller.trackingRequired'));
 
     try {
       await axios.patch(`${API_URL}/${id}/tracking`, { trackingId });
       await fetchOrders(); // refresh orders
-      alert(`Tracking ID uploaded for Order #${id}`);
+      alert(t('seller.trackingUploaded', { id }));
     } catch (err) {
       console.error("Error uploading tracking ID:", err);
-      alert("Failed to upload tracking ID");
+      alert(t('seller.trackingFailed'));
     }
   };
 const handleReject = async (id) => {
@@ -56,7 +57,7 @@ const handleReject = async (id) => {
       userId: "68a1bb9533d35012fa5e32fa", // or current logged-in user ID
     });
     await fetchOrders();
-    alert(`Order #${id} cancelled`);
+    alert(t('seller.orderCancelled', { id }));
   } catch (err) {
     console.error("Error cancelling order:", err);
   }
@@ -67,7 +68,7 @@ const handleReject = async (id) => {
     try {
       await axios.patch(`${API_URL}/${id}/status`, { status: "reported" });
       await fetchOrders();
-      alert(`Order #${id} reported`);
+      alert(t('seller.orderReported', { id }));
     } catch (err) {
       console.error("Error reporting order:", err);
     }
@@ -91,28 +92,28 @@ const handleReject = async (id) => {
           bg: "bg-gradient-to-r from-amber-500 to-orange-500",
           text: "text-white",
           icon: Clock,
-          label: "Paid",
+          label: t('seller.status.paid'),
         };
       case "shipped":
         return {
           bg: "bg-gradient-to-r from-blue-500 to-indigo-600",
           text: "text-white",
           icon: Truck,
-          label: "Shipped",
+          label: t('seller.status.shipped'),
         };
       case "delivered":
         return {
           bg: "bg-gradient-to-r from-emerald-500 to-green-600",
           text: "text-white",
           icon: CheckCircle,
-          label: "Delivered",
+          label: t('seller.status.delivered'),
         };
       case "cancelled":
         return {
           bg: "bg-gradient-to-r from-red-600 to-red-600",
           text: "text-white",
           icon: AlertTriangle,
-          label: "Cancelled",
+          label: t('seller.status.cancelled'),
         };
       default:
         return {
@@ -143,20 +144,20 @@ const handleReject = async (id) => {
               </div>
               <div>
                 <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-                  Seller Dashboard
+                  {t('seller.title')}
                 </h1>
                 <p className="text-slate-600 font-medium">
-                  Manage your orders and shipments
+                  {t('seller.subtitle')}
                 </p>
               </div>
             </div>
 
             {/* Right: Report button */}
             <button
-              onClick={() => alert("Report feature triggered")}
+              onClick={() => alert(t('seller.reportTriggered'))}
               className="flex items-center gap-1 text-red-600 font-medium hover:underline"
             >
-              Report
+              {t('orders.report')}
               <AlertTriangle className="w-5 h-5" />
             </button>
           </div>
@@ -166,21 +167,21 @@ const handleReject = async (id) => {
             <div className="flex items-center gap-2 text-slate-600">
               <Package className="w-5 h-5" />
               <span className="font-semibold">{orders.length}</span>
-              <span>Total Orders</span>
+              <span>{t('seller.totalOrders')}</span>
             </div>
             <div className="flex items-center gap-2 text-slate-600">
               <Clock className="w-5 h-5" />
               <span className="font-semibold">
                 {orders.filter((o) => o.status === "paid").length}
               </span>
-              <span>Pending</span>
+              <span>{t('transactionHistory.status.pending')}</span>
             </div>
             <div className="flex items-center gap-2 text-slate-600">
               <CheckCircle className="w-5 h-5" />
               <span className="font-semibold">
                 {orders.filter((o) => o.status === "delivered").length}
               </span>
-              <span>Completed</span>
+              <span>{t('transactionHistory.status.completed')}</span>
             </div>
           </div>
         </div>
@@ -231,7 +232,7 @@ const handleReject = async (id) => {
                         <Package className="w-5 h-5 text-slate-500 mt-0.5" />
                         <div>
                           <p className="text-sm font-medium text-slate-600">
-                            Product
+                            {t('admin.product')}
                           </p>
                           <p className="font-semibold text-slate-800">
                             {getLocalizedName(order.productId?.title)}
@@ -243,7 +244,7 @@ const handleReject = async (id) => {
                         <User className="w-5 h-5 text-slate-500" />
                         <div>
                           <p className="text-sm font-medium text-slate-600">
-                            Customer
+                            {t('seller.customer')}
                           </p>
                           <p className="font-semibold text-slate-800">
                             {getLocalizedName(order.checkoutDetails?.name) ||
@@ -256,7 +257,7 @@ const handleReject = async (id) => {
                         <DollarSign className="w-5 h-5 text-slate-500" />
                         <div>
                           <p className="text-sm font-medium text-slate-600">
-                            Total Amount
+                            {t('orderDetail.totalAmount')}
                           </p>
                           <p className="text-xl font-bold text-emerald-600">
                             ${order.total}
@@ -269,7 +270,7 @@ const handleReject = async (id) => {
                           <Truck className="w-5 h-5 text-slate-500" />
                           <div>
                             <p className="text-sm font-medium text-slate-600">
-                              Tracking ID
+                              {t('seller.trackingId')}
                             </p>
                             <p className="font-semibold text-slate-800">
                               {order.trackingId}
@@ -287,11 +288,11 @@ const handleReject = async (id) => {
                           <div className="space-y-2">
                             <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                               <Truck className="w-4 h-4" />
-                              Tracking Information
+                              {t('seller.trackingInfo')}
                             </label>
                             <input
                               className="w-full border-2 border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                              placeholder="Enter tracking ID..."
+                              placeholder={t('seller.trackingPlaceholder')}
                               value={trackingInputs[order._id] || ""}
                               onChange={(e) =>
                                 setTrackingInputs({
@@ -307,14 +308,14 @@ const handleReject = async (id) => {
                               onClick={() => handleUploadTracking(order._id)}
                               className="flex-1 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-semibold px-6 py-3 rounded-xl hover:from-emerald-600 hover:to-green-700"
                             >
-                              Approve & Ship
+                              {t('seller.approveShip')}
                             </button>
 
                             <button
                               onClick={() => handleReject(order._id)}
                               className="flex-1 bg-gradient-to-r from-red-500 to-rose-600 text-white px-6 py-3 rounded-xl hover:from-red-600 hover:to-rose-700"
                             >
-                              Reject
+                              {t('seller.reject')}
                             </button>
                           </div>
                         </div>
@@ -324,7 +325,7 @@ const handleReject = async (id) => {
                         <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-xl p-4 mt-3">
                           <div className="flex items-center gap-3 text-emerald-700">
                             <CheckCircle className="w-5 h-5" />
-                            <span>Payment Released</span>
+                            <span>{t('seller.paymentReleased')}</span>
                           </div>
                         </div>
                       )}
@@ -336,7 +337,7 @@ const handleReject = async (id) => {
           ) : (
             <div className="col-span-full text-center bg-white/80 rounded-xl p-12 shadow">
               <Package className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <p className="text-gray-500">No orders found.</p>
+              <p className="text-gray-500">{t('seller.noOrders')}</p>
             </div>
           )}
         </div>

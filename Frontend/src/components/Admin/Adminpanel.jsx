@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react"
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard, CreditCard, Users, ShoppingCart, Building2,
   Image as GalleryIcon, Megaphone, MessageSquare, Shield, RefreshCw,
@@ -15,17 +17,18 @@ import AdsTab from "./tabs/AdsTab"
 import QueriesTab from "./tabs/QueriesTab"
 
 const NAV_ITEMS = [
-  { key: "dashboard",     label: "Dashboard",        icon: LayoutDashboard },
-  { key: "transactions",  label: "Transactions",      icon: CreditCard },
-  { key: "buyers",        label: "Buyers",            icon: Users },
-  { key: "orders",        label: "Orders",            icon: ShoppingCart },
-  { key: "sellers",       label: "Sellers",           icon: Building2 },
-  { key: "gallery",       label: "Boosted Products",  icon: GalleryIcon },
-  { key: "ads",           label: "Advertisements",    icon: Megaphone },
-  { key: "queries",       label: "Support Queries",   icon: MessageSquare },
+  { key: "dashboard",     get label() { return t('admin.nav.dashboard') },        icon: LayoutDashboard },
+  { key: "transactions",  get label() { return t('admin.nav.transactions') },      icon: CreditCard },
+  { key: "buyers",        get label() { return t('admin.nav.buyers') },            icon: Users },
+  { key: "orders",        get label() { return t('admin.nav.orders') },            icon: ShoppingCart },
+  { key: "sellers",       get label() { return t('admin.nav.sellers') },           icon: Building2 },
+  { key: "gallery",       get label() { return t('admin.nav.boosted') },  icon: GalleryIcon },
+  { key: "ads",           get label() { return t('admin.nav.ads') },    icon: Megaphone },
+  { key: "queries",       get label() { return t('support.title') },   icon: MessageSquare },
 ]
 
 export default function AdminDashboard() {
+  useTranslation(); // redraw in the new language when it changes
   const [activeTab, setActiveTab]         = useState("dashboard")
   const [loading, setLoading]             = useState(true)
   const [error, setError]                 = useState(null)
@@ -46,10 +49,10 @@ export default function AdminDashboard() {
       if (result.success) {
         setDashboardData(result.data)
       } else {
-        setError(result.error || "Failed to fetch data")
+        setError(result.error || t('admin.fetchFailed'))
       }
     } catch (err) {
-      setError("Network error: " + err.message)
+      setError(t('admin.networkError') + ' ' + err.message)
       console.error("Dashboard API error:", err)
     } finally {
       setLoading(false)
@@ -73,12 +76,12 @@ export default function AdminDashboard() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ userId: import.meta.env.VITE_OWNER_ID }),
         })
-        if (!response.ok) throw new Error("Failed to approve delivery")
+        if (!response.ok) throw new Error(t('admin.approveFailed'))
         await fetchDashboardData()
       }
     } catch (err) {
       console.error("Error approving delivery:", err)
-      setError("Failed to approve delivery")
+      setError(t('admin.approveFailed'))
       await fetchDashboardData()
     }
   }
@@ -117,7 +120,7 @@ export default function AdminDashboard() {
               body: JSON.stringify({ userId: import.meta.env.VITE_OWNER_ID }),
             })
             if (orderRes.ok) {
-              alert("Funds released successfully to " + to)
+              alert(t('admin.releasedTo') + ' ' + to)
               setDashboardData((prev) => ({
                 ...prev,
                 orders: prev.orders.map((o) =>
@@ -132,10 +135,10 @@ export default function AdminDashboard() {
                 },
               }))
             } else {
-              alert("Transaction done but order update failed!")
+              alert(t('admin.orderUpdateFailed'))
             }
           } else {
-            alert("Failed to release funds " + to)
+            alert(t('admin.releaseFailed') + ' ' + to)
           }
         } catch (err) {
           console.error(err)
@@ -144,7 +147,7 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       console.error("Error releasing funds:", err)
-      setError("Failed to release funds to seller")
+      setError(t('admin.releaseSellerFailed'))
       await fetchDashboardData()
     }
   }
@@ -175,12 +178,12 @@ export default function AdminDashboard() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ userId: import.meta.env.VITE_OWNER_ID }),
         })
-        if (!response.ok) throw new Error("Failed to cancel order")
+        if (!response.ok) throw new Error(t('admin.cancelFailed'))
         await fetchDashboardData()
       }
     } catch (err) {
       console.error("Error cancelling order:", err)
-      setError("Failed to cancel order and return funds")
+      setError(t('admin.cancelReturnFailed'))
       await fetchDashboardData()
     }
   }
@@ -197,7 +200,7 @@ export default function AdminDashboard() {
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-sm font-medium text-slate-500">Loading dashboard…</p>
+          <p className="text-sm font-medium text-slate-500">{t('admin.loadingDashboard')}</p>
         </div>
       </div>
     )
@@ -211,13 +214,13 @@ export default function AdminDashboard() {
           <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-500" />
           </div>
-          <h2 className="text-base font-semibold text-slate-900 mb-1">Something went wrong</h2>
+          <h2 className="text-base font-semibold text-slate-900 mb-1">{t('form.somethingWentWrong')}</h2>
           <p className="text-sm text-slate-500 mb-6">{error}</p>
           <button
             onClick={() => window.location.reload()}
             className="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
           >
-            Retry
+            {t('common.retry')}
           </button>
         </div>
       </div>
@@ -238,8 +241,8 @@ export default function AdminDashboard() {
               <LayoutDashboard className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <p className="text-white text-sm font-semibold truncate">SetGo Admin</p>
-              <p className="text-slate-400 text-xs truncate">Marketplace Panel</p>
+              <p className="text-white text-sm font-semibold truncate">{t('admin.brand')}</p>
+              <p className="text-slate-400 text-xs truncate">{t('admin.marketplacePanel')}</p>
             </div>
           </div>
         </div>
@@ -280,8 +283,8 @@ export default function AdminDashboard() {
               <Shield className="w-4 h-4 text-slate-400" />
             </div>
             <div className="min-w-0">
-              <p className="text-slate-300 text-xs font-semibold truncate">Administrator</p>
-              <p className="text-slate-500 text-xs truncate">Full access</p>
+              <p className="text-slate-300 text-xs font-semibold truncate">{t('admin.administrator')}</p>
+              <p className="text-slate-500 text-xs truncate">{t('admin.fullAccess')}</p>
             </div>
           </div>
         </div>
@@ -294,16 +297,16 @@ export default function AdminDashboard() {
         <header className="shrink-0 bg-white border-b border-slate-200 px-7 py-4 flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold text-slate-900">
-              {currentNav?.label ?? "Admin"}
+              {currentNav?.label ?? t('admin.admin')}
             </h1>
-            <p className="text-xs text-slate-400 mt-0.5">SetGo Marketplace Management</p>
+            <p className="text-xs text-slate-400 mt-0.5">{t('admin.management')}</p>
           </div>
           <button
             onClick={fetchDashboardData}
             className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
+            {t('admin.refresh')}
           </button>
         </header>
 

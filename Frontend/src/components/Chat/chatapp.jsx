@@ -1,5 +1,7 @@
 "use client"
 import { useState, useRef, useEffect, useCallback } from "react"
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import io from "socket.io-client"
 import { useLocation } from "react-router-dom"
 import { FaCamera, FaTimes, FaBars, FaPaperPlane, FaCheck, FaCheckDouble, FaExclamationTriangle } from "react-icons/fa"
@@ -7,6 +9,7 @@ import imageCompression from "browser-image-compression"
 import heic2any from "heic2any"
 
 export default function ChatApp() {
+  useTranslation(); // redraw in the new language when it changes
   const [currentUser, setCurrentUser]           = useState(null)
   const [allUsers, setAllUsers]                 = useState([])
   const [conversations, setConversations]       = useState([])
@@ -328,7 +331,7 @@ export default function ChatApp() {
       if (!res.ok) throw new Error(`Upload failed: ${res.status}`)
 
       const data = await res.json()
-      if (!data.success) throw new Error(data.message || "Upload failed")
+      if (!data.success) throw new Error(data.message || t('chatApp.uploadFailed'))
 
       setMessages(prev => prev.map(m => m.id === tempId ? {
         ...m,
@@ -437,7 +440,7 @@ export default function ChatApp() {
           <div className="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-green-600 to-green-700">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-lg font-bold text-white tracking-tight">Messages</h1>
+                <h1 className="text-lg font-bold text-white tracking-tight">{t('notificationsPage.messages')}</h1>
                 {currentUser && (
                   <p className="text-xs text-green-100 mt-0.5 truncate max-w-[180px]">
                     {currentUser.userName}
@@ -460,8 +463,8 @@ export default function ChatApp() {
                 <div className="w-14 h-14 rounded-2xl bg-green-50 flex items-center justify-center mb-3">
                   <span className="text-2xl">💬</span>
                 </div>
-                <p className="text-sm font-semibold text-gray-700">No conversations yet</p>
-                <p className="text-xs text-gray-400 mt-1">Start chatting with a seller or buyer</p>
+                <p className="text-sm font-semibold text-gray-700">{t('chatApp.noConversations')}</p>
+                <p className="text-xs text-gray-400 mt-1">{t('chatApp.startChatting')}</p>
               </div>
             ) : (
               chatUsers.map(user => {
@@ -497,7 +500,7 @@ export default function ChatApp() {
                           ? conv.lastMessage.length > 30
                             ? conv.lastMessage.slice(0, 30) + "…"
                             : conv.lastMessage
-                          : user.isOnline ? "Online" : "Tap to chat"}
+                          : user.isOnline ? t('chatApp.onlineStatus') : t('chatApp.tapToChat')}
                       </p>
                     </div>
 
@@ -549,10 +552,10 @@ export default function ChatApp() {
                 {/* Name / status */}
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-gray-900 truncate">
-                    {getOtherParticipant(activeConversation)?.userName || "Unknown"}
+                    {getOtherParticipant(activeConversation)?.userName || t('common.unknown')}
                   </p>
                   <p className="text-xs text-green-600">
-                    {isTyping ? "typing…" : getOnlineUser(activeConversation)?.isOnline ? "Online" : "Offline"}
+                    {isTyping ? t('chatApp.typingDots') : getOnlineUser(activeConversation)?.isOnline ? t('chatApp.onlineStatus') : t('chatApp.offline')}
                   </p>
                 </div>
               </div>
@@ -567,7 +570,7 @@ export default function ChatApp() {
                   <div className="flex items-center justify-center h-full">
                     <div className="flex flex-col items-center gap-3">
                       <div className="w-8 h-8 border-3 border-green-600 border-t-transparent rounded-full animate-spin" />
-                      <p className="text-sm text-gray-400">Loading messages…</p>
+                      <p className="text-sm text-gray-400">{t('chatApp.loadingMessages')}</p>
                     </div>
                   </div>
                 ) : messages.length === 0 ? (
@@ -575,8 +578,8 @@ export default function ChatApp() {
                     <div className="w-16 h-16 rounded-2xl bg-green-50 flex items-center justify-center mb-3 shadow-sm">
                       <span className="text-3xl">👋</span>
                     </div>
-                    <p className="text-sm font-semibold text-gray-700">Say hello!</p>
-                    <p className="text-xs text-gray-400 mt-1">Be the first to send a message</p>
+                    <p className="text-sm font-semibold text-gray-700">{t('chatApp.sayHello')}</p>
+                    <p className="text-xs text-gray-400 mt-1">{t('chatApp.beFirst')}</p>
                   </div>
                 ) : (
                   messages.map((msg) => (
@@ -611,7 +614,7 @@ export default function ChatApp() {
                 <div className="px-4 py-2 bg-green-50 border-t border-green-100 flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin shrink-0" />
                   <p className="text-xs text-green-700 font-medium">
-                    {uploadState === "processing" ? "Processing image…" : "Uploading…"}
+                    {uploadState === "processing" ? t('chatApp.processingImage') : t('chatApp.uploading')}
                   </p>
                 </div>
               )}
@@ -637,7 +640,7 @@ export default function ChatApp() {
                     <input
                       value={newMessage}
                       onChange={handleInputChange}
-                      placeholder="Type a message…"
+                      placeholder={t('chatApp.typeMessage')}
                       className="w-full px-4 py-2.5 bg-gray-100 rounded-full text-sm text-gray-800 placeholder-gray-400
                         focus:outline-none focus:ring-2 focus:ring-green-500 focus:bg-white transition-all duration-200"
                     />
@@ -668,7 +671,7 @@ export default function ChatApp() {
                 >
                   <FaBars size={16} />
                 </button>
-                <h2 className="font-bold text-gray-800">Messages</h2>
+                <h2 className="font-bold text-gray-800">{t('notificationsPage.messages')}</h2>
               </div>
 
               <div className="flex-1 flex items-center justify-center bg-gradient-to-b from-gray-50 to-white">
@@ -679,15 +682,15 @@ export default function ChatApp() {
                     </div>
                     <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-green-500 to-green-600 rounded-full animate-pulse shadow" />
                   </div>
-                  <h3 className="text-xl font-bold text-gray-800 mb-2">Your Messages</h3>
+                  <h3 className="text-xl font-bold text-gray-800 mb-2">{t('chatApp.yourMessages')}</h3>
                   <p className="text-sm text-gray-500 max-w-xs mx-auto leading-relaxed">
-                    Select a conversation from the sidebar to start chatting
+                    {t('chatApp.selectConversation')}
                   </p>
                   <button
                     onClick={() => setSidebarOpen(true)}
                     className="lg:hidden mt-5 px-5 py-2.5 bg-gradient-to-r from-green-600 to-green-700 text-white text-sm font-semibold rounded-full shadow-md hover:shadow-lg transition"
                   >
-                    Open Conversations
+                    {t('chatApp.openConversations')}
                   </button>
                 </div>
               </div>
@@ -744,7 +747,7 @@ export default function ChatApp() {
           </button>
           <img
             src={lightboxImage}
-            alt="Full size"
+            alt={t('chatApp.fullSize')}
             className="max-h-[90vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
             onClick={e => e.stopPropagation()}
           />
@@ -788,7 +791,7 @@ function MessageBubble({ msg, serverUrl, onImageClick }) {
             <div className="relative">
               <img
                 src={imageSource}
-                alt="Shared image"
+                alt={t('chatApp.sharedImageAlt')}
                 className={`max-w-[220px] max-h-[240px] w-full object-cover rounded-xl cursor-pointer
                   hover:opacity-95 transition ${msg.sending ? "opacity-80" : ""}`}
                 onClick={() => !msg.sending && onImageClick(imageSource)}
@@ -806,7 +809,7 @@ function MessageBubble({ msg, serverUrl, onImageClick }) {
               rel="noopener noreferrer"
               className={`flex items-center gap-2 text-sm font-medium ${isMe ? "text-white" : "text-green-600"} hover:underline`}
             >
-              <span>📄</span> {msg.fileName || "Document"}
+              <span>📄</span> {msg.fileName || t('chatApp.document')}
             </a>
           ) : (
             <p className="text-sm leading-relaxed break-words">{msg.text}</p>

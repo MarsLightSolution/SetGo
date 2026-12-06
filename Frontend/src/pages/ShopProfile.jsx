@@ -207,7 +207,7 @@ const ShopProfile = () => {
   if (!shop) {
     return (
       <Box className="min-h-screen flex items-center justify-center">
-        <Typography>Shop not found</Typography>
+        <Typography>{t('editShop.shopNotFound')}</Typography>
       </Box>
     );
   }
@@ -284,7 +284,7 @@ const ShopProfile = () => {
                         {shop.totalProducts || 0}
                       </Typography>
                       <Typography variant="caption" className="text-gray-500">
-                        Products
+                        {t('common.products')}
                       </Typography>
                     </Box>
                     <Box className="text-center">
@@ -292,7 +292,7 @@ const ShopProfile = () => {
                         {followerCount}
                       </Typography>
                       <Typography variant="caption" className="text-gray-500">
-                        Followers
+                        {t('common.followers')}
                       </Typography>
                     </Box>
                     <Box className="text-center">
@@ -300,7 +300,7 @@ const ShopProfile = () => {
                         {shop.totalViews || 0}
                       </Typography>
                       <Typography variant="caption" className="text-gray-500">
-                        Views
+                        {t('common.views')}
                       </Typography>
                     </Box>
                   </Box>
@@ -316,7 +316,7 @@ const ShopProfile = () => {
                     }
                     onClick={handleFollow}
                   >
-                    {isFollowing ? "Following" : "Follow"}
+                    {isFollowing ? t('shopProfile.following') : t('productDetail.followButton')}
                   </Button>
                   <IconButton onClick={handleShare}>
                     <ShareIcon />
@@ -442,7 +442,7 @@ const ShopProfile = () => {
             <Box className="text-center py-10 bg-white rounded-lg">
               <InventoryIcon sx={{ fontSize: 60, color: "#ccc", mb: 2 }} />
               <Typography variant="body1" className="text-gray-500">
-                No products yet
+                {t('shopProfile.noProducts')}
               </Typography>
             </Box>
           ) : (

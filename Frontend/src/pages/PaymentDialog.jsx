@@ -91,11 +91,11 @@ const PaymentDialog = ({
   }, [price, walletAmountToUse]);
 
   const payLabel = useMemo(() => {
-    if (status === "LOADING") return "Processing Payment…";
-    if (status === "SUCCESS") return "Payment Successful";
-    if (status === "FAILURE") return "Retry Payment";
-    if (useWallet && remainingAmount === 0) return `Pay ₼ ${price} with Wallet`;
-    return `Pay ₼ ${price}`;
+    if (status === "LOADING") return t('payment.processingPaymentLabel');
+    if (status === "SUCCESS") return t('payment.paymentSuccessfulLabel');
+    if (status === "FAILURE") return t('payment.retryPayment');
+    if (useWallet && remainingAmount === 0) return t('payment.payWithWallet', { amount: price });
+    return t('payment.payAmount', { amount: price });
   }, [status, price, useWallet, remainingAmount]);
 
   const isPayDisabled = status === "LOADING";

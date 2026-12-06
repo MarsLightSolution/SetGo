@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t } from 'i18next';
 import { Navigate } from 'react-router-dom';
 import axiosInstance from './axiosInstance';
 
@@ -27,7 +28,7 @@ const ProtectedRoute = ({ children }) => {
   }, []);
 
   if (loading) {
-    return <div>Loading...</div>; // You can replace with spinner component if needed
+    return <div>{t('common.loading')}</div>; // You can replace with spinner component if needed
   }
 
   return isAuthenticated ? children : <Navigate to="/login" replace />;

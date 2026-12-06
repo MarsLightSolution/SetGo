@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { t } from 'i18next';
 import { useNavigate } from "react-router-dom";
 
 // Simple CSS-based status indicators (no external dependencies)
@@ -10,7 +11,7 @@ const StatusIndicator = ({ status }) => {
           <div className="absolute inset-0 border-4 border-lime-200 rounded-full"></div>
           <div className="absolute inset-0 border-4 border-lime-500 rounded-full border-t-transparent animate-spin"></div>
         </div>
-        <p className="mt-4 text-gray-600 font-medium">Processing payment...</p>
+        <p className="mt-4 text-gray-600 font-medium">{t('payment.processingPayment')}</p>
       </div>
     );
   }
@@ -23,7 +24,7 @@ const StatusIndicator = ({ status }) => {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <p className="mt-4 text-green-600 font-semibold">Payment Successful!</p>
+        <p className="mt-4 text-green-600 font-semibold">{t('payment.paymentSuccessful')}</p>
       </div>
     );
   }
@@ -36,7 +37,7 @@ const StatusIndicator = ({ status }) => {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </div>
-        <p className="mt-4 text-red-600 font-semibold">Payment Failed</p>
+        <p className="mt-4 text-red-600 font-semibold">{t('payment.paymentFailed')}</p>
       </div>
     );
   }
@@ -71,7 +72,7 @@ const PaymentDialogboast = ({
     const storedUserId = localStorage.getItem("userId");
 
     if (!accessToken || !storedUserId) {
-      setErrorMessage("Authentication required. Please log in again.");
+      setErrorMessage(t('payment.authRequired'));
       setStatus("FAILURE");
       setTimeout(() => {
         navigate("/login");
@@ -109,11 +110,11 @@ const PaymentDialogboast = ({
   }, [price, walletAmountToUse]);
 
   const payLabel = useMemo(() => {
-    if (status === "LOADING") return "Processing Payment…";
-    if (status === "SUCCESS") return "Payment Successful";
-    if (status === "FAILURE") return "Retry Payment";
-    if (remainingAmount === 0) return `Pay ₼ ${price} with Wallet`;
-    return `Pay ₼ ${price}`;
+    if (status === "LOADING") return t('payment.processingPaymentLabel');
+    if (status === "SUCCESS") return t('payment.paymentSuccessfulLabel');
+    if (status === "FAILURE") return t('payment.retryPayment');
+    if (remainingAmount === 0) return t('payment.payWithWallet', { amount: price });
+    return t('payment.payAmount', { amount: price });
   }, [status, price, remainingAmount]);
 
   const isPayDisabled = status === "LOADING" || !authToken || !userId;
@@ -157,7 +158,7 @@ const PaymentDialogboast = ({
   const walletTransfer = async () => {
     if (!authToken || !userId) {
       setStatus("FAILURE");
-      setErrorMessage("Authentication required. Please log in again.");
+      setErrorMessage(t('payment.authRequired'));
       setTimeout(() => navigate("/login"), 2000);
       return;
     }
@@ -194,7 +195,7 @@ const PaymentDialogboast = ({
 
       if (res.status === 401 || res.status === 403) {
         setStatus("FAILURE");
-        setErrorMessage("Session expired. Please log in again.");
+        setErrorMessage(t('payment.sessionExpired'));
         localStorage.removeItem("accessToken");
         localStorage.removeItem("userId");
         setTimeout(() => navigate("/login"), 2000);
@@ -207,12 +208,12 @@ const PaymentDialogboast = ({
         setTimeout(onClose, 1800);
       } else {
         setStatus("FAILURE");
-        setErrorMessage(data.message || "Payment failed. Please try again.");
+        setErrorMessage(data.message || t('payment.paymentFailedRetry'));
       }
     } catch (err) {
       console.error("Wallet transfer error:", err);
       setStatus("FAILURE");
-      setErrorMessage("Network error. Please check your connection.");
+      setErrorMessage(t('payment.networkError'));
     }
   };
 
@@ -222,7 +223,7 @@ const PaymentDialogboast = ({
   const processPayment = async () => {
     if (!authToken || !userId) {
       setStatus("FAILURE");
-      setErrorMessage("Authentication required. Please log in again.");
+      setErrorMessage(t('payment.authRequired'));
       setTimeout(() => navigate("/login"), 2000);
       return;
     }
@@ -262,7 +263,7 @@ const PaymentDialogboast = ({
 
       if (res.status === 401 || res.status === 403) {
         setStatus("FAILURE");
-        setErrorMessage("Session expired. Please log in again.");
+        setErrorMessage(t('payment.sessionExpired'));
         localStorage.removeItem("accessToken");
         localStorage.removeItem("userId");
         setTimeout(() => navigate("/login"), 2000);
@@ -281,12 +282,12 @@ const PaymentDialogboast = ({
         window.location.href = data.url;
       } else {
         setStatus("FAILURE");
-        setErrorMessage(data.message || "Payment failed. Please try again.");
+        setErrorMessage(data.message || t('payment.paymentFailedRetry'));
       }
     } catch (err) {
       console.error("Payment error:", err);
       setStatus("FAILURE");
-      setErrorMessage("Network error. Please check your connection.");
+      setErrorMessage(t('payment.networkError'));
     }
   };
 
@@ -297,22 +298,22 @@ const PaymentDialogboast = ({
           className="absolute top-3 right-3 text-xl text-gray-500 hover:text-red-600 transition-colors"
           disabled={status === "LOADING"}
           onClick={onClose}
-          aria-label="Close dialog"
+          aria-label={t('payment.closeDialog')}
         >
           &times;
         </button>
 
-        <h2 className="text-xl font-bold mb-4 text-center">Complete Payment</h2>
+        <h2 className="text-xl font-bold mb-4 text-center">{t('payment.completePayment')}</h2>
 
         {/* Order Summary */}
         <section className="border rounded-lg p-4 mb-4 bg-gray-50">
-          <p className="font-semibold mb-3 text-gray-700">Order Summary</p>
+          <p className="font-semibold mb-3 text-gray-700">{t('payment.orderSummary')}</p>
           <div className="flex justify-between items-center py-2">
-            <span className="text-gray-600">Boost Ad</span>
+            <span className="text-gray-600">{t('userInfo.boostAd')}</span>
             <span className="font-bold text-green-600 text-lg">₼ {price}</span>
           </div>
           <div className="flex justify-between items-center py-2 border-t">
-            <span className="text-gray-600">Wallet Balance</span>
+            <span className="text-gray-600">{t('transactionHistory.walletBalanceLabel')}</span>
             <span 
               className={`font-semibold ${
                 walletBalance > 0 ? "text-green-600" : "text-red-500"
@@ -326,13 +327,13 @@ const PaymentDialogboast = ({
           {useWallet && walletAmountToUse > 0 && (
             <>
               <div className="flex justify-between items-center py-2 border-t text-sm">
-                <span className="text-gray-600">Wallet Payment</span>
+                <span className="text-gray-600">{t('payment.walletPayment')}</span>
                 <span className="font-semibold text-lime-600">
                   - ₼ {walletAmountToUse.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between items-center py-2 border-t">
-                <span className="text-gray-700 font-medium">Online Payment</span>
+                <span className="text-gray-700 font-medium">{t('payment.onlinePayment')}</span>
                 <span className="font-bold text-blue-600 text-lg">
                   ₼ {remainingAmount.toFixed(2)}
                 </span>
@@ -358,7 +359,7 @@ const PaymentDialogboast = ({
                 className="w-4 h-4 text-lime-500"
               />
               <span className="text-gray-700 font-medium">
-                Use Wallet Balance {walletBalance > 0 && `(up to ₼ ${Math.min(walletBalance, price)})`}
+                {t('payment.useWalletBalance')} {walletBalance > 0 && t('payment.upTo', { amount: Math.min(walletBalance, price) })}
               </span>
             </label>
 
@@ -366,7 +367,7 @@ const PaymentDialogboast = ({
             {useWallet && (
               <div className="mt-3 p-4 bg-gradient-to-r from-lime-50 to-green-50 rounded-lg border border-lime-200">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Enter Amount to Use from Wallet
+                  {t('payment.enterWalletAmount')}
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">
@@ -414,14 +415,14 @@ const PaymentDialogboast = ({
                     disabled={status !== "READY"}
                     className="flex-1 px-2 py-1.5 text-xs font-medium text-lime-700 bg-white border border-lime-300 rounded hover:bg-lime-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
-                    Max
+                    {t('payment.max')}
                   </button>
                 </div>
 
                 {/* Validation Message */}
                 {customAmount && parseFloat(customAmount) > Math.min(walletBalance, price) && (
                   <p className="text-xs text-red-600 mt-2">
-                    Amount exceeds available balance or price
+                    {t('payment.amountExceedsBalance')}
                   </p>
                 )}
               </div>
@@ -438,8 +439,8 @@ const PaymentDialogboast = ({
               </svg>
               <p>
                 {walletAmountToUse >= price
-                  ? `Full amount (₼ ${walletAmountToUse.toFixed(2)}) will be paid from your wallet.`
-                  : `₼ ${walletAmountToUse.toFixed(2)} will be deducted from wallet. Remaining ₼ ${remainingAmount.toFixed(2)} will be paid online.`}
+                  ? t('payment.fullWalletPayment', { amount: walletAmountToUse.toFixed(2) })
+                  : t('payment.partialWalletPayment', { walletAmount: walletAmountToUse.toFixed(2), remainingAmount: remainingAmount.toFixed(2) })}
               </p>
             </div>
           </div>
@@ -455,9 +456,9 @@ const PaymentDialogboast = ({
                 </svg>
               </div>
               <div>
-                <p className="font-semibold text-gray-800">Secure Payment</p>
+                <p className="font-semibold text-gray-800">{t('payment.securePayment')}</p>
                 <p className="text-xs text-gray-600">
-                  Powered by Azericard Gateway
+                  {t('payment.poweredByAzericard')}
                 </p>
               </div>
             </div>
@@ -503,7 +504,7 @@ const PaymentDialogboast = ({
           <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
           </svg>
-          <span>Secured Payment • PCI DSS Certified</span>
+          <span>{t('payment.securedPaymentBadge')}</span>
         </div>
 
         {/* Add required CSS for animations */}
