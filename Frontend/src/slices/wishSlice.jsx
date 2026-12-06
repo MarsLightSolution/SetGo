@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { t } from 'i18next';
 import { toast } from "react-hot-toast";
 
 const initialState = {
@@ -22,7 +23,7 @@ const wishSlice = createSlice({
       const exists = state.wishlist.find((item) => item._id === ad._id);
 
       if (exists) {
-        toast.error("Ad is already in wishlist");
+        toast.error(t('wishlist.alreadyIn'));
         return;
       }
 
@@ -34,7 +35,7 @@ const wishSlice = createSlice({
       localStorage.setItem("total", JSON.stringify(state.total));
       localStorage.setItem("totalItems", JSON.stringify(state.totalItems));
 
-      toast.success("Ad added to wishlist");
+      toast.success(t('wishlist.added'));
     },
 
     unlike: (state, action) => {
@@ -53,7 +54,7 @@ const wishSlice = createSlice({
         localStorage.setItem("total", JSON.stringify(state.total)); 
         localStorage.setItem("totalItems", JSON.stringify(state.totalItems));
 
-        toast.success("Ad removed from wishlist");
+        toast.success(t('wishlist.removed'));
       }
     },
     resetWishlist: (state) => {

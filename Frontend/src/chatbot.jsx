@@ -1,14 +1,35 @@
 import React, { useState, useEffect, useRef } from "react";
+import { t } from 'i18next';
+import { useTranslation } from "react-i18next";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { MessageCircle, Send, ShoppingBag, ArrowLeft, Loader2, Package, CreditCard, RotateCcw, Wallet, AlertCircle, Headphones } from "lucide-react";
 
+// Menu questions are sent to the server in English (it matches on them); only the label is translated.
+const QUESTION_KEYS = {
+  "Where is my order?": "chatbot.menu.track",
+  "Payment issues": "chatbot.menu.payment",
+  "Return or refund policy": "chatbot.menu.policy",
+  "Wallet & Escrow help": "chatbot.walletHelp",
+  "Report an ad or seller": "chatbot.menu.report",
+  "Contact customer support": "chatbot.menu.contact",
+  "Show all my orders": "chatbot.menu.myOrders",
+  "Track a specific order": "chatbot.menu.trackOne",
+  "Cancel an order": "chatbot.menu.cancel",
+  "Payment failed": "chatbot.menu.paymentFailed",
+  "Refund not received": "chatbot.menu.refundNotReceived",
+  "Add funds to wallet": "chatbot.menu.addFunds",
+  "Back": "chatbot.menu.back",
+};
+const questionLabel = (q) => (QUESTION_KEYS[q] ? t(QUESTION_KEYS[q]) : q);
+
 export default function Chatbot({ onClose }) {
+  useTranslation(); // redraw in the new language when it changes
   const navigate = useNavigate();
   const messagesEndRef = useRef(null);
   
   const [messages, setMessages] = useState([
-    { sender: "bot", text: "👋 Hi! I'm your shopping assistant. How can I help you today?" },
+    { sender: "bot", text: t('chatbot.greeting') },
   ]);
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState("");
@@ -62,14 +83,14 @@ export default function Chatbot({ onClose }) {
   };
 
   const handleQuestion = async (question) => {
-    setMessages((prev) => [...prev, { sender: "user", text: question }]);
+    setMessages((prev) => [...prev, { sender: "user", text: questionLabel(question) }]);
 
     if (question === "Where is my order?") {
       setMenuStack((prev) => [...prev, currentMenu]);
       setCurrentMenu("order");
       setMessages((prev) => [...prev, { 
         sender: "bot", 
-        text: "📦 How can I help with your orders?" 
+        text: t('chatbot.ordersPrompt') 
       }]);
       return;
     }
@@ -79,7 +100,7 @@ export default function Chatbot({ onClose }) {
       setCurrentMenu("payment");
       setMessages((prev) => [...prev, { 
         sender: "bot", 
-        text: "💳 What payment issue are you facing?" 
+        text: t('chatbot.paymentPrompt') 
       }]);
       return;
     }
@@ -90,7 +111,7 @@ export default function Chatbot({ onClose }) {
       setCurrentMenu(prevMenu || "main");
       setMessages((prev) => [...prev, { 
         sender: "bot", 
-        text: "How else can I assist you?" 
+        text: t('chatbot.howElse') 
       }]);
       return;
     }
@@ -99,7 +120,7 @@ export default function Chatbot({ onClose }) {
       setShowOrderInput(true);
       setMessages((prev) => [...prev, { 
         sender: "bot", 
-        text: "Please enter your Order ID below:" 
+        text: t('chatbot.enterOrderId') 
       }]);
       return;
     }
@@ -113,7 +134,7 @@ export default function Chatbot({ onClose }) {
 
     setMessages((prev) => [
       ...prev,
-      { sender: "user", text: `Order ID: ${orderId}` },
+      { sender: "user", text: t('chatbot.orderIdMsg', { id: orderId }) },
     ]);
     setShowOrderInput(false);
 
@@ -145,7 +166,7 @@ export default function Chatbot({ onClose }) {
           setTimeout(() => {
             setMessages((prev) => [...prev, { 
               sender: "bot", 
-              text: "👉 Click the button below to raise a query:",
+              text: t('chatbot.raiseQueryPrompt'),
               action: "raiseQuery"
             }]);
           }, 1000);
@@ -155,7 +176,7 @@ export default function Chatbot({ onClose }) {
       console.error("Chatbot error:", err);
       setMessages((prev) => [
         ...prev,
-        { sender: "bot", text: "⚠️ Sorry, something went wrong. Please try again later." },
+        { sender: "bot", text: t('chatbot.error') },
       ]);
     } finally {
       setLoading(false);
@@ -193,7 +214,7 @@ export default function Chatbot({ onClose }) {
   <button
     onClick={onClose}
     className="absolute top-3 right-3 bg-white text-gray-700 hover:bg-gray-100 rounded-full p-2 shadow-md transition-all duration-200 hover:scale-105 z-20 cursor-pointer"
-    aria-label="Close Chatbot"
+    aria-label={t('chatbot.close')}
   >
     ✕
   </button>
@@ -207,10 +228,10 @@ export default function Chatbot({ onClose }) {
     <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6" />
   </div>
   <div>
-    <h1 className="text-lg sm:text-xl font-bold text-white">Your Shop Assistant</h1>
+    <h1 className="text-lg sm:text-xl font-bold text-white">{t('chatbot.title')}</h1>
     <p className="text-emerald-50 text-xs sm:text-sm flex items-center gap-1.5">
       <div className="w-2 h-2 bg-green-300 rounded-full animate-pulse shadow-lg shadow-green-300/50"></div>
-      Online • Ready to help
+      {t('chatbot.online')}
     </p>
   </div>
 </div>
@@ -241,7 +262,7 @@ export default function Chatbot({ onClose }) {
  
 
                   <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  Raise a Query
+                  {t('chatbot.raiseQuery')}
                 </button>
               </div>
             )}
@@ -252,7 +273,7 @@ export default function Chatbot({ onClose }) {
           <div className="flex justify-start animate-fadeIn">
             <div className="bg-white text-gray-600 rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 shadow-md border border-emerald-100 flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-emerald-600" />
-              <span className="text-xs sm:text-sm">Typing...</span>
+              <span className="text-xs sm:text-sm">{t('chatbot.typing')}</span>
             </div>
           </div>
         )}
@@ -273,7 +294,7 @@ export default function Chatbot({ onClose }) {
             </button>
             <input
               type="text"
-              placeholder="Enter Order ID (e.g., ORD12345)"
+              placeholder={t('chatbot.orderIdPlaceholder')}
               value={orderId}
               onChange={(e) => setOrderId(e.target.value)}
               onKeyPress={handleKeyPress}
@@ -301,7 +322,7 @@ export default function Chatbot({ onClose }) {
                 }`}
               >
                 {MENU_ICONS[q]}
-                <span className="leading-tight">{q}</span>
+                <span className="leading-tight">{questionLabel(q)}</span>
               </button>
             ))}
           </div>

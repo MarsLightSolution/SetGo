@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
 function EmailVerify() {
+  useTranslation(); // redraw in the new language when it changes
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [message, setMessage] = useState("Verifying...");
+  const [message, setMessage] = useState(t('smsVerify.verifying'));
 
   useEffect(() => {
     const verifyEmail = async () => {
       const token = searchParams.get('token');
 
       if (!token) {
-        setMessage("Invalid verification link.");
+        setMessage(t('emailVerify.invalidLink'));
         return;
       }
 
@@ -21,10 +24,10 @@ function EmailVerify() {
         if (res.status === 200 || res.status === 201) {
           navigate("/postcard1");
         } else {
-          setMessage("Verification failed.");
+          setMessage(t('emailVerify.failed'));
         }
       } catch (err) {
-        setMessage("Verification failed or token expired.");
+        setMessage(t('emailVerify.expired'));
         console.error("Verification error:", err);
       }
     };

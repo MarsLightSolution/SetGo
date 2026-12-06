@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react"
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { issueTypeLabel } from '../../../utils/issueType';
 import {
   MessageSquare, Clock, CheckCircle, XCircle, X, Calendar,
   Lock, Edit3, Image as ImageIcon, Loader, ZoomIn, Package, Search,
@@ -14,15 +17,14 @@ const authHeaders = () => {
 }
 
 const STATUS_CONFIG = {
-  open:        { color: "text-amber-700",   bg: "bg-amber-50",   border: "border-amber-200",   icon: <Clock className="w-3.5 h-3.5" />,        label: "Open" },
-  in_progress: { color: "text-sky-700",     bg: "bg-sky-50",     border: "border-sky-200",     icon: <Package className="w-3.5 h-3.5" />,      label: "In Progress" },
-  resolved:    { color: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200", icon: <CheckCircle className="w-3.5 h-3.5" />,   label: "Resolved" },
-  closed:      { color: "text-slate-600",   bg: "bg-slate-100",  border: "border-slate-200",   icon: <XCircle className="w-3.5 h-3.5" />,      label: "Closed" },
+  open:        { color: "text-amber-700",   bg: "bg-amber-50",   border: "border-amber-200",   icon: <Clock className="w-3.5 h-3.5" />,        get label() { return t('support.status.open') } },
+  in_progress: { color: "text-sky-700",     bg: "bg-sky-50",     border: "border-sky-200",     icon: <Package className="w-3.5 h-3.5" />,      get label() { return t('support.status.inProgress') } },
+  resolved:    { color: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200", icon: <CheckCircle className="w-3.5 h-3.5" />,   get label() { return t('support.status.resolved') } },
+  closed:      { color: "text-slate-600",   bg: "bg-slate-100",  border: "border-slate-200",   icon: <XCircle className="w-3.5 h-3.5" />,      get label() { return t('support.status.closed') } },
 }
 const getStatusConfig = (s) => STATUS_CONFIG[s] || STATUS_CONFIG.open
 
-const formatIssueType = (type) =>
-  type?.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") || "Unknown"
+const formatIssueType = issueTypeLabel
 
 const getImageUrl = (imagePath) => {
   if (!imagePath) return null
@@ -31,14 +33,15 @@ const getImageUrl = (imagePath) => {
 }
 
 const STATUS_FILTERS = [
-  { key: "all",         label: "All" },
-  { key: "open",        label: "Open" },
-  { key: "in_progress", label: "In Progress" },
-  { key: "resolved",    label: "Resolved" },
-  { key: "closed",      label: "Closed" },
+  { key: "all",         get label() { return t('support.status.all') } },
+  { key: "open",        get label() { return t('support.status.open') } },
+  { key: "in_progress", get label() { return t('support.status.inProgress') } },
+  { key: "resolved",    get label() { return t('support.status.resolved') } },
+  { key: "closed",      get label() { return t('support.status.closed') } },
 ]
 
 export default function QueriesTab({ onCountChange }) {
+  useTranslation(); // redraw in the new language when it changes
   const [queries, setQueries]                 = useState([])
   const [queriesLoading, setQueriesLoading]   = useState(false)
   const [searchInput, setSearchInput]         = useState("")
@@ -83,7 +86,7 @@ export default function QueriesTab({ onCountChange }) {
   }
 
   const handleCloseQuery = async () => {
-    if (!closeMessage.trim()) { alert("Please enter a closing message."); return }
+    if (!closeMessage.trim()) { alert(t('support.closingRequiredShort')); return }
     setClosingQuery(true)
     try {
       const response = await fetch(`${SERVER_URL}/concern/${selectedQuery._id}/close`, {
@@ -99,14 +102,14 @@ export default function QueriesTab({ onCountChange }) {
         fetchQueries()
       }
     } catch (err) {
-      alert("Failed to close query.")
+      alert(t('support.closeFailedShort'))
     } finally {
       setClosingQuery(false)
     }
   }
 
   const handleSendResponse = async () => {
-    if (!responseMessage.trim()) { alert("Please enter a response."); return }
+    if (!responseMessage.trim()) { alert(t('support.responseRequiredShort')); return }
     setSendingResponse(true)
     try {
       const response = await fetch(`${SERVER_URL}/concern/${selectedQuery._id}/response`, {
@@ -122,7 +125,7 @@ export default function QueriesTab({ onCountChange }) {
         fetchQueries()
       }
     } catch (err) {
-      alert("Failed to send response.")
+      alert(t('support.responseFailedShort'))
     } finally {
       setSendingResponse(false)
     }
@@ -139,7 +142,7 @@ export default function QueriesTab({ onCountChange }) {
       const result = await response.json()
       if (result.success) { fetchQueryDetails(selectedQuery._id); fetchQueries() }
     } catch (err) {
-      alert("Failed to update status.")
+      alert(t('support.statusFailed'))
     }
   }
 
@@ -193,7 +196,7 @@ export default function QueriesTab({ onCountChange }) {
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
           type="text"
-          placeholder="Search by message, issue type, or status…"
+          placeholder={t('support.searchAdmin')}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && setQuerySearch(searchInput)}
@@ -205,16 +208,16 @@ export default function QueriesTab({ onCountChange }) {
       {queriesLoading ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col items-center py-16 gap-3">
           <Loader className="w-8 h-8 text-blue-500 animate-spin" />
-          <p className="text-sm text-slate-500">Loading queries…</p>
+          <p className="text-sm text-slate-500">{t('support.loadingAll')}</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col items-center py-16 gap-3">
           <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center">
             <MessageSquare className="w-5 h-5 text-slate-400" />
           </div>
-          <p className="text-sm font-medium text-slate-600">No queries found</p>
+          <p className="text-sm font-medium text-slate-600">{t('support.noQueries')}</p>
           <p className="text-xs text-slate-400">
-            {querySearch ? "Try different search terms" : "No support queries yet"}
+            {querySearch ? t('admin.tryDifferent') : t('support.noneYet')}
           </p>
         </div>
       ) : (
@@ -290,7 +293,7 @@ export default function QueriesTab({ onCountChange }) {
             {/* Modal header */}
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 rounded-t-2xl flex items-start justify-between z-10">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">Query Details</h3>
+                <h3 className="text-base font-semibold text-slate-900">{t('support.details')}</h3>
                 <div className="flex flex-wrap gap-2 mt-2">
                   <span className="inline-flex items-center text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">
                     {formatIssueType(selectedQuery.issueType)}
@@ -317,7 +320,7 @@ export default function QueriesTab({ onCountChange }) {
               {/* User message */}
               <div className="bg-slate-50 rounded-xl p-5 border border-slate-200">
                 <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5" /> User's Query
+                  <MessageSquare className="w-3.5 h-3.5" /> {t('support.userQuery')}
                 </h4>
                 <p className="text-sm text-slate-800 leading-relaxed">{selectedQuery.message}</p>
 
@@ -345,8 +348,8 @@ export default function QueriesTab({ onCountChange }) {
                 )}
 
                 <div className="mt-4 pt-3 border-t border-slate-200 grid grid-cols-2 gap-2 text-xs text-slate-400">
-                  <span><strong className="text-slate-600">Created:</strong> {new Date(selectedQuery.createdAt).toLocaleString()}</span>
-                  <span><strong className="text-slate-600">Updated:</strong> {new Date(selectedQuery.updatedAt).toLocaleString()}</span>
+                  <span><strong className="text-slate-600">{t('support.created')}</strong> {new Date(selectedQuery.createdAt).toLocaleString()}</span>
+                  <span><strong className="text-slate-600">{t('support.updated')}</strong> {new Date(selectedQuery.updatedAt).toLocaleString()}</span>
                 </div>
               </div>
 
@@ -354,14 +357,14 @@ export default function QueriesTab({ onCountChange }) {
               {selectedQuery.adminResponses?.length > 0 && (
                 <div>
                   <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                    <MessageSquare className="w-3.5 h-3.5" /> Admin Responses
+                    <MessageSquare className="w-3.5 h-3.5" /> {t('support.adminResponses')}
                   </h4>
                   <div className="space-y-3">
                     {selectedQuery.adminResponses.map((r, idx) => (
                       <div key={idx} className="bg-blue-50 border border-blue-200 rounded-xl p-4 border-l-4 border-l-blue-500">
                         <p className="text-sm text-slate-700 leading-relaxed mb-2">{r.message}</p>
                         <div className="flex items-center justify-between text-xs text-slate-400">
-                          <span className="font-semibold text-blue-600">{r.adminId?.name || "Admin"}</span>
+                          <span className="font-semibold text-blue-600">{r.adminId?.name || t('admin.admin')}</span>
                           <span>{new Date(r.respondedAt).toLocaleString()}</span>
                         </div>
                       </div>
@@ -378,13 +381,13 @@ export default function QueriesTab({ onCountChange }) {
                       onClick={() => setShowResponseModal(true)}
                       className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition-colors"
                     >
-                      <Edit3 className="w-4 h-4" /> Add Response
+                      <Edit3 className="w-4 h-4" /> {t('support.addResponse')}
                     </button>
                     <button
                       onClick={() => setShowCloseModal(true)}
                       className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 text-red-600 border border-red-200 text-sm font-medium rounded-xl hover:bg-red-100 transition-colors"
                     >
-                      <Lock className="w-4 h-4" /> Close Query
+                      <Lock className="w-4 h-4" /> {t('support.closeQuery')}
                     </button>
                   </div>
                   <select
@@ -392,10 +395,10 @@ export default function QueriesTab({ onCountChange }) {
                     value=""
                     className="w-full px-3 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">Change Status…</option>
-                    <option value="open">Open</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="resolved">Resolved</option>
+                    <option value="">{t('support.changeStatusDots')}</option>
+                    <option value="open">{t('support.status.open')}</option>
+                    <option value="in_progress">{t('support.status.inProgress')}</option>
+                    <option value="resolved">{t('support.status.resolved')}</option>
                   </select>
                 </div>
               )}
@@ -420,7 +423,7 @@ export default function QueriesTab({ onCountChange }) {
           </button>
           <img
             src={selectedImage}
-            alt="Enlarged view"
+            alt={t('support.enlarged')}
             className="max-h-[90vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           />
@@ -435,16 +438,16 @@ export default function QueriesTab({ onCountChange }) {
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-blue-600" /> Add Response
+                <MessageSquare className="w-5 h-5 text-blue-600" /> {t('support.addResponse')}
               </h3>
               <button onClick={() => setShowResponseModal(false)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-500 mb-3">Write a response that will be sent to the user.</p>
+            <p className="text-xs text-slate-500 mb-3">{t('support.writeResponseAdmin')}</p>
             <textarea
               rows={5}
-              placeholder="Type your response here…"
+              placeholder={t('support.typeResponse')}
               value={responseMessage}
               onChange={(e) => setResponseMessage(e.target.value)}
               className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
@@ -454,14 +457,14 @@ export default function QueriesTab({ onCountChange }) {
                 onClick={() => setShowResponseModal(false)}
                 className="flex-1 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors"
               >
-                Cancel
+                {t('navbar.cancel')}
               </button>
               <button
                 onClick={handleSendResponse}
                 disabled={!responseMessage.trim() || sendingResponse}
                 className="flex-1 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors"
               >
-                {sendingResponse ? "Sending…" : "Send Response"}
+                {sendingResponse ? t('support.sendingDots') : t('support.sendResponse')}
               </button>
             </div>
           </div>
@@ -476,18 +479,18 @@ export default function QueriesTab({ onCountChange }) {
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-red-600 flex items-center gap-2">
-                <Lock className="w-5 h-5" /> Close Query
+                <Lock className="w-5 h-5" /> {t('support.closeQuery')}
               </h3>
               <button onClick={() => setShowCloseModal(false)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-xs text-slate-500 mb-3">
-              Write a closing message that will be sent to the user via email.
+              {t('support.closingHintAdmin')}
             </p>
             <textarea
               rows={5}
-              placeholder="e.g. Your issue has been resolved. Thank you for your patience!"
+              placeholder={t('support.closingExampleShort')}
               value={closeMessage}
               onChange={(e) => setCloseMessage(e.target.value)}
               className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-400 resize-none"
@@ -498,14 +501,14 @@ export default function QueriesTab({ onCountChange }) {
                 disabled={closingQuery}
                 className="flex-1 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 disabled:opacity-50 transition-colors"
               >
-                Cancel
+                {t('navbar.cancel')}
               </button>
               <button
                 onClick={handleCloseQuery}
                 disabled={!closeMessage.trim() || closingQuery}
                 className="flex-1 py-2.5 text-sm font-medium text-white bg-red-600 rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors"
               >
-                {closingQuery ? "Closing…" : "Close & Notify User"}
+                {closingQuery ? t('support.closingDots') : t('support.closeAndNotify')}
               </button>
             </div>
           </div>

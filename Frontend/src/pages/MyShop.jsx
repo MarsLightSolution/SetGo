@@ -84,7 +84,7 @@ const MyShop = () => {
         }
       } catch (error) {
         console.error("Error fetching shop:", error);
-        showErrorToast("Failed to fetch shop data");
+        showErrorToast('myShop.loadFailed');
       } finally {
         setLoading(false);
       }
@@ -111,10 +111,10 @@ const MyShop = () => {
           <Paper className="max-w-md w-full p-8 text-center" elevation={2}>
             <StoreIcon sx={{ fontSize: 80, color: "#16a34a", mb: 2 }} />
             <Typography variant="h5" className="font-bold mb-2">
-              You don't have a shop yet
+              {t('myShop.noShop')}
             </Typography>
             <Typography variant="body1" className="text-gray-500 mb-6">
-              Create your shop and start selling your products to thousands of customers.
+              {t('myShop.noShopText')}
             </Typography>
             <Button
               variant="contained"
@@ -124,7 +124,7 @@ const MyShop = () => {
               onClick={() => navigate("/create-shop")}
               fullWidth
             >
-              Create Shop
+              {t('form.createShop')}
             </Button>
           </Paper>
         </Box>
@@ -198,7 +198,7 @@ const MyShop = () => {
                   onClick={() => navigate(`/shop/${shop.slug}`)}
                   size="small"
                 >
-                  View
+                  {t('myShop.view')}
                 </Button>
                 <Button
                   variant="contained"
@@ -207,7 +207,7 @@ const MyShop = () => {
                   onClick={() => navigate(`/edit-shop/${shop._id}`)}
                   size="small"
                 >
-                  Edit
+                  {t('profileMgmt.editButton')}
                 </Button>
               </Box>
             </Box>
@@ -226,7 +226,7 @@ const MyShop = () => {
                     {shop.totalProducts || 0}
                   </Typography>
                   <Typography variant="body2" className="text-gray-500">
-                    Products
+                    {t('common.products')}
                   </Typography>
                 </CardContent>
               </Card>
@@ -239,7 +239,7 @@ const MyShop = () => {
                     {shop.followerCount || 0}
                   </Typography>
                   <Typography variant="body2" className="text-gray-500">
-                    Followers
+                    {t('common.followers')}
                   </Typography>
                 </CardContent>
               </Card>
@@ -252,7 +252,7 @@ const MyShop = () => {
                     {shop.totalViews || 0}
                   </Typography>
                   <Typography variant="body2" className="text-gray-500">
-                    Views
+                    {t('common.views')}
                   </Typography>
                 </CardContent>
               </Card>
@@ -265,7 +265,7 @@ const MyShop = () => {
                     {shop.totalSales || 0}
                   </Typography>
                   <Typography variant="body2" className="text-gray-500">
-                    Sales
+                    {t('myShop.sales')}
                   </Typography>
                 </CardContent>
               </Card>
@@ -275,7 +275,7 @@ const MyShop = () => {
             <Grid item xs={12}>
               <Paper className="p-4" elevation={1}>
                 <Typography variant="subtitle1" className="font-medium mb-3">
-                  Quick Actions
+                  {t('myShop.quickActions')}
                 </Typography>
                 <Box className="flex flex-wrap gap-2">
                   <Button
@@ -284,7 +284,7 @@ const MyShop = () => {
                     startIcon={<AddIcon />}
                     onClick={() => navigate("/form")}
                   >
-                    Add Product
+                    {t('myShop.addProduct')}
                   </Button>
                   <Button
                     variant="outlined"
@@ -292,7 +292,7 @@ const MyShop = () => {
                     startIcon={<InventoryIcon />}
                     onClick={() => navigate("/myproducts")}
                   >
-                    My Products
+                    {t('myShop.myProducts')}
                   </Button>
                 </Box>
               </Paper>
@@ -302,7 +302,7 @@ const MyShop = () => {
             <Grid item xs={12} md={7}>
               <Paper className="p-4" elevation={1}>
                 <Typography variant="subtitle1" className="font-medium mb-3">
-                  About Shop
+                  {t('myShop.about')}
                 </Typography>
                 
                 {/* Description */}
@@ -352,7 +352,7 @@ const MyShop = () => {
             <Grid item xs={12} md={5}>
               <Paper className="p-4" elevation={1}>
                 <Typography variant="subtitle1" className="font-medium mb-3">
-                  Social Links
+                  {t('myShop.socialLinks')}
                 </Typography>
                 
                 <Box className="space-y-2">
@@ -404,7 +404,7 @@ const MyShop = () => {
                     !shop.socialLinks?.whatsapp &&
                     !shop.socialLinks?.website && (
                       <Typography variant="body2" className="text-gray-400">
-                        No social links added yet
+                        {t('myShop.noSocial')}
                       </Typography>
                     )}
                 </Box>
@@ -413,17 +413,17 @@ const MyShop = () => {
               {/* Settings */}
               <Paper className="p-4 mt-3" elevation={1}>
                 <Typography variant="subtitle1" className="font-medium mb-3">
-                  Settings
+                  {t('myShop.settings')}
                 </Typography>
                 <Box className="flex flex-wrap gap-2">
                   <Chip
-                    label="Pickup"
+                    label={t('myShop.pickup')}
                     color={shop.settings?.pickupAvailable ? "success" : "default"}
                     variant={shop.settings?.pickupAvailable ? "filled" : "outlined"}
                     size="small"
                   />
                   <Chip
-                    label="Delivery"
+                    label={t('myShop.delivery')}
                     color={shop.settings?.deliveryAvailable ? "success" : "default"}
                     variant={shop.settings?.deliveryAvailable ? "filled" : "outlined"}
                     size="small"

@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useNotifications } from '../Hooks/useNotifications';
 import { FaBell, FaTrash, FaCheck, FaFilter } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 
 const Notifications = () => {
+  useTranslation(); // redraw in the new language when it changes
   const navigate = useNavigate();
   const {
     notifications,
@@ -42,13 +45,13 @@ const Notifications = () => {
     const notificationTime = new Date(timestamp);
     const diffInMinutes = Math.floor((now - notificationTime) / (1000 * 60));
     
-    if (diffInMinutes < 1) return 'Just now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
+    if (diffInMinutes < 1) return t('notificationsPage.justNow');
+    if (diffInMinutes < 60) return t('notificationsPage.minutesAgo', { count: diffInMinutes });
+    if (diffInMinutes < 1440) return t('notificationsPage.hoursAgo', { count: Math.floor(diffInMinutes / 60) });
     
     const diffInDays = Math.floor(diffInMinutes / 1440);
-    if (diffInDays === 1) return 'Yesterday';
-    if (diffInDays < 7) return `${diffInDays} days ago`;
+    if (diffInDays === 1) return t('notificationsPage.yesterday');
+    if (diffInDays < 7) return t('notificationsPage.daysAgo', { count: diffInDays });
     
     return notificationTime.toLocaleDateString();
   };
@@ -116,13 +119,13 @@ const Notifications = () => {
                 onClick={() => navigate(-1)}
                 className="text-gray-600 hover:text-gray-800 transition-colors"
               >
-                ← Back
+                {t('notificationsPage.back')}
               </button>
               <FaBell className="text-2xl text-lime-600" />
               <div>
-                <h1 className="text-2xl font-bold text-gray-800">Notifications</h1>
+                <h1 className="text-2xl font-bold text-gray-800">{t('notificationsPage.title')}</h1>
                 <p className="text-gray-600">
-                  {unreadCount > 0 ? `${unreadCount} unread notifications` : 'All caught up!'}
+                  {unreadCount > 0 ? t('notificationsPage.unreadCount', { count: unreadCount }) : t('notificationsPage.allCaughtUp')}
                 </p>
               </div>
             </div>
@@ -134,7 +137,7 @@ const Notifications = () => {
                   className="flex items-center gap-2 px-4 py-2 bg-lime-600 text-white rounded-lg hover:bg-lime-700 transition-colors"
                 >
                   <FaCheck className="text-sm" />
-                  Mark All Read
+                  {t('notificationsPage.markAllRead')}
                 </button>
               )}
               {notifications.length > 0 && (
@@ -143,7 +146,7 @@ const Notifications = () => {
                   className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                 >
                   <FaTrash className="text-sm" />
-                  Clear All
+                  {t('notificationsPage.clearAll')}
                 </button>
               )}
             </div>
@@ -154,16 +157,16 @@ const Notifications = () => {
         <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
           <div className="flex items-center gap-2 mb-3">
             <FaFilter className="text-gray-600" />
-            <span className="font-medium text-gray-800">Filter notifications:</span>
+            <span className="font-medium text-gray-800">{t('notificationsPage.filter')}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {[
-              { key: 'all', label: 'All', count: filterCounts.all },
-              { key: 'unread', label: 'Unread', count: filterCounts.unread },
-              { key: 'messages', label: 'Messages', count: filterCounts.messages },
-              { key: 'likes', label: 'Likes', count: filterCounts.likes },
-              { key: 'products', label: 'Products', count: filterCounts.products },
-              { key: 'system', label: 'System', count: filterCounts.system }
+              { key: 'all', label: t('notificationsPage.all'), count: filterCounts.all },
+              { key: 'unread', label: t('notificationsPage.unread'), count: filterCounts.unread },
+              { key: 'messages', label: t('notificationsPage.messages'), count: filterCounts.messages },
+              { key: 'likes', label: t('notificationsPage.likes'), count: filterCounts.likes },
+              { key: 'products', label: t('common.products'), count: filterCounts.products },
+              { key: 'system', label: t('notificationsPage.system'), count: filterCounts.system }
             ].map((filterOption) => (
               <button
                 key={filterOption.key}
@@ -195,12 +198,12 @@ const Notifications = () => {
             <div className="p-12 text-center">
               <FaBell className="mx-auto mb-4 text-gray-300 text-4xl" />
               <h3 className="text-lg font-medium text-gray-600 mb-2">
-                {filter === 'all' ? 'No notifications yet' : `No ${filter} notifications`}
+                {filter === 'all' ? t('notificationsPage.empty') : t(`notificationsPage.none.${filter}`)}
               </h3>
               <p className="text-gray-500">
                 {filter === 'all' 
-                  ? "You'll receive notifications here when there's activity on your account."
-                  : `Try selecting a different filter to see other notifications.`
+                  ? t('notificationsPage.emptyHint')
+                  : t('notificationsPage.tryOtherFilter')
                 }
               </p>
             </div>
@@ -247,7 +250,7 @@ const Notifications = () => {
                     <button
                       onClick={(e) => handleDeleteNotification(notification.id, e)}
                       className="ml-2 p-1 text-gray-400 hover:text-red-600 transition-colors"
-                      title="Delete notification"
+                      title={t('notificationsPage.delete')}
                     >
                       <FaTrash className="text-sm" />
                     </button>
@@ -263,23 +266,23 @@ const Notifications = () => {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 max-w-sm mx-4">
               <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                Clear All Notifications?
+                {t('notificationsPage.clearConfirmTitle')}
               </h3>
               <p className="text-gray-600 mb-4">
-                This will permanently delete all notifications. This action cannot be undone.
+                {t('notificationsPage.clearConfirmText')}
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowConfirmDelete(false)}
                   className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
                 >
-                  Cancel
+                  {t('navbar.cancel')}
                 </button>
                 <button
                   onClick={handleClearAll}
                   className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                 >
-                  Clear All
+                  {t('notificationsPage.clearAll')}
                 </button>
               </div>
             </div>

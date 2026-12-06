@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from 'i18next';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 
 /**
@@ -63,10 +64,10 @@ class ErrorBoundary extends React.Component {
 
             {/* Error Message */}
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
-              Oops! Something went wrong
+              {t('errorPage.title')}
             </h1>
             <p className="text-gray-600 mb-6">
-              We're sorry for the inconvenience. An unexpected error has occurred.
+              {t('errorPage.text')}
             </p>
 
             {/* Error Details (Development Only) */}
@@ -95,7 +96,7 @@ class ErrorBoundary extends React.Component {
                 className="flex items-center justify-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors"
               >
                 <RefreshCw className="w-5 h-5" />
-                Try Again
+                {t('paymentResult.tryAgain')}
               </button>
 
               <button
@@ -103,13 +104,13 @@ class ErrorBoundary extends React.Component {
                 className="flex items-center justify-center gap-2 px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg transition-colors"
               >
                 <Home className="w-5 h-5" />
-                Go Home
+                {t('errorPage.goHome')}
               </button>
             </div>
 
             {/* Support Message */}
             <p className="mt-6 text-sm text-gray-500">
-              If the problem persists, please contact our support team.
+              {t('errorPage.contact')}
             </p>
           </div>
         </div>

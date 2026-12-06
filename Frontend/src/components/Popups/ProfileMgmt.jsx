@@ -45,7 +45,7 @@ function ProfileMgmt() {
       localStorage.setItem('userData', JSON.stringify(updatedUser));
       updateField('username', tempProfileName);
       setIsEditingName(false);
-      showSuccessToast(t('profileMgmt.nameUpdateSuccess'));
+      showSuccessToast('profileMgmt.nameUpdateSuccess');
     } catch (err) {
       console.error(err);
       showErrorToast(err.response?.data?.message || t('profileMgmt.nameUpdateFailed'));
@@ -66,7 +66,7 @@ function ProfileMgmt() {
       const updatedUser = res.data.data;
       localStorage.setItem('userData', JSON.stringify(updatedUser));
       updateField('deliveryAddress', newAddress);
-      showSuccessToast(t('profileMgmt.addressUpdateSuccess'));
+      showSuccessToast('profileMgmt.addressUpdateSuccess');
     } catch (err) {
       console.error(err);
       showErrorToast(err.response?.data?.message || t('profileMgmt.addressUpdateFailed'));
@@ -175,7 +175,7 @@ function ProfileMgmt() {
                     onClick={() => setIsEditingName(true)}
                     className="text-green-600 hover:text-green-700 text-sm cursor-pointer mt-2 sm:mt-0"
                   >
-                    {t("Change")}
+                    {t('accountSettings.changeButton')}
                   </button>
                 )} */}
               </div>

@@ -80,7 +80,7 @@ const CreateShop = () => {
     { value: "Sports & Outdoors", label: t("home.category.leisureHobbyNeighborhood") || "Sports & Outdoors" },
     { value: "Books & Media", label: t("home.category.booksMedia") || "Books & Media" },
     { value: "Services", label: t("home.category.service") || "Services" },
-    { value: "General", label: t("home.category.other") || "General" },
+    { value: "General", label: t("shopsPage.cat.general") },
     { value: "Other", label: t("home.category.other") || "Other" },
   ];
 

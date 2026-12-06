@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { t } from 'i18next';
 import { io } from 'socket.io-client';
 import { chatNotifications } from '../Notification/notification';
 
@@ -77,7 +78,7 @@ export const NotificationProvider = ({ children }) => {
         const notification = {
           id: `msg_${Date.now()}`,
           type: 'message',
-          title: `New message from ${messageData.senderName || 'Unknown'}`,
+          title: t('notificationsPage.newMessageFrom', { name: messageData.senderName || t('common.unknown') }),
           message: messageData.message.content || messageData.message,
           timestamp: Date.now(),
           isRead: false,
@@ -92,7 +93,7 @@ export const NotificationProvider = ({ children }) => {
           
           if (chatNotifications.isEnabled()) {
             chatNotifications.showMessageNotification(
-              messageData.senderName || 'Unknown',
+              messageData.senderName || t('common.unknown'),
               messageData.message.content || messageData.message,
               'text',
               messageData.conversationId
@@ -122,7 +123,7 @@ export const NotificationProvider = ({ children }) => {
         const notification = {
           id: `like_${Date.now()}`,
           type: 'like',
-          title: `${data.userName} liked your item`,
+          title: t('notificationsPage.likedYourItem', { name: data.userName }),
           message: data.productTitle,
           timestamp: Date.now(),
           isRead: false,

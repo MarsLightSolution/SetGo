@@ -347,17 +347,17 @@ const handleSubmit = async (e) => {
             
             <TextField
               select
-              label="Condition"
+              label={t('navbar.condition')}
               name="condition"
               value={formData.condition}
               onChange={handleChange}
               sx={{ width: "41rem" }}
             >
-              <MenuItem value="">Select</MenuItem>
-              <MenuItem value="New">New</MenuItem>
-              <MenuItem value="Like New">Like New</MenuItem>
-              <MenuItem value="Used">Used</MenuItem>
-              <MenuItem value="Defective/Need Repair">Defective/Need Repair</MenuItem>
+              <MenuItem value="">{t('navbar.select')}</MenuItem>
+              <MenuItem value="New">{t('navbar.conditionNew')}</MenuItem>
+              <MenuItem value="Like New">{t('navbar.conditionLikeNew')}</MenuItem>
+              <MenuItem value="Used">{t('navbar.conditionUsed')}</MenuItem>
+              <MenuItem value="Defective/Need Repair">{t('navbar.conditionDefective')}</MenuItem>
             </TextField>
           </div>
 

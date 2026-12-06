@@ -1,9 +1,12 @@
 import React, { useState } from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import Chatbot from "../../chatbot.jsx";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle } from "lucide-react";
 
 export default function ChatbotButton() {
+  useTranslation(); // redraw in the new language when it changes
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -15,7 +18,7 @@ export default function ChatbotButton() {
       >
         <MessageCircle size={24} className="text-white" />
         <span className="font-semibold tracking-wide text-[17px] hidden sm:inline font-[Poppins]">
-          Chat with us
+          {t('chatbot.chatWithUs')}
         </span>
       </button>
 

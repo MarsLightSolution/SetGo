@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t } from 'i18next';
 import { Navigate } from 'react-router-dom';
 import axiosInstance from './axiosInstance';
 
@@ -22,7 +23,7 @@ const PublicRoute = ({ children }) => {
   }, []);
 
   if (isAuthenticated === null) {
-    return <div>Loading...</div>; // Show a loader while checking
+    return <div>{t('common.loading')}</div>; // Show a loader while checking
   }
 
   return isAuthenticated ? <Navigate to="/" /> : children;

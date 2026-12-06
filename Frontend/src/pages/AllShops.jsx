@@ -16,15 +16,15 @@ const AllShops = () => {
   const [searchTimeout, setSearchTimeout] = useState(null)
 
   const categories = [
-    { value: "all", label: "All Categories" },
+    { value: "all", label: t('shopsPage.allCategories') },
     { value: "Electronics", label: t("home.category.electronics") || "Electronics" },
     { value: "Clothing & Fashion", label: t("home.category.clothingFashion") || "Clothing & Fashion" },
     { value: "Home & Garden", label: t("home.category.householdFurniture") || "Home & Garden" },
     { value: "Vehicles", label: t("home.category.carsMotorcycles") || "Vehicles" },
     { value: "Sports & Outdoors", label: t("home.category.leisureHobbyNeighborhood") || "Sports & Outdoors" },
-    { value: "Books & Media", label: "Books & Media" },
+    { value: "Books & Media", label: t('home.category.booksMedia') },
     { value: "Services", label: t("home.category.service") || "Services" },
-    { value: "General", label: "General" },
+    { value: "General", label: t('shopsPage.cat.general') },
     { value: "Other", label: t("home.category.other") || "Other" },
   ]
 
@@ -73,8 +73,8 @@ const AllShops = () => {
       {/* Hero */}
       <div className="bg-gradient-to-br from-green-700 to-green-500 text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <h1 className="text-3xl font-bold mb-1">Browse Shops</h1>
-          <p className="text-green-100">Discover shops and find great products</p>
+          <h1 className="text-3xl font-bold mb-1">{t('shopsPage.title')}</h1>
+          <p className="text-green-100">{t('shopsPage.subtitle')}</p>
         </div>
       </div>
 
@@ -85,7 +85,7 @@ const AllShops = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
-              placeholder="Search shops..."
+              placeholder={t('shopsPage.search')}
               value={search}
               onChange={handleSearchChange}
               className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
@@ -118,8 +118,8 @@ const AllShops = () => {
         ) : shops.length === 0 ? (
           <div className="text-center py-20">
             <Store className="w-16 h-16 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 font-medium">No shops found</p>
-            <p className="text-gray-400 text-sm mt-1">Try different search or category</p>
+            <p className="text-gray-500 font-medium">{t('home.noShopsFound')}</p>
+            <p className="text-gray-400 text-sm mt-1">{t('shopsPage.tryDifferent')}</p>
           </div>
         ) : (
           <>

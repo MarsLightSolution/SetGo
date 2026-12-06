@@ -1,9 +1,12 @@
 import React, { useState } from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, X } from "lucide-react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
 function PhoneVerification({ onSendOTP, setPhoneNumber, email, onClose, showCloseButton = false }) {
+  useTranslation(); // redraw in the new language when it changes
   const [selectedCountry, setSelectedCountry] = useState("Germany +49");
   const [localPhoneNumber, setLocalPhoneNumber] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -41,7 +44,7 @@ function PhoneVerification({ onSendOTP, setPhoneNumber, email, onClose, showClos
 
   const sendOTP = async () => {
     if (!localPhoneNumber.trim()) {
-      setError("Please enter a phone number");
+      setError(t('verify.phoneRequired'));
       return;
     }
 
@@ -71,13 +74,13 @@ function PhoneVerification({ onSendOTP, setPhoneNumber, email, onClose, showClos
           navigate("/SMS");
         }
       } else {
-        setError(response.data.message || "Failed to send OTP");
+        setError(response.data.message || t('verify.sendFailed'));
       }
     } catch (error) {
       console.error("Error sending OTP:", error);
       setError(
         error.response?.data?.message || 
-        "An error occurred while sending OTP. Please try again."
+        t('verify.sendError')
       );
     } finally {
       setLoading(false);
@@ -98,14 +101,14 @@ function PhoneVerification({ onSendOTP, setPhoneNumber, email, onClose, showClos
       )}
 
       <h2 className="text-xl font-semibold text-gray-800 mb-4">
-        Phone Verification
+        {t('verify.phoneTitle')}
       </h2>
 
       <div className="space-y-4">
         {/* Country Selector */}
         <div className="relative">
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Country
+            {t('verify.country')}
           </label>
           <button
             type="button"
@@ -143,7 +146,7 @@ function PhoneVerification({ onSendOTP, setPhoneNumber, email, onClose, showClos
         {/* Phone Number Input */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Phone Number
+            {t('verify.phoneNumber')}
           </label>
           <div className="flex">
             <div className="flex items-center px-3 py-2 bg-gray-50 border border-r-0 border-gray-300 rounded-l-md">
@@ -155,7 +158,7 @@ function PhoneVerification({ onSendOTP, setPhoneNumber, email, onClose, showClos
               type="tel"
               value={localPhoneNumber}
               onChange={(e) => setLocalPhoneNumber(e.target.value)}
-              placeholder="Enter phone number"
+              placeholder={t('verify.enterPhone')}
               className="flex-1 px-3 py-2 border border-gray-300 rounded-r-md focus:outline-none focus:ring-2 focus:ring-lime-500 focus:border-transparent"
             />
           </div>
@@ -172,7 +175,7 @@ function PhoneVerification({ onSendOTP, setPhoneNumber, email, onClose, showClos
           disabled={loading}
           className="w-full bg-lime-500 text-white py-2 px-4 rounded-md hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? "Sending..." : "Send OTP"}
+          {loading ? t('phoneVerification.sending') : t('verify.sendOtp')}
         </button>
       </div>
     </div>

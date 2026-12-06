@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   TextField,
@@ -40,6 +42,7 @@ import {
 } from "../../Hooks/Tostify";
 
 const AdminAds = () => {
+  useTranslation(); // redraw in the new language when it changes
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
@@ -64,10 +67,10 @@ const AdminAds = () => {
   });
 
   const positions = [
-    { value: "left", label: "Left Sidebar" },
-    { value: "right", label: "Right Sidebar" },
-    { value: "banner", label: "Top Banner" },
-    { value: "inline", label: "Inline (Between Products)" },
+    { value: "left", label: t('admin.ads.pos.left') },
+    { value: "right", label: t('admin.ads.pos.right') },
+    { value: "banner", label: t('admin.ads.pos.top') },
+    { value: "inline", label: t('admin.ads.pos.inline') },
   ];
 
   const fetchAds = async () => {
@@ -80,7 +83,7 @@ const AdminAds = () => {
       if (data.success) setAds(data.ads);
     } catch (error) {
       console.error("Fetch ads error:", error);
-      showErrorToast("Failed to load ads");
+      showErrorToast(t('admin.ads.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -116,7 +119,7 @@ const AdminAds = () => {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        showErrorToast("Image must be less than 5MB");
+        showErrorToast(t('admin.ads.imageTooBig'));
         return;
       }
       setFormData((prev) => ({ ...prev, image: file }));
@@ -159,9 +162,9 @@ const AdminAds = () => {
   };
 
   const handleSubmit = async () => {
-    if (!formData.title) return showErrorToast("Title is required");
+    if (!formData.title) return showErrorToast(t('form.titleRequired'));
     if (!editingAd && !formData.image)
-      return showErrorToast("Image is required");
+      return showErrorToast(t('admin.ads.imageRequired'));
 
     setSaving(true);
 
@@ -187,17 +190,17 @@ const AdminAds = () => {
 
       if (data.success) {
         showSuccessToast(
-          editingAd ? "Ad updated successfully" : "Ad created successfully"
+          editingAd ? t('admin.ads.updated') : t('admin.ads.created')
         );
         setDialogOpen(false);
         fetchAds();
         fetchStats();
       } else {
-        showErrorToast(data.message || "Operation failed");
+        showErrorToast(data.message || t('admin.operationFailed'));
       }
     } catch (error) {
       console.error("Submit error:", error);
-      showErrorToast("Something went wrong");
+      showErrorToast(t('form.somethingWentWrong'));
     } finally {
       setSaving(false);
     }
@@ -216,16 +219,16 @@ const AdminAds = () => {
       const data = await res.json();
 
       if (data.success) {
-        showSuccessToast("Ad deleted successfully");
+        showSuccessToast(t('admin.ads.deleted'));
         setDeleteConfirm(null);
         fetchAds();
         fetchStats();
       } else {
-        showErrorToast(data.message || "Failed to delete");
+        showErrorToast(data.message || t('admin.deleteFailed'));
       }
     } catch (error) {
       console.error("Delete error:", error);
-      showErrorToast("Something went wrong");
+      showErrorToast(t('form.somethingWentWrong'));
     }
   };
 
@@ -249,7 +252,7 @@ const AdminAds = () => {
       }
     } catch (error) {
       console.error("Toggle error:", error);
-      showErrorToast("Failed to update status");
+      showErrorToast(t('admin.statusFailed'));
     }
   };
 
@@ -273,9 +276,9 @@ const AdminAds = () => {
         <div className="max-w-7xl mx-auto">
           <div className="flex justify-between items-center mb-6">
             <div>
-              <h1 className="text-2xl font-bold text-gray-800">Ad Management</h1>
+              <h1 className="text-2xl font-bold text-gray-800">{t('admin.ads.pageTitle')}</h1>
               <p className="text-gray-500">
-                Manage sidebar and banner advertisements
+                {t('admin.ads.pageSubtitle')}
               </p>
             </div>
             <Button
@@ -284,7 +287,7 @@ const AdminAds = () => {
               startIcon={<AddIcon />}
               onClick={openCreateDialog}
             >
-              Create New Ad
+              {t('admin.ads.createNew')}
             </Button>
           </div>
 
@@ -295,7 +298,7 @@ const AdminAds = () => {
                 <CardContent>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-gray-500">Total Ads</p>
+                      <p className="text-sm text-gray-500">{t('admin.ads.total')}</p>
                       <p className="text-2xl font-bold">
                         {stats.overall?.totalAds || 0}
                       </p>
@@ -312,7 +315,7 @@ const AdminAds = () => {
                 <CardContent>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-gray-500">Active Ads</p>
+                      <p className="text-sm text-gray-500">{t('admin.ads.activeCount')}</p>
                       <p className="text-2xl font-bold text-green-600">
                         {stats.overall?.activeAds || 0}
                       </p>
@@ -330,7 +333,7 @@ const AdminAds = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm text-gray-500">
-                        Total Impressions
+                        {t('admin.ads.totalImpressions')}
                       </p>
                       <p className="text-2xl font-bold text-blue-600">
                         {stats.overall?.totalImpressions?.toLocaleString() || 0}
@@ -348,7 +351,7 @@ const AdminAds = () => {
                 <CardContent>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-gray-500">Total Clicks</p>
+                      <p className="text-sm text-gray-500">{t('admin.ads.totalClicks')}</p>
                       <p className="text-2xl font-bold text-purple-600">
                         {stats.overall?.totalClicks?.toLocaleString() || 0}
                       </p>
@@ -371,14 +374,14 @@ const AdminAds = () => {
             <Table>
               <TableHead>
                 <TableRow className="bg-gray-100">
-                  <TableCell>Preview</TableCell>
-                  <TableCell>Title</TableCell>
-                  <TableCell>Position</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Impressions</TableCell>
-                  <TableCell>Clicks</TableCell>
+                  <TableCell>{t('admin.preview')}</TableCell>
+                  <TableCell>{t('form.title')}</TableCell>
+                  <TableCell>{t('admin.ads.position')}</TableCell>
+                  <TableCell>{t('transactionHistory.tableHeader.status')}</TableCell>
+                  <TableCell>{t('admin.ads.impressions')}</TableCell>
+                  <TableCell>{t('admin.ads.clicks')}</TableCell>
                   <TableCell>CTR</TableCell>
-                  <TableCell>Actions</TableCell>
+                  <TableCell>{t('mySearch.tableHeaderActions')}</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -447,7 +450,7 @@ const AdminAds = () => {
 
                       <TableCell>
                         <div className="flex gap-1">
-                          <Tooltip title="Edit">
+                          <Tooltip title={t('profileMgmt.editButton')}>
                             <IconButton
                               size="small"
                               onClick={() => openEditDialog(ad)}
@@ -456,7 +459,7 @@ const AdminAds = () => {
                             </IconButton>
                           </Tooltip>
 
-                          <Tooltip title="Delete">
+                          <Tooltip title={t('mySearch.deleteButton')}>
                             <IconButton
                               size="small"
                               color="error"
@@ -475,14 +478,14 @@ const AdminAds = () => {
                       <ImageIcon
                         style={{ fontSize: 48, color: "#ccc" }}
                       />
-                      <p className="text-gray-500 mt-2">No ads found</p>
+                      <p className="text-gray-500 mt-2">{t('admin.ads.noneFound')}</p>
                       <Button
                         variant="outlined"
                         color="success"
                         onClick={openCreateDialog}
                         className="mt-4"
                       >
-                        Create First Ad
+                        {t('admin.ads.createFirst')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -499,7 +502,7 @@ const AdminAds = () => {
             fullWidth
           >
             <DialogTitle className="flex justify-between items-center">
-              <span>{editingAd ? "Edit Ad" : "Create New Ad"}</span>
+              <span>{editingAd ? t('userInfo.editAdTitle') : t('admin.ads.createNew')}</span>
               <IconButton onClick={() => setDialogOpen(false)} size="small">
                 <CloseIcon />
               </IconButton>
@@ -510,7 +513,7 @@ const AdminAds = () => {
                 {/* IMAGE UPLOAD */}
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    Ad Image *
+                    {t('admin.ads.imageReq')}
                   </label>
 
                   <div
@@ -520,7 +523,7 @@ const AdminAds = () => {
                     {imagePreview ? (
                       <img
                         src={imagePreview}
-                        alt="Preview"
+                        alt={t('admin.preview')}
                         className="max-h-48 mx-auto rounded"
                       />
                     ) : (
@@ -530,10 +533,10 @@ const AdminAds = () => {
                           style={{ fontSize: 48 }}
                         />
                         <p className="text-gray-500 mt-2">
-                          Click to upload image
+                          {t('admin.ads.clickUpload')}
                         </p>
                         <p className="text-xs text-gray-400">
-                          Recommended: 160x550 for sidebar
+                          {t('admin.ads.recommended')}
                         </p>
                       </div>
                     )}
@@ -549,7 +552,7 @@ const AdminAds = () => {
                 </div>
 
                 <TextField
-                  label="Title *"
+                  label={t('admin.ads.titleReq')}
                   name="title"
                   value={formData.title}
                   onChange={handleChange}
@@ -558,7 +561,7 @@ const AdminAds = () => {
 
                 <TextField
                   select
-                  label="Position *"
+                  label={t('admin.ads.positionReq')}
                   name="position"
                   value={formData.position}
                   onChange={handleChange}
@@ -572,7 +575,7 @@ const AdminAds = () => {
                 </TextField>
 
                 <TextField
-                  label="Link URL"
+                  label={t('admin.ads.link')}
                   name="link"
                   value={formData.link}
                   onChange={handleChange}
@@ -582,29 +585,29 @@ const AdminAds = () => {
 
                 <TextField
                   select
-                  label="Link Target"
+                  label={t('admin.ads.linkTarget')}
                   name="linkTarget"
                   value={formData.linkTarget}
                   onChange={handleChange}
                   fullWidth
                 >
-                  <MenuItem value="_blank">New Tab</MenuItem>
-                  <MenuItem value="_self">Same Tab</MenuItem>
+                  <MenuItem value="_blank">{t('admin.ads.newTab')}</MenuItem>
+                  <MenuItem value="_self">{t('admin.ads.sameTab')}</MenuItem>
                 </TextField>
 
                 <TextField
-                  label="Priority"
+                  label={t('admin.ads.priority')}
                   name="priority"
                   type="number"
                   value={formData.priority}
                   onChange={handleChange}
-                  helperText="Higher priority ads show first"
+                  helperText={t('admin.ads.priorityHint')}
                   fullWidth
                 />
 
                 <div className="grid grid-cols-2 gap-4">
                   <TextField
-                    label="Start Date"
+                    label={t('admin.ads.startDate')}
                     name="startDate"
                     type="date"
                     value={formData.startDate}
@@ -614,7 +617,7 @@ const AdminAds = () => {
                   />
 
                   <TextField
-                    label="End Date"
+                    label={t('admin.ads.endDate')}
                     name="endDate"
                     type="date"
                     value={formData.endDate}
@@ -633,13 +636,13 @@ const AdminAds = () => {
                       color="success"
                     />
                   }
-                  label="Active"
+                  label={t('admin.active')}
                 />
               </div>
             </DialogContent>
 
             <DialogActions>
-              <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
+              <Button onClick={() => setDialogOpen(false)}>{t('navbar.cancel')}</Button>
               <Button
                 variant="contained"
                 color="success"
@@ -662,21 +665,21 @@ const AdminAds = () => {
             open={!!deleteConfirm}
             onClose={() => setDeleteConfirm(null)}
           >
-            <DialogTitle>Delete Ad?</DialogTitle>
+            <DialogTitle>{t('admin.ads.deleteTitle')}</DialogTitle>
             <DialogContent>
               <p>Are you sure you want to delete "{deleteConfirm?.title}"?</p>
               <p className="text-sm text-gray-500 mt-2">
-                This action cannot be undone.
+                {t('admin.cannotUndo')}
               </p>
             </DialogContent>
             <DialogActions>
-              <Button onClick={() => setDeleteConfirm(null)}>Cancel</Button>
+              <Button onClick={() => setDeleteConfirm(null)}>{t('navbar.cancel')}</Button>
               <Button
                 variant="contained"
                 color="error"
                 onClick={() => handleDelete(deleteConfirm._id)}
               >
-                Delete
+                {t('mySearch.deleteButton')}
               </Button>
             </DialogActions>
           </Dialog>

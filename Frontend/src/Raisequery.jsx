@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   showSuccessToast,
@@ -16,6 +18,7 @@ const VALID_ISSUE_TYPES = [
 ];
 
 export default function RaiseQuery() {
+  useTranslation(); // redraw in the new language when it changes
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -25,7 +28,7 @@ export default function RaiseQuery() {
   // logged-out fallback identity any more; redirect to login instead.
   useEffect(() => {
     if (!localStorage.getItem("accessToken")) {
-      showErrorToast("Please log in to raise a support query.");
+      showErrorToast(t('support.loginRequired'));
       navigate("/login");
     }
   }, [navigate]);
@@ -54,14 +57,14 @@ export default function RaiseQuery() {
   const [success, setSuccess] = useState(false);
 
   const issueTypes = [
-    { value: "order_issue", label: "Order Issue", icon: "📦", requiresOrderId: true },
-    { value: "payment_issue", label: "Payment Issue", icon: "💳", requiresTransactionId: true },
-    { value: "tracking_issue", label: "Tracking Issue", icon: "📍", requiresOrderId: true },
-    { value: "cancellation_issue", label: "Cancellation Request", icon: "❌", requiresOrderId: true },
-    { value: "wallet_issue", label: "Wallet Issue", icon: "💰", requiresWalletId: true },
-    { value: "seller_buyer_issue", label: "Seller/Buyer Issue", icon: "👥", requiresSellerId: true },
-    { value: "ad_report", label: "Report Ad/Seller", icon: "🚩", requiresAdId: true },
-    { value: "others", label: "Others", icon: "📝", requiresNothing: true },
+    { value: "order_issue", label: t('support.type.order'), icon: "📦", requiresOrderId: true },
+    { value: "payment_issue", label: t('support.type.payment'), icon: "💳", requiresTransactionId: true },
+    { value: "tracking_issue", label: t('support.type.tracking'), icon: "📍", requiresOrderId: true },
+    { value: "cancellation_issue", label: t('support.type.cancellation'), icon: "❌", requiresOrderId: true },
+    { value: "wallet_issue", label: t('support.type.wallet'), icon: "💰", requiresWalletId: true },
+    { value: "seller_buyer_issue", label: t('support.type.sellerBuyer'), icon: "👥", requiresSellerId: true },
+    { value: "ad_report", label: t('support.type.report'), icon: "🚩", requiresAdId: true },
+    { value: "others", label: t('support.type.others'), icon: "📝", requiresNothing: true },
   ];
 
   const handleChange = (e) => {
@@ -75,7 +78,7 @@ export default function RaiseQuery() {
     // Check total count (existing + new)
     const totalCount = imageFiles.length + files.length;
     if (totalCount > 3) {
-      showErrorToast("Maximum 3 images allowed");
+      showErrorToast(t('support.max3'));
       return;
     }
 
@@ -86,14 +89,14 @@ export default function RaiseQuery() {
     for (const file of files) {
       // Check file type
       if (!file.type.startsWith("image/")) {
-        showErrorToast(`${file.name} is not an image file`);
+        showErrorToast(t('support.notImage', { name: file.name }));
         continue;
       }
 
       // Check file size (5MB limit)
       const sizeInMB = file.size / (1024 * 1024);
       if (sizeInMB > 5) {
-        showErrorToast(`${file.name} exceeds 5MB limit (${sizeInMB.toFixed(2)}MB)`);
+        showErrorToast(t('support.tooBig', { name: file.name, size: sizeInMB.toFixed(2) }));
         continue;
       }
 
@@ -124,52 +127,52 @@ export default function RaiseQuery() {
     const issue = formData.issueType;
 
     if (!localStorage.getItem("accessToken")) {
-      showErrorToast("Please log in to raise a support query.");
+      showErrorToast(t('support.loginRequired'));
       return false;
     }
 
     if (issue === "order_issue" && !formData.orderId) {
-      showErrorToast("Order ID is required for order issues.");
+      showErrorToast(t('support.req.order'));
       return false;
     }
     
     if (issue === "tracking_issue" && !formData.orderId) {
-      showErrorToast("Order ID is required for tracking issues.");
+      showErrorToast(t('support.req.tracking'));
       return false;
     }
     
     if (issue === "cancellation_issue" && !formData.orderId) {
-      showErrorToast("Order ID is required for cancellation requests.");
+      showErrorToast(t('support.req.cancellation'));
       return false;
     }
     
     if (issue === "payment_issue" && !formData.transactionId) {
-      showErrorToast("Transaction ID is required for payment issues.");
+      showErrorToast(t('support.req.payment'));
       return false;
     }
     
     if (issue === "wallet_issue" && !formData.walletId) {
-      showErrorToast("Wallet ID is required for wallet issues.");
+      showErrorToast(t('support.req.wallet'));
       return false;
     }
     
     if (issue === "seller_buyer_issue" && !formData.sellerId) {
-      showErrorToast("Seller ID is required for seller/buyer issues.");
+      showErrorToast(t('support.req.seller'));
       return false;
     }
     
     if (issue === "ad_report" && !formData.adId) {
-      showErrorToast("Ad/Product ID is required to report.");
+      showErrorToast(t('support.req.ad'));
       return false;
     }
     
     if (imageFiles.length > 3) {
-      showErrorToast("You can upload a maximum of 3 images.");
+      showErrorToast(t('support.max3Upload'));
       return false;
     }
     
     if (formData.message.trim().length < 10) {
-      showErrorToast("Please provide a detailed description (min 10 characters).");
+      showErrorToast(t('support.descMin'));
       return false;
     }
     
@@ -216,7 +219,7 @@ export default function RaiseQuery() {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        showSuccessToast("✅ Query raised successfully!");
+        showSuccessToast(t('support.raisedOk'));
         setSuccess(true);
         
         // Clean up blob URLs
@@ -224,15 +227,15 @@ export default function RaiseQuery() {
         
         setTimeout(() => navigate("/my-queries"), 1500);
       } else {
-        showErrorToast(data.message || "Failed to submit query.");
+        showErrorToast(data.message || t('support.submitFailed'));
       }
     } catch (error) {
       console.error("Error raising query:", error);
       const msg =
         error.response?.data?.message ||
         (error.message.includes("Network")
-          ? "Network error: Cannot reach server."
-          : "Something went wrong. Please try again later.");
+          ? t('support.networkError')
+          : t('support.genericError'));
       showErrorToast(`❌ ${msg}`);
     } finally {
       setLoading(false);
@@ -252,10 +255,10 @@ export default function RaiseQuery() {
           </div>
           <div className="flex-1">
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-              Raise a Support Query
+              {t('support.raiseTitle')}
             </h1>
             <p className="text-sm sm:text-base text-gray-600">
-              We're here to help you. Tell us what's wrong and we'll get back to you soon.
+              {t('support.raiseSubtitle')}
             </p>
           </div>
         </div>
@@ -266,26 +269,26 @@ export default function RaiseQuery() {
               <CheckCircle className="w-12 h-12 sm:w-14 sm:h-14 text-white" />
             </div>
             <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">
-              Query Submitted Successfully!
+              {t('support.submitted')}
             </h3>
             <p className="text-gray-600 mb-2">
-              Your ticket has been created and our support team has been notified.
+              {t('support.ticketCreated')}
             </p>
             <p className="text-sm text-gray-500 mb-8">
-              We'll respond within 24–48 hours via email or in your query dashboard.
+              {t('support.respondWithin')}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={() => navigate("/my-queries")}
                 className="px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
               >
-                View My Queries
+                {t('support.viewMine')}
               </button>
               <button
                 onClick={() => navigate("/")}
                 className="px-8 py-4 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-all"
               >
-                Back to Home
+                {t('support.backHome')}
               </button>
             </div>
           </div>
@@ -294,7 +297,7 @@ export default function RaiseQuery() {
             <div className="mb-8">
               <label className="flex items-center text-sm font-semibold text-gray-700 mb-3">
                 <span className="mr-2">🎯</span>
-                What can we help you with?
+                {t('support.helpWith')}
                 <span className="text-red-500 ml-1">*</span>
               </label>
               <select
@@ -315,56 +318,56 @@ export default function RaiseQuery() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
               {selectedIssue?.requiresOrderId && (
                 <InputField 
-                  label="Order ID" 
+                  label={t('orderDetail.orderId')} 
                   name="orderId" 
                   value={formData.orderId} 
                   onChange={handleChange} 
                   required 
-                  placeholder="e.g., ORD123456789"
+                  placeholder={t('support.orderIdPlaceholder')}
                   icon="📦"
                 />
               )}
               {selectedIssue?.requiresTransactionId && (
                 <InputField
-                  label="Transaction ID"
+                  label={t('support.transactionId')}
                   name="transactionId"
                   value={formData.transactionId}
                   onChange={handleChange}
                   required
-                  placeholder="e.g., TXN987654321"
+                  placeholder={t('support.transactionIdPlaceholder')}
                   icon="💳"
                 />
               )}
               {selectedIssue?.requiresWalletId && (
                 <InputField 
-                  label="Wallet ID" 
+                  label={t('support.walletId')} 
                   name="walletId" 
                   value={formData.walletId} 
                   onChange={handleChange}
                   required
-                  placeholder="e.g., WAL123456789"
+                  placeholder={t('support.walletIdPlaceholder')}
                   icon="💰"
                 />
               )}
               {selectedIssue?.requiresSellerId && (
                 <InputField 
-                  label="Seller ID" 
+                  label={t('support.sellerId')} 
                   name="sellerId" 
                   value={formData.sellerId} 
                   onChange={handleChange}
                   required
-                  placeholder="e.g., SEL123456789"
+                  placeholder={t('support.sellerIdPlaceholder')}
                   icon="👤"
                 />
               )}
               {selectedIssue?.requiresAdId && (
                 <InputField 
-                  label="Ad/Product ID" 
+                  label={t('support.adId')} 
                   name="adId" 
                   value={formData.adId} 
                   onChange={handleChange}
                   required
-                  placeholder="e.g., AD123456789"
+                  placeholder={t('support.adIdPlaceholder')}
                   icon="🏷️"
                 />
               )}
@@ -373,7 +376,7 @@ export default function RaiseQuery() {
             <div className="mb-8">
               <label className="flex items-center text-sm font-semibold text-gray-700 mb-3">
                 <span className="mr-2">✍️</span>
-                Describe Your Issue
+                {t('support.describe')}
                 <span className="text-red-500 ml-1">*</span>
               </label>
               <div className="relative">
@@ -383,7 +386,7 @@ export default function RaiseQuery() {
                   onChange={handleChange}
                   required
                   maxLength={500}
-                  placeholder="Please provide as much detail as possible to help us resolve your issue quickly. Include any relevant information like dates, amounts, or error messages..."
+                  placeholder={t('support.describePlaceholder')}
                   className="w-full px-4 py-4 bg-gradient-to-br from-gray-50 to-blue-50/30 border-2 border-gray-200 rounded-xl text-gray-900 focus:border-blue-500 focus:outline-none transition-all resize-none text-base leading-relaxed shadow-sm hover:shadow-md"
                   rows={6}
                 />
@@ -403,7 +406,7 @@ export default function RaiseQuery() {
             <div className="mb-8">
               <label className="flex items-center text-sm font-semibold text-gray-700 mb-3">
                 <span className="mr-2">📸</span>
-                Upload Images
+                {t('support.uploadImages')}
                 <span className="text-gray-400 text-xs font-normal ml-2">(Optional, Max 3)</span>
               </label>
               
@@ -423,9 +426,9 @@ export default function RaiseQuery() {
                   <p className={`text-sm font-semibold mb-1 ${
                     imageFiles.length >= 3 ? 'text-gray-400' : 'text-gray-700'
                   }`}>
-                    {imageFiles.length >= 3 ? 'Maximum images reached' : 'Click to upload or drag and drop'}
+                    {imageFiles.length >= 3 ? t('support.maxReached') : t('support.uploadHint')}
                   </p>
-                  <p className="text-xs text-gray-500">PNG, JPG or JPEG (Max 3 files, 5MB each)</p>
+                  <p className="text-xs text-gray-500">{t('support.uploadRules')}</p>
                   {imageFiles.length > 0 && (
                     <p className="text-xs text-emerald-600 font-semibold mt-2">
                       {imageFiles.length}/3 images selected
@@ -482,11 +485,11 @@ export default function RaiseQuery() {
                   <AlertCircle className="w-5 h-5 text-blue-600" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900 text-sm mb-1">Quick Response Tips</h4>
+                  <h4 className="font-semibold text-gray-900 text-sm mb-1">{t('support.tipsTitle')}</h4>
                   <ul className="text-sm text-gray-600 space-y-1">
-                    <li>• Provide order/transaction IDs for faster resolution</li>
-                    <li>• Include screenshots if applicable</li>
-                    <li>• Check your email for updates from our support team</li>
+                    <li>{t('support.tip1')}</li>
+                    <li>{t('support.tip2')}</li>
+                    <li>{t('support.tip3')}</li>
                   </ul>
                 </div>
               </div>
@@ -507,12 +510,12 @@ export default function RaiseQuery() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  Submitting...
+                  {t('orderDetail.submitting')}
                 </>
               ) : (
                 <>
                   <Send className="w-5 h-5" />
-                  Submit Query
+                  {t('support.submit')}
                 </>
               )}
             </button>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { t } from 'i18next';
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import Slider from "rc-slider";
@@ -19,7 +20,7 @@ import { useNavigate } from "react-router-dom";
 const getCurrentLocation = () => {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      return reject(new Error("Geolocation is not supported."));
+      return reject(new Error(t('geolocationNotSupported')));
     }
     navigator.geolocation.getCurrentPosition(resolve, reject);
   });
@@ -127,9 +128,9 @@ const ProductFilters = ({ isOpen, onClose, onApply }) => {
 
   const getLocalizedTitle = (product) => {
     if (typeof product.title === "object" && product.title !== null) {
-      return product.title[i18n.language] || product.title.en || "Untitled";
+      return product.title[i18n.language] || product.title.en || t('common.untitled');
     }
-    return product.title || "Untitled";
+    return product.title || t('common.untitled');
   };
 
   return (

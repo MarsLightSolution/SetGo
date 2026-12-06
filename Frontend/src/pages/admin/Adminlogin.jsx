@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 
 function AdminLogin() {
+  useTranslation(); // redraw in the new language when it changes
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -38,21 +41,21 @@ function AdminLogin() {
 
   // Validation rules
   const validateEmail = (email) => {
-    if (!email) return 'Email is required';
+    if (!email) return t('admin.login.emailRequired');
     const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(email)) return 'Please enter a valid email address';
-    if (email.length > 254) return 'Email is too long';
+    if (!emailRegex.test(email)) return t('admin.login.emailInvalid');
+    if (email.length > 254) return t('admin.login.emailLong');
     return '';
   };
 
   const validatePassword = (password) => {
-    if (!password) return 'Password is required';
-    if (password.length < 8) return 'Password must be at least 8 characters';
-    if (password.length > 128) return 'Password is too long';
-    if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter';
-    if (!/[a-z]/.test(password)) return 'Password must contain at least one lowercase letter';
-    if (!/[0-9]/.test(password)) return 'Password must contain at least one number';
-    if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) return 'Password must contain at least one special character';
+    if (!password) return t('admin.login.passwordRequired');
+    if (password.length < 8) return t('admin.login.pw8');
+    if (password.length > 128) return t('admin.login.pwLong');
+    if (!/[A-Z]/.test(password)) return t('admin.login.pwUpper');
+    if (!/[a-z]/.test(password)) return t('admin.login.pwLower');
+    if (!/[0-9]/.test(password)) return t('admin.login.pwNumber');
+    if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) return t('admin.login.pwSpecial');
     return '';
   };
 
@@ -95,7 +98,7 @@ function AdminLogin() {
     e.preventDefault();
     
     if (isLocked) {
-      setLoginError(`Account locked. Try again in ${formatTime(lockoutTime)}`);
+      setLoginError(t('admin.login.locked', { time: formatTime(lockoutTime) }));
       return;
     }
 
@@ -118,7 +121,7 @@ function AdminLogin() {
         // Success - redirect or update state
         console.log('Login successful!', { email: formData.email, rememberMe });
         // window.location.href = '/admin/dashboard';
-        alert('Login successful! Redirecting to dashboard...');
+        alert(t('admin.login.success'));
       } else {
         const newAttempts = loginAttempts + 1;
         setLoginAttempts(newAttempts);
@@ -126,13 +129,13 @@ function AdminLogin() {
         if (newAttempts >= MAX_ATTEMPTS) {
           setIsLocked(true);
           setLockoutTime(LOCKOUT_DURATION);
-          setLoginError(`Too many failed attempts. Account locked for ${formatTime(LOCKOUT_DURATION)}`);
+          setLoginError(t('admin.login.tooMany', { time: formatTime(LOCKOUT_DURATION) }));
         } else {
-          setLoginError(`Invalid credentials. ${MAX_ATTEMPTS - newAttempts} attempts remaining.`);
+          setLoginError(t('admin.login.invalid', { count: MAX_ATTEMPTS - newAttempts }));
         }
       }
     } catch (error) {
-      setLoginError('An error occurred. Please try again later.');
+      setLoginError(t('admin.login.error'));
       console.error('Login error:', error);
     } finally {
       setIsLoading(false);
@@ -156,9 +159,9 @@ function AdminLogin() {
     if (/[0-9]/.test(password)) strength++;
     if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) strength++;
 
-    if (strength <= 2) return { strength: 33, label: 'Weak', color: '#ef4444' };
-    if (strength <= 4) return { strength: 66, label: 'Medium', color: '#f59e0b' };
-    return { strength: 100, label: 'Strong', color: '#22c55e' };
+    if (strength <= 2) return { strength: 33, label: t('admin.login.weak'), color: '#ef4444' };
+    if (strength <= 4) return { strength: 66, label: t('admin.login.medium'), color: '#f59e0b' };
+    return { strength: 100, label: t('admin.login.strong'), color: '#22c55e' };
   };
 
   const passwordStrength = getPasswordStrength(formData.password);
@@ -174,8 +177,8 @@ function AdminLogin() {
               <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
             </svg>
           </div>
-          <h1 style={styles.title}>Admin Portal</h1>
-          <p style={styles.subtitle}>Sign in to access the dashboard</p>
+          <h1 style={styles.title}>{t('admin.login.title')}</h1>
+          <p style={styles.subtitle}>{t('admin.login.subtitle')}</p>
         </div>
 
         {loginError && (
@@ -202,7 +205,7 @@ function AdminLogin() {
         <form onSubmit={handleSubmit} style={styles.form}>
           <div style={styles.inputGroup}>
             <label style={styles.label} htmlFor="email">
-              Email Address
+              {t('renewPassword.emailLabel')}
             </label>
             <div style={styles.inputWrapper}>
               <svg style={styles.inputIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -234,7 +237,7 @@ function AdminLogin() {
 
           <div style={styles.inputGroup}>
             <label style={styles.label} htmlFor="password">
-              Password
+              {t('admin.login.password')}
             </label>
             <div style={styles.inputWrapper}>
               <svg style={styles.inputIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -248,7 +251,7 @@ function AdminLogin() {
                 value={formData.password}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder="Enter your password"
+                placeholder={t('accountSettings.passwordPlaceholder')}
                 style={{
                   ...styles.input,
                   ...(errors.password && touched.password ? styles.inputError : {}),
@@ -263,7 +266,7 @@ function AdminLogin() {
                 onClick={() => setShowPassword(!showPassword)}
                 style={styles.eyeButton}
                 disabled={isLocked || isLoading}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('admin.login.hide') : t('admin.login.show')}
               >
                 {showPassword ? (
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={styles.eyeIcon}>
@@ -309,10 +312,10 @@ function AdminLogin() {
                 style={styles.checkbox}
                 disabled={isLocked || isLoading}
               />
-              <span style={styles.checkboxText}>Remember me</span>
+              <span style={styles.checkboxText}>{t('admin.login.remember')}</span>
             </label>
             <a href="#forgot-password" style={styles.forgotLink}>
-              Forgot password?
+              {t('admin.login.forgot')}
             </a>
           </div>
 
@@ -327,21 +330,21 @@ function AdminLogin() {
             {isLoading ? (
               <div style={styles.loadingSpinner}>
                 <div style={styles.spinner}></div>
-                <span>Signing in...</span>
+                <span>{t('admin.login.signingIn')}</span>
               </div>
             ) : (
-              'Sign In'
+              t('admin.login.signIn')
             )}
           </button>
         </form>
 
         <div style={styles.footer}>
           <p style={styles.footerText}>
-            Protected by enterprise-grade security
+            {t('admin.login.protected')}
           </p>
           <div style={styles.securityBadges}>
-            <span style={styles.badge}>🔒 SSL Secured</span>
-            <span style={styles.badge}>🛡️ 2FA Ready</span>
+            <span style={styles.badge}>{t('admin.login.ssl')}</span>
+            <span style={styles.badge}>{t('admin.login.twoFa')}</span>
           </div>
         </div>
       </div>

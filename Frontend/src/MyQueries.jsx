@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { issueTypeLabel, queryStatusLabel } from './utils/issueType';
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { closeConcernWithMessage, addAdminResponse, updateConcernStatus } from "./queryApi";
@@ -42,6 +45,7 @@ const getImageUrl = (imagePath) => {
 };
 
 export default function MyQueries() {
+  useTranslation(); // redraw in the new language when it changes
   const navigate = useNavigate();
 
   // SECURITY: the backend now authorizes every /concern request from the verified
@@ -123,7 +127,7 @@ export default function MyQueries() {
 
   const handleCloseQueryWithMessage = async () => {
     if (!closeMessage.trim()) {
-      alert("Please enter a closing message for the user.");
+      alert(t('support.closingRequired'));
       return;
     }
 
@@ -135,7 +139,7 @@ export default function MyQueries() {
       );
 
       if (result.success) {
-        alert("✅ Query closed successfully! Email sent to user.");
+        alert(t('support.closedOk'));
         setShowCloseModal(false);
         setCloseMessage("");
         setShowDetails(false);
@@ -143,7 +147,7 @@ export default function MyQueries() {
       }
     } catch (err) {
       console.error("Error closing query:", err);
-      alert("❌ Failed to close query. Please try again.");
+      alert(t('support.closeFailed'));
     } finally {
       setClosingQuery(false);
     }
@@ -156,7 +160,7 @@ export default function MyQueries() {
 
   const handleSendAdminResponse = async () => {
     if (!responseMessage.trim()) {
-      alert("Please enter a response message.");
+      alert(t('support.responseRequired'));
       return;
     }
 
@@ -168,7 +172,7 @@ export default function MyQueries() {
       );
 
       if (result.success) {
-        alert("✅ Response sent successfully!");
+        alert(t('support.responseSent'));
         setShowResponseModal(false);
         setResponseMessage("");
         fetchQueryDetails(selectedQuery._id);
@@ -176,7 +180,7 @@ export default function MyQueries() {
       }
     } catch (err) {
       console.error("Error sending response:", err);
-      alert("❌ Failed to send response. Please try again.");
+      alert(t('support.responseFailed'));
     } finally {
       setSendingResponse(false);
     }
@@ -188,13 +192,13 @@ export default function MyQueries() {
     try {
       const result = await updateConcernStatus(selectedQuery._id, newStatus);
       if (result.success) {
-        alert(`✅ Status updated to ${newStatus}`);
+        alert(t('support.statusUpdated', { status: queryStatusLabel(newStatus) }));
         fetchQueryDetails(selectedQuery._id);
         fetchQueries();
       }
     } catch (err) {
       console.error("Error updating status:", err);
-      alert("❌ Failed to update status.");
+      alert(t('support.statusFailedIcon'));
     }
   };
 
@@ -217,36 +221,34 @@ export default function MyQueries() {
         bg: "bg-orange-50", 
         border: "border-orange-200",
         icon: <Clock className="w-4 h-4" />,
-        label: "Open"
+        label: t('support.status.open')
       },
       in_progress: { 
         color: "text-blue-700", 
         bg: "bg-blue-50", 
         border: "border-blue-200",
         icon: <Package className="w-4 h-4" />,
-        label: "In Progress"
+        label: t('support.status.inProgress')
       },
       resolved: { 
         color: "text-emerald-700", 
         bg: "bg-emerald-50", 
         border: "border-emerald-200",
         icon: <CheckCircle className="w-4 h-4" />,
-        label: "Resolved"
+        label: t('support.status.resolved')
       },
       closed: { 
         color: "text-gray-700", 
         bg: "bg-gray-50", 
         border: "border-gray-200",
         icon: <XCircle className="w-4 h-4" />,
-        label: "Closed"
+        label: t('support.status.closed')
       }
     };
     return configs[status] || configs.open;
   };
 
-  const formatIssueType = (type) => {
-    return type.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-  };
+  const formatIssueType = issueTypeLabel;
 
   const filteredQueries = activeTab === "all" 
     ? queries 
@@ -261,7 +263,7 @@ export default function MyQueries() {
       <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50 flex items-center justify-center">
         <div className="text-center">
           <Loader className="w-12 h-12 text-emerald-600 animate-spin mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-gray-700">Loading your queries...</h3>
+          <h3 className="text-xl font-semibold text-gray-700">{t('support.loadingMine')}</h3>
         </div>
       </div>
     );
@@ -279,8 +281,8 @@ export default function MyQueries() {
                 <MessageSquare className="w-7 h-7 md:w-8 md:h-8 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Support Queries</h1>
-                <p className="text-sm text-gray-600 mt-1">Track and manage your support tickets</p>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{t('support.title')}</h1>
+                <p className="text-sm text-gray-600 mt-1">{t('support.subtitle')}</p>
               </div>
             </div>
             <button
@@ -288,7 +290,7 @@ export default function MyQueries() {
               className="px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white font-semibold rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2 justify-center cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              Raise New Query
+              {t('support.raiseNew')}
             </button>
           </div>
         </div>
@@ -297,11 +299,11 @@ export default function MyQueries() {
         <div className="bg-white rounded-2xl shadow-md border border-emerald-100 p-2 mb-6">
           <div className="flex gap-2 overflow-x-auto">
             {[
-              { key: "all", label: "All" },
-              { key: "open", label: "Open" },
-              { key: "in_progress", label: "In Progress" },
-              { key: "resolved", label: "Resolved" },
-              { key: "closed", label: "Closed" }
+              { key: "all", label: t('support.status.all') },
+              { key: "open", label: t('support.status.open') },
+              { key: "in_progress", label: t('support.status.inProgress') },
+              { key: "resolved", label: t('support.status.resolved') },
+              { key: "closed", label: t('support.status.closed') }
             ].map(tab => (
               <button
                 key={tab.key}
@@ -331,17 +333,17 @@ export default function MyQueries() {
             <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <MessageSquare className="w-10 h-10 text-emerald-600" />
             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">No queries found</h3>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">{t('support.noQueries')}</h3>
             <p className="text-gray-600 mb-6">
               {activeTab === "all" 
-                ? "You haven't raised any queries yet." 
+                ? t('support.noneRaised') 
                 : `No ${activeTab.replace("_", " ")} queries.`}
             </p>
             <button 
               onClick={() => window.location.href = "/raise-query"}
               className="px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white font-semibold rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all shadow-lg"
             >
-              Raise Your First Query
+              {t('support.raiseFirst')}
             </button>
           </div>
         ) : (
@@ -417,7 +419,7 @@ export default function MyQueries() {
               <div className="sticky top-0 bg-gradient-to-r from-emerald-600 to-green-600 p-6 rounded-t-3xl z-10">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h3 className="text-2xl font-bold text-white mb-3">Query Details</h3>
+                    <h3 className="text-2xl font-bold text-white mb-3">{t('support.details')}</h3>
                     <div className="flex flex-wrap gap-2">
                       <span className="px-3 py-1.5 bg-white/20 backdrop-blur-sm text-white rounded-full text-xs font-semibold border border-white/30">
                         {formatIssueType(selectedQuery.issueType)}
@@ -448,14 +450,14 @@ export default function MyQueries() {
                 <div className="bg-gradient-to-br from-gray-50 to-emerald-50/30 rounded-2xl p-6 border border-emerald-100">
                   <h4 className="font-bold text-gray-900 mb-3 flex items-center gap-2">
                     <MessageSquare className="w-5 h-5 text-emerald-600" />
-                    User's Query
+                    {t('support.userQuery')}
                   </h4>
                   <p className="text-gray-700 leading-relaxed mb-4">{selectedQuery.message}</p>
                   
                   <div className="space-y-2 text-sm">
                     {selectedQuery.orderId && (
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-gray-700">Order ID:</span>
+                        <span className="font-semibold text-gray-700">{t('support.orderIdLabel')}</span>
                         <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded-lg font-mono text-xs">
                           {selectedQuery.orderId._id || selectedQuery.orderId}
                         </span>
@@ -463,7 +465,7 @@ export default function MyQueries() {
                     )}
                     {selectedQuery.transactionId && (
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-gray-700">Transaction ID:</span>
+                        <span className="font-semibold text-gray-700">{t('support.transactionIdLabel')}</span>
                         <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg font-mono text-xs">
                           {selectedQuery.transactionId}
                         </span>
@@ -471,7 +473,7 @@ export default function MyQueries() {
                     )}
                     {selectedQuery.walletId && (
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-gray-700">Wallet ID:</span>
+                        <span className="font-semibold text-gray-700">{t('support.walletIdLabel')}</span>
                         <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded-lg font-mono text-xs">
                           {selectedQuery.walletId}
                         </span>
@@ -530,14 +532,14 @@ export default function MyQueries() {
 
                   <div className="mt-4 pt-4 border-t border-emerald-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-600">
                     <div>
-                      <span className="font-semibold">Created:</span> {new Date(selectedQuery.createdAt).toLocaleString("en-IN")}
+                      <span className="font-semibold">{t('support.created')}</span> {new Date(selectedQuery.createdAt).toLocaleString("en-IN")}
                     </div>
                     <div>
-                      <span className="font-semibold">Updated:</span> {new Date(selectedQuery.updatedAt).toLocaleString("en-IN")}
+                      <span className="font-semibold">{t('support.updated')}</span> {new Date(selectedQuery.updatedAt).toLocaleString("en-IN")}
                     </div>
                     {selectedQuery.closedAt && (
                       <div className="col-span-2">
-                        <span className="font-semibold">Closed:</span> {new Date(selectedQuery.closedAt).toLocaleString("en-IN")}
+                        <span className="font-semibold">{t('support.closedAt')}</span> {new Date(selectedQuery.closedAt).toLocaleString("en-IN")}
                       </div>
                     )}
                   </div>
@@ -548,7 +550,7 @@ export default function MyQueries() {
                   <div>
                     <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
                       <MessageSquare className="w-5 h-5 text-emerald-600" />
-                      Support Team Responses
+                      {t('support.teamResponses')}
                     </h4>
                     <div className="space-y-3">
                       {selectedQuery.adminResponses.map((response, idx) => (
@@ -556,7 +558,7 @@ export default function MyQueries() {
                           <p className="text-gray-700 leading-relaxed mb-3">{response.message}</p>
                           <div className="flex items-center justify-between text-xs text-gray-600">
                             <span className="font-semibold text-emerald-700">
-                              {response.adminId?.name || "Support Team"}
+                              {response.adminId?.name || t('support.team')}
                             </span>
                             <span>{new Date(response.respondedAt).toLocaleString("en-IN")}</span>
                           </div>
@@ -568,7 +570,7 @@ export default function MyQueries() {
                   <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl p-6 border border-orange-200 text-center">
                     <Clock className="w-12 h-12 text-orange-500 mx-auto mb-3" />
                     <p className="text-orange-700 font-medium">
-                      Our team is reviewing your query. You'll receive a response within 24-48 hours.
+                      {t('support.reviewing')}
                     </p>
                   </div>
                 )}
@@ -584,14 +586,14 @@ export default function MyQueries() {
                         className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white font-semibold rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
                       >
                         <Edit3 className="w-4 h-4" />
-                        Add Response
+                        {t('support.addResponse')}
                       </button>
                       <button
                         onClick={handleOpenCloseModal}
                         className="flex-1 px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-xl hover:from-red-600 hover:to-red-700 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
                       >
                         <Lock className="w-4 h-4" />
-                        Close Query
+                        {t('support.closeQuery')}
                       </button>
                     </div>
                     {selectedQuery.status !== "resolved" && (
@@ -600,17 +602,17 @@ export default function MyQueries() {
                         value=""
                         className="w-full px-4 py-3 bg-white border-2 border-emerald-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 transition-all outline-none font-semibold text-gray-700 cursor-pointer"
                       >
-                        <option value="">Change Status</option>
-                        <option value="open">🔴 Open</option>
-                        <option value="in_progress">🔵 In Progress</option>
-                        <option value="resolved">✅ Resolved</option>
+                        <option value="">{t('support.changeStatus')}</option>
+                        <option value="open">{t('support.status.openIcon')}</option>
+                        <option value="in_progress">{t('support.status.inProgressIcon')}</option>
+                        <option value="resolved">{t('support.status.resolvedIcon')}</option>
                       </select>
                     )}
                   </div>
                 ) : (
                   <div className="bg-gray-100 rounded-2xl p-4 text-center">
                     <CheckCircle className="w-10 h-10 text-gray-500 mx-auto mb-2" />
-                    <p className="text-gray-600 font-medium">This query has been closed</p>
+                    <p className="text-gray-600 font-medium">{t('support.isClosed')}</p>
                   </div>
                 ))}
               </div>
@@ -640,7 +642,7 @@ export default function MyQueries() {
               >
                 <img
                   src={selectedImage}
-                  alt="Enlarged view"
+                  alt={t('support.enlarged')}
                   className="max-h-[90vh] max-w-full w-auto h-auto object-contain rounded-2xl shadow-2xl"
                   onError={(e) => {
                     console.error(`Failed to load enlarged image: ${selectedImage}`);
@@ -651,7 +653,7 @@ export default function MyQueries() {
 
               {/* Hint Text */}
               <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-black/50 backdrop-blur-sm px-6 py-3 rounded-full">
-                <p className="text-white text-sm font-medium">Click outside to close</p>
+                <p className="text-white text-sm font-medium">{t('support.clickOutside')}</p>
               </div>
             </div>
           </div>
@@ -663,12 +665,12 @@ export default function MyQueries() {
             <div className="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl">
               <h3 className="text-2xl font-bold text-gray-900 mb-2 flex items-center gap-2">
                 <MessageSquare className="w-6 h-6 text-emerald-600" />
-                Add Response
+                {t('support.addResponse')}
               </h3>
-              <p className="text-gray-600 mb-6">Write a response to help the user with their query</p>
+              <p className="text-gray-600 mb-6">{t('support.writeResponseHint')}</p>
               <textarea
                 rows={6}
-                placeholder="Enter your response here..."
+                placeholder={t('support.responsePlaceholder')}
                 value={responseMessage}
                 onChange={(e) => setResponseMessage(e.target.value)}
                 className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 transition-all outline-none resize-none"
@@ -679,14 +681,14 @@ export default function MyQueries() {
                   disabled={sendingResponse}
                   className="flex-1 px-6 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Cancel
+                  {t('navbar.cancel')}
                 </button>
                 <button
                   onClick={handleSendAdminResponse}
                   disabled={!responseMessage.trim() || sendingResponse}
                   className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white font-semibold rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {sendingResponse ? "Sending..." : "Send Response"}
+                  {sendingResponse ? t('phoneVerification.sending') : t('support.sendResponse')}
                 </button>
               </div>
             </div>
@@ -699,12 +701,12 @@ export default function MyQueries() {
             <div className="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl">
               <h3 className="text-2xl font-bold text-red-600 mb-2 flex items-center gap-2">
                 <Lock className="w-6 h-6" />
-                Close Query
+                {t('support.closeQuery')}
               </h3>
-              <p className="text-gray-600 mb-6">Write a closing message. This will be sent to the user via email.</p>
+              <p className="text-gray-600 mb-6">{t('support.closingHint')}</p>
               <textarea
                 rows={6}
-                placeholder="Example: Your issue has been resolved. Thank you for your patience!"
+                placeholder={t('support.closingExample')}
                 value={closeMessage}
                 onChange={(e) => setCloseMessage(e.target.value)}
                 className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl focus:border-red-500 focus:ring-4 focus:ring-red-100 transition-all outline-none resize-none"
@@ -715,14 +717,14 @@ export default function MyQueries() {
                   disabled={closingQuery}
                   className="flex-1 px-6 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Cancel
+                  {t('navbar.cancel')}
                 </button>
                 <button
                   onClick={handleCloseQueryWithMessage}
                   disabled={!closeMessage.trim() || closingQuery}
                   className="flex-1 px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-xl hover:from-red-600 hover:to-red-700 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {closingQuery ? "Closing..." : "Close & Send Email"}
+                  {closingQuery ? t('editShop.closing') : t('support.closeAndEmail')}
                 </button>
               </div>
             </div>

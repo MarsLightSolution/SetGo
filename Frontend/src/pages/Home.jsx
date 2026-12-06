@@ -64,7 +64,7 @@ const AdCard = ({ ad, image, price, description, condition, name, createdAt }) =
       dispatch(like(ad))
       const productOwnerId = ad.owner?._id || ad.owner
       if (productOwnerId && productOwnerId !== localStorage.getItem("userId")) {
-        const userName = localStorage.getItem("userName") || "Someone"
+        const userName = localStorage.getItem("userName") || t('chatApp.someone')
         const productTitle = getLocalizedText(ad.title) || t("home.yourItemPlaceholder")
         sendLikeNotification(productOwnerId, userName, productTitle, ad._id)
       }
@@ -117,7 +117,7 @@ const AdCard = ({ ad, image, price, description, condition, name, createdAt }) =
 
         <div className="flex justify-between items-center mt-2 text-xs text-gray-500 min-w-0">
           <span className="truncate">{condition || "—"}</span>
-          <span className="font-medium text-gray-600 truncate ml-2">👤 {name || "Unknown"}</span>
+          <span className="font-medium text-gray-600 truncate ml-2">👤 {name || t('common.unknown')}</span>
         </div>
       </div>
     </motion.div>
@@ -743,14 +743,14 @@ const Home = () => {
                       <button
                         onClick={() => setBannerIndex((p) => (p - 1 + banners.length) % banners.length)}
                         className="absolute left-3 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-black/65 text-white rounded-full p-2 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-sm"
-                        aria-label="Previous"
+                        aria-label={t('common.previous')}
                       >
                         <ArrowLeft className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => setBannerIndex((p) => (p + 1) % banners.length)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 z-20 bg-black/40 hover:bg-black/65 text-white rounded-full p-2 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-sm"
-                        aria-label="Next"
+                        aria-label={t('home.pagination.next')}
                       >
                         <ArrowRight className="w-4 h-4" />
                       </button>
@@ -891,7 +891,7 @@ const Home = () => {
                       className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
                       onClick={fetchGalleryData}
                       disabled={galleryLoading}
-                      title="Refresh Gallery"
+                      title={t('home.refreshGallery')}
                     >
                       {galleryLoading ? (
                         <RefreshCw className="animate-spin w-4 h-4" />
@@ -923,7 +923,7 @@ const Home = () => {
                 >
                   {galleryLoading ? (
                     <div className="flex items-center justify-center w-full h-[200px]">
-                      <div className="animate-pulse text-gray-500">Loading gallery...</div>
+                      <div className="animate-pulse text-gray-500">{t('home.loadingGallery')}</div>
                     </div>
                   ) : galleryData.length > 0 ? (
                     galleryData.map((item, index) => (
@@ -996,7 +996,7 @@ const Home = () => {
                     ))
                   ) : (
                     <div className="flex items-center justify-center w-full h-[200px]">
-                      <p className="text-gray-500">No products found</p>
+                      <p className="text-gray-500">{t('home.noProductsFound')}</p>
                     </div>
                   )}
                 </div>
