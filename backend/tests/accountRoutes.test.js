@@ -4,7 +4,6 @@ const mockTwilioSend = jest.fn().mockResolvedValue({ status: 'pending' });
 jest.mock('twilio', () => () => ({
   verify: { v2: { services: () => ({ verificationChecks: { create: mockTwilioCheck }, verifications: { create: mockTwilioSend } }) } },
 }));
-jest.mock('../utils/redisClient', () => ({ del: jest.fn().mockResolvedValue(1) }));
 jest.mock('../services/emailService', () => ({ sendEmail: jest.fn().mockResolvedValue() }));
 jest.mock('../utils/ioInstance', () => ({ setIO: jest.fn(), emitToUser: jest.fn() }));
 
@@ -39,7 +38,6 @@ beforeAll(async () => {
   app.use('/', require('../Routes/Profileroutes'));
   app.use('/', require('../Routes/Twillioroutes'));
   app.use('/', require('../Routes/Followerroutes'));
-  app.use('/redis', require('../Routes/redisRoutes'));
   app.use('/logs', require('../Routes/logRoutes'));
   app.use('/api/ads', require('../Routes/adRoutes'));
   app.use('/api/notifications', require('../Routes/notificationRoutes'));
@@ -137,12 +135,12 @@ describe('follow', () => {
 });
 
 describe('admin-only routes', () => {
-  test('banner ads, cache clear, error logs, notification create: users 403, admin allowed', async () => {
+  test('banner ads, error logs, notification create: users 403, admin allowed', async () => {
     const user = await makeUser();
     const admin = await makeUser({ role: 'admin' });
     const cases = [
       ['get', '/api/ads/all'], ['delete', `/api/ads/${new mongoose.Types.ObjectId()}`], ['get', '/api/ads/admin/all'],
-      ['get', '/redis/clear-cache'], ['get', '/logs/error/db'],
+      ['get', '/logs/error/db'],
     ];
     for (const [m, p] of cases) {
       expect((await request(app)[m](p)).status).toBe(401);

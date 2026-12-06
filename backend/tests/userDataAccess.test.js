@@ -1,11 +1,6 @@
 // Access control for user data (/users), wallet history, and identity on /reviews writes.
 jest.mock('../services/emailService', () => ({ sendEmail: jest.fn().mockResolvedValue() }));
 jest.mock('../utils/ioInstance', () => ({ emitToUser: jest.fn() }));
-jest.mock('../utils/redisClient', () => ({
-  get: jest.fn().mockResolvedValue(null),
-  set: jest.fn().mockResolvedValue('OK'),
-  del: jest.fn().mockResolvedValue(1),
-}));
 
 const express = require('express');
 const jwt = require('jsonwebtoken');
@@ -21,7 +16,6 @@ const User = require('../models/user');
 const Product = require('../models/product.model');
 const Order = require('../models/Order');
 const Transaction = require('../models/transaction.model');
-const redisClient = require('../utils/redisClient');
 
 let replSet;
 let app;
@@ -73,7 +67,7 @@ afterAll(async () => {
 });
 
 describe('/users/get-users', () => {
-  test('requires login, and admin; never returns secrets; purges the legacy cache', async () => {
+  test('requires login, and admin; never returns secrets', async () => {
     const user = await makeUser();
     const admin = await makeUser({ role: 'admin' });
 
@@ -85,8 +79,6 @@ describe('/users/get-users', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThanOrEqual(2);
     res.body.data.forEach(expectNoSecrets);
-    expect(redisClient.del).toHaveBeenCalledWith('userList');
-    expect(redisClient.set).not.toHaveBeenCalled();
   });
 
   test('/:id: self gets private fields without secrets; others get public profile only', async () => {
