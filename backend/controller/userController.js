@@ -1,6 +1,5 @@
 const User = require('../models/user');
 const Transaction= require('../models/transaction.model');
-const redisClient = require('../utils/redisClient');
 const logger = require('../utils/logger');
 const asyncHandler = require("../utils/asyncHandler");
 const mongoose = require("mongoose");
@@ -13,24 +12,9 @@ const SECRET_FIELDS = '-password -refreshTokens -resetToken -resetTokenExpiratio
 // What anyone (not the user themself) may see about another user.
 const PUBLIC_FIELDS = 'username profileName chatDisplayName hasShop shop isOnline lastSeen createdAt';
 
-// The old implementation cached full user documents (password hashes, refresh tokens, reset
-// tokens) under this key. Purge it once so that copy can't be served or read again.
-const LEGACY_CACHE_KEY = 'userList';
-let legacyCachePurged = false;
-async function purgeLegacyUserCache() {
-  if (legacyCachePurged) return;
-  try {
-    await redisClient.del(LEGACY_CACHE_KEY);
-    legacyCachePurged = true;
-  } catch (error) {
-    logger.warn('[GetUsers] Could not purge legacy user cache', { error: error.message });
-  }
-}
-
 // GET /users/get-users — admin only (enforced in the router); no caching.
 const getUsers = async (req, res) => {
   try {
-    await purgeLegacyUserCache();
     const users = await User.find({}).select(SECRET_FIELDS).lean();
     return res.status(200).json({ data: users });
   } catch (error) {
