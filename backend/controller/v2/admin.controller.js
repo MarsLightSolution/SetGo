@@ -1,9 +1,9 @@
 // /api/v2 admin-only handlers (the routes add verifyJWT + adminOnly). They do what the inline
-// handlers in logRoutes / notificationRoutes / redisRoutes do; those files are unchanged.
+// handlers in logRoutes / notificationRoutes do; those files are unchanged.
+// (No /api/v2/redis: Redis is unused and being removed from the backend, see #207.)
 const fs = require("fs");
 const path = require("path");
 const Notification = require("../../models/Notification");
-const redisClient = require("../../utils/redisClient");
 const ApiResponse = require("../../utils/ApiResponse");
 const logger = require("../../utils/logger");
 
@@ -45,16 +45,5 @@ exports.createNotification = async (req, res) => {
   } catch (error) {
     logger.error("[v2 createNotification] failed", { message: error.message });
     return res.status(500).json({ success: false, message: "Failed to create notification" });
-  }
-};
-
-// GET /api/v2/redis/clear-cache
-exports.clearCache = async (req, res) => {
-  try {
-    await redisClient.del("userList");
-    return res.send({ message: "✅ Redis cache cleared successfully!" });
-  } catch (err) {
-    logger.error("[v2 clearCache] failed", { message: err.message });
-    return res.status(500).send({ error: "Error clearing cache" });
   }
 };

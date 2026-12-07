@@ -17,7 +17,6 @@ router.use("/auth", require("./auth"));
 router.use("/ads", require("./ads"));
 router.use("/logs", require("./logs"));
 router.use("/notifications", require("./notifications"));
-router.use("/redis", require("./redis"));
 router.use("/chatbot", require("./chatbot"));
 
 module.exports = router;

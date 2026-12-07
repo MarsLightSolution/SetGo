@@ -2,7 +2,7 @@
 jest.mock('twilio', () => () => ({
   verify: { v2: { services: () => ({ verificationChecks: { create: jest.fn().mockResolvedValue({ status: 'approved' }) }, verifications: { create: jest.fn().mockResolvedValue({ status: 'pending' }) } }) } },
 }));
-jest.mock('../utils/redisClient', () => ({ del: jest.fn().mockResolvedValue(1), get: jest.fn(), set: jest.fn() }));
+jest.mock('../utils/redisClient', () => ({ del: jest.fn().mockResolvedValue(1), get: jest.fn(), set: jest.fn() }), { virtual: true });
 jest.mock('../services/emailService', () => ({ sendEmail: jest.fn().mockResolvedValue() }));
 jest.mock('../utils/ioInstance', () => ({ setIO: jest.fn(), emitToUser: jest.fn(), getIO: jest.fn() }));
 jest.mock('axios', () => ({ get: jest.fn().mockResolvedValue({ data: {} }), post: jest.fn().mockResolvedValue({ data: {} }) }));
@@ -209,7 +209,6 @@ describe('admin only', () => {
     ['get', '/ads/admin/all'],
     ['get', '/logs/error'],
     ['get', '/logs/error/db'],
-    ['get', '/redis/clear-cache'],
     ['post', '/notifications'],
   ])('%s %s', async (method, path) => {
     const user = await makeUser();
