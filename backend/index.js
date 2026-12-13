@@ -2,8 +2,6 @@
 const express = require("express");
 const dotenv = require("dotenv");
 const path = require("path");
-const fs = require("fs");
-const morgan = require("morgan");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const http = require("http");
@@ -13,6 +11,8 @@ const mongoSanitize = require("express-mongo-sanitize");
 
 const mongoose = require("./config/mongoose");
 const logger = require("./utils/logger");
+const { requestContext } = require("./utils/requestContext");
+const requestLogger = require("./utils/requestLogger");
 const initSocket = require("./controller/Socketcontroller");
 const uploadPictures = require("./middlewares/multer.middleware");
 const { validateEnvVariables } = require("./utils/validateEnv");
@@ -37,6 +37,12 @@ const app = express();
 // that header and throws ERR_ERL_UNEXPECTED_X_FORWARDED_FOR on every request that hits
 // a rate limiter. `1` = trust exactly one hop (nginx), not the whole forwarded chain.
 app.set('trust proxy', 1);
+
+// ------------------- Logging -------------------
+// Request id first, so every later log line of the request (CORS rejections included)
+// carries it. One JSON line per request goes to logs/access.log.
+app.use(requestContext);
+app.use(requestLogger);
 
 // ------------------- SECURITY MIDDLEWARE -------------------
 // SECURITY: Helmet.js - Sets various HTTP headers for security
@@ -101,14 +107,6 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
-// ------------------- Logging -------------------
-const accessLogStream = fs.createWriteStream(
-  path.join(__dirname, "logs", "access.log"),
-  { flags: "a" }
-);
-
-app.use(morgan("combined", { stream: accessLogStream }));
-app.use(morgan("dev"));
 
 // ------------------- Static Assets -------------------
 app.use("/api/assets", express.static(path.join(__dirname, "assets")));
@@ -127,10 +125,9 @@ app.use("/", require("./Routes"));
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   // Log error details for debugging
-  logger.error({
-    message: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
-    url: req.url,
+  logger.error('Unhandled request error', {
+    error: err,
+    url: logger.redactUrl(req.originalUrl),
     method: req.method,
     ip: req.ip,
   });
@@ -192,6 +189,7 @@ app.use((err, req, res, next) => {
   res.status(statusCode).json({
     error: 'Server Error',
     message: message,
+    requestId: req.id,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 });
@@ -238,6 +236,17 @@ io.on("connection", (socket) => {
   socket.on("disconnect", () => {
     logger.info('Socket disconnected', { socketId: socket.id });
   });
+});
+
+// ------------------- Crash logging -------------------
+// Record what killed the process before PM2 restarts it.
+process.on('unhandledRejection', (reason) => {
+  logger.error('Unhandled promise rejection', { error: reason instanceof Error ? reason : { value: String(reason) } });
+});
+process.on('uncaughtException', (err) => {
+  logger.error('Uncaught exception, exiting', { error: err });
+  // Give the file transports a moment to flush, then let PM2 restart a clean process.
+  setTimeout(() => process.exit(1), 500).unref();
 });
 
 // ------------------- Start Server -------------------

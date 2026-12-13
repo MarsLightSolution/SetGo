@@ -57,9 +57,7 @@ const addProduct = asyncHandler(async (req, res) => {
     listingType,    // ✅ NEW: "individual" or "shop"
   } = req.body;
 
-  logger.info(`[AddProduct] Request body received`, { body: req.body });
-
-  logger.debug('AddProduct request body', { body: req.body });
+  logger.info('[AddProduct] Request received', { fields: Object.keys(req.body || {}), files: req.files?.length || 0 });
   
   if (!termsAccepted) {
     logger.warn(`[AddProduct] Terms not accepted`);
@@ -597,7 +595,7 @@ const deleteProduct = asyncHandler(async (req, res) => {
     product.pictures.forEach((imgPath) => {
       const fullPath = path.join(__dirname, "..", imgPath);
       fs.unlink(fullPath, (err) => {
-        if (err) console.error("Failed to delete image:", fullPath, err);
+        if (err) logger.warn('Failed to delete image', { path: fullPath, error: err });
       });
     });
   }
@@ -687,7 +685,7 @@ const updateProduct = asyncHandler(async (req, res) => {
       product.pictures.forEach((imgPath) => {
         const fullPath = path.join(__dirname, "..", imgPath);
         fs.unlink(fullPath, (err) => {
-          if (err) console.error("Error deleting old image:", fullPath, err);
+          if (err) logger.warn('Failed to delete old image', { path: fullPath, error: err });
         });
       });
     }
@@ -746,7 +744,7 @@ const updateProduct = asyncHandler(async (req, res) => {
   try {
     product = await product.save();
   } catch (err) {
-    console.error("Mongoose Save Error:", err);
+    logger.error('Product save failed', { error: err });
     throw new ApiError(400, err.message || "Failed to update product");
   }
 

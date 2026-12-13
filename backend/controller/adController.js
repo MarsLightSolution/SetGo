@@ -1,6 +1,7 @@
 const Ad = require("../models/Ad");
 const path = require("path");
 const fs = require("fs");
+const logger = require('../utils/logger');
 
 // helper: resolve "link" from either field name sent by the two panels
 const resolveLink = (body) => body.link ?? body.linkUrl ?? "";
@@ -86,7 +87,7 @@ const createAd = async (req, res) => {
 
     res.status(201).json({ success: true, ad, data: ad, message: "Ad created successfully!" });
   } catch (err) {
-    console.error("Create ad error:", err);
+    logger.error('Create ad failed', { error: err });
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -124,7 +125,7 @@ const updateAd = async (req, res) => {
     await ad.save();
     res.json({ success: true, ad, data: ad, message: "Ad updated successfully!" });
   } catch (err) {
-    console.error("Update ad error:", err);
+    logger.error('Update ad failed', { error: err });
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -143,7 +144,7 @@ const deleteAd = async (req, res) => {
 
     res.json({ success: true, message: "Ad deleted" });
   } catch (err) {
-    console.error("Delete ad error:", err);
+    logger.error('Delete ad failed', { error: err });
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

@@ -106,7 +106,7 @@ module.exports.signup = async (req, res) => {
 module.exports.verifyEmail = async (req, res) => {
   try {
     const { token } = req.query;
-    logger.info(`[VerifyEmail] Token received: ${token}`);
+    logger.info('[VerifyEmail] Verification link opened');
     if (!token) return res.status(400).send("Verification token is required.");
 
     const tempUser = await TempUser.findOne({ token });
@@ -115,7 +115,7 @@ module.exports.verifyEmail = async (req, res) => {
     // Ensure permanent user doesn’t already exist
     if (await User.exists({ $or: [{ email: tempUser.email }, { username: tempUser.username }] })) {
       await TempUser.deleteOne({ _id: tempUser._id });
-      logger.warn(`[VerifyEmail] Duplicate user attempted for token ${token}`);
+      logger.warn('[VerifyEmail] Account already exists for this email or username', { tempUserId: tempUser._id });
       return res.status(409).send("User already exists in permanent database.");
     }
 
