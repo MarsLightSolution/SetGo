@@ -92,8 +92,18 @@ const adminLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Buyer order actions (e.g. cancelling an unpaid order).
+const orderActionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many order requests, please try again later.', retryAfter: '15 minutes' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
   generalLimiter,
+  orderActionLimiter,
   adminLimiter,
   authLimiter,
   paymentLimiter,

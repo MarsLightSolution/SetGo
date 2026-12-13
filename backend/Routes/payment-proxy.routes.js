@@ -5,6 +5,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
 const authenticateUser = require('../middlewares/auth.middlewares');
+const { orderActionLimiter } = require('../middlewares/rateLimiter.middleware');
 const Order = require('../models/Order');
 const Product = require('../models/product.model');
 const logger = require('../utils/logger');
@@ -281,7 +282,7 @@ router.get('/orders', authenticateUser, async (req, res) => {
  * Refunds are started by SATGO admins only: a paid order cannot be cancelled here — the buyer
  * raises a support query and an admin refunds it. An unpaid order can still be withdrawn.
  */
-router.post('/order/:orderId/cancel', authenticateUser, async (req, res) => {
+router.post('/order/:orderId/cancel', orderActionLimiter, authenticateUser, async (req, res) => {
   try {
     const { orderId } = req.params;
     const userId = String(req.user._id);
