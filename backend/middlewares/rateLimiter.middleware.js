@@ -83,8 +83,18 @@ const createAccountLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Admin panel routes: its own counter so normal browsing (/config/app etc.) can't lock the admin out.
+const adminLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  message: { error: 'Too many admin requests, please try again later.', retryAfter: '15 minutes' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
   generalLimiter,
+  adminLimiter,
   authLimiter,
   paymentLimiter,
   uploadLimiter,
