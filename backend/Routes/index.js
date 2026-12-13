@@ -8,7 +8,6 @@ logger.debug('router loaded');
 // console.log( productRoutes);
 router.use('/', require('./Authroutes.js'));
 router.use('/users', require('./userRouter.js'));
-router.use('/redis', require('./redisRoutes.js'));
 router.use('/', require('./Twillioroutes.js'));
 router.use('/', require('./Profileroutes.js'));
 router.use("/api/products" ,productRoutes);
