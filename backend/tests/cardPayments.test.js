@@ -458,6 +458,45 @@ describe('reversal (TRTYPE 22 / 24) of an approved card payment', () => {
     await expect(requestCardReversal(orderId, { trtype: '1' })).rejects.toMatchObject({ code: 'INVALID_TRTYPE' });
   });
 
+  // Azericard, 28.11.2026: response code 0 is sufficient; no callback is sent for a reversal.
+  test('real gateway: an HTTP answer of "0" refunds the order with no callback', async () => {
+    const axios = require('axios');
+    const { seller, buyer, product, orderId } = await paidOrder(40, 15, 15);
+    const post = jest.spyOn(axios, 'post').mockResolvedValueOnce({ status: 200, data: '0' });
+    try {
+      const out = await requestCardReversal(orderId);
+      expect(out.outcome).toBe('reversed');
+    } finally {
+      post.mockRestore();
+    }
+    const order = await Order.findById(orderId);
+    expect(order).toMatchObject({ paymentStatus: 'refunded', status: 'cancelled' });
+    expect(order.paymentMetadata.reversal).toMatchObject({ status: 'approved', result: { source: 'gateway_response', body: '0' } });
+    expect(await balance(seller)).toBe(0);
+    expect(await balance(buyer)).toBe(15);
+    expect(await quantity(product)).toBe(1);
+  });
+
+  test('real gateway: any other answer marks the reversal declined, order stays paid, retry allowed', async () => {
+    const axios = require('axios');
+    const { seller, orderId } = await paidOrder(30, 0, 0);
+    const post = jest.spyOn(axios, 'post').mockResolvedValueOnce({ status: 200, data: '-19' });
+    try {
+      expect((await requestCardReversal(orderId)).outcome).toBe('reversal_declined');
+    } finally {
+      post.mockRestore();
+    }
+    const order = await Order.findById(orderId);
+    expect(order).toMatchObject({ paymentStatus: 'completed', status: 'paid' });
+    expect(order.paymentMetadata.reversal.status).toBe('declined');
+    expect(await balance(seller)).toBe(30);
+
+    // Retry against the mock bank, which also sends a callback: whichever lands first refunds, once.
+    await requestCardReversal(orderId);
+    expect(await Order.findById(orderId)).toMatchObject({ paymentStatus: 'refunded' });
+    expect(await balance(seller)).toBe(0);
+  });
+
   test('a declined reversal leaves the order paid', async () => {
     const { seller, orderId } = await paidOrder(25, 0, 0);
     const order = await Order.findById(orderId);

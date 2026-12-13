@@ -15,7 +15,7 @@ const Order = require('../models/Order');
 const Product = require('../models/product.model');
 const logger = require('../utils/logger');
 const { WalletError, withTransaction, transfer, creditFromGateway, debitToGateway } = require('./walletLedger');
-const { notifyOrderPlaced } = require('./orderNotifications');
+const { notifyOrderPlaced, notifyOrderEvent } = require('./orderNotifications');
 const { getConfig } = require('./azericard/config');
 const { buildPurchaseForm, buildReversalFields, sendReversal, queryStatus, StatusCheckUnsupported } = require('./azericard/gateway');
 const { gatewayOrderId, sameAmount, CURRENCY_AZN, TRTYPE } = require('./azericard/protocol');
@@ -189,6 +189,7 @@ async function failOrder(order, reason, result = null) {
     await Product.updateOne({ _id: order.productId }, { $inc: { quantity: 1 } }, { session });
   });
   logger.info(`[Card] Order ${order._id} failed: ${reason}`);
+  notifyOrderEvent(order, 'payment_failed');
 }
 
 // Apply a signature-verified gateway result (from the callback, the browser return, or a status
@@ -293,13 +294,35 @@ async function requestCardReversal(orderRef, { trtype = TRTYPE.REVERSAL, reason 
   await Order.updateOne({ _id: order._id }, {
     $set: { 'paymentMetadata.reversal.sentAt': new Date(), 'paymentMetadata.reversal.bankResponse': response },
   });
-  // The callback may already have answered while we waited for the HTTP response.
-  await Order.updateOne({ _id: order._id, 'paymentMetadata.reversal.status': 'sending' }, { $set: { 'paymentMetadata.reversal.status': 'sent' } });
-
   logger.info(`[Card] Reversal TRTYPE ${trtype} sent: order ${order._id}, gateway order ${order.paymentOrderId}, `
     + `RRN ${order.gateway.rrn}, INT_REF ${order.gateway.intRef}, ₼${order.onlineAmount} -> HTTP ${response.httpStatus} ${JSON.stringify(response.body.slice(0, 500))}`);
   const { P_SIGN, ...signedFields } = reversal.fields;
-  return { orderId: String(order._id), request: signedFields, response };
+
+  // Azericard (28.11.2026): "Gateway response code 0 indicates a successful transaction and is
+  // sufficient. There is no need for a callback for the reversal operation." So the HTTP answer
+  // decides: 0 = reversed now; anything else = declined (the admin sees it and may retry).
+  const record = { source: 'gateway_response', trtype, httpStatus: response.httpStatus, body: response.body.slice(0, 500) };
+  if (reversalAccepted(response)) {
+    const current = await Order.findById(order._id);
+    const done = await completeApprovedReversal(current, record);
+    return { orderId: String(order._id), request: signedFields, response, outcome: done.outcome };
+  }
+  await Order.updateOne(
+    { _id: order._id, 'paymentMetadata.reversal.status': 'sending' },
+    { $set: { 'paymentMetadata.reversal.status': 'declined', 'paymentMetadata.reversal.result': record } }
+  );
+  logger.warn(`[Card] Reversal not accepted by the gateway: order ${order._id} -> HTTP ${response.httpStatus} ${JSON.stringify(response.body.slice(0, 200))}`);
+  notifyOrderEvent(order, 'refund_failed', { reason });
+  return { orderId: String(order._id), request: signedFields, response, outcome: 'reversal_declined' };
+}
+
+// The gateway answers a reversal with "0" on success (the mock answers "ACTION=0\nRC=00").
+function reversalAccepted({ httpStatus, body }) {
+  if (httpStatus !== 200) return false;
+  const text = String(body || '').trim();
+  if (text === '0') return true;
+  const action = /(?:^|\s)ACTION=(\S+)/.exec(text);
+  return Boolean(action && action[1] === '0');
 }
 
 async function applyReversalResult(order, result) {
@@ -313,12 +336,19 @@ async function applyReversalResult(order, result) {
 
   if (!result.approved) {
     await Order.updateOne({ _id: order._id }, { $set: { 'paymentMetadata.reversal.status': 'declined', 'paymentMetadata.reversal.result': record } });
+    notifyOrderEvent(order, 'refund_failed');
     logger.warn(`[Card] Reversal declined by the bank: order ${order._id} (ACTION ${result.action}, RC ${result.responseCode}) | ${JSON.stringify(result.raw)}`);
     return { outcome: 'reversal_declined', order };
   }
+  return completeApprovedReversal(order, record);
+}
+
+// The bank has reversed the card payment: cancel the order, take the card amount back from the
+// seller's wallet, return any wallet part to the buyer, restock, notify. Safe to call twice.
+async function completeApprovedReversal(order, record) {
   if (order.paymentStatus === 'refunded') return { outcome: 'already_processed', order };
   if (order.paymentStatus !== 'completed') {
-    await flagForReview(order, `Reversal approved for an order that is ${order.paymentStatus}`, result);
+    await flagForReview(order, `Reversal approved for an order that is ${order.paymentStatus}`, record);
     return { outcome: 'review', order };
   }
 
@@ -352,12 +382,14 @@ async function applyReversalResult(order, result) {
     if (err instanceof WalletError && err.code === 'INSUFFICIENT_BALANCE') {
       // The bank has already returned the money: record that, and leave the wallets to a person.
       await Order.updateOne({ _id: order._id, paymentStatus: 'completed' }, { $set: reversedFields });
-      await flagForReview(order, 'Card payment reversed at the bank, but the seller wallet could not cover it', result);
+      await flagForReview(order, 'Card payment reversed at the bank, but the seller wallet could not cover it', record);
+      notifyOrderEvent(order, 'refund_completed');
       return { outcome: 'review', order };
     }
     throw err;
   }
-  logger.info(`[Card] Order ${order._id} reversed (TRTYPE ${trtype}, RRN ${result.rrn}, INT_REF ${result.intRef})`);
+  logger.info(`[Card] Order ${order._id} reversed (TRTYPE ${record.trtype}, via ${record.source || 'callback'}, RRN ${order.gateway?.rrn}, INT_REF ${order.gateway?.intRef})`);
+  notifyOrderEvent(order, 'refund_completed');
   return { outcome: 'reversed', order };
 }
 
@@ -390,6 +422,7 @@ async function reconcileStaleCardOrders({ now = new Date() } = {}) {
       if (err instanceof AlreadyProcessed) continue;
       if (err instanceof StatusCheckUnsupported) {
         await flagForReview(order, 'No result from the bank; status check not available yet');
+        notifyOrderEvent(order, 'payment_review');
         summary.review += 1;
         continue;
       }
