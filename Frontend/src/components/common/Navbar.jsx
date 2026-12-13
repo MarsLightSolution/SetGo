@@ -17,7 +17,15 @@ import {
 
 // i18n imports
 import { useTranslation } from "react-i18next";
+import { checkSession, clearSession, SESSION_ENDED_EVENT } from "../../utils/authFetch";
 import i18n from "../../i18n"; 
+
+// One check per page load, even if the navbar remounts.
+let sessionCheck = null;
+const checkSessionOnce = () => {
+  if (!sessionCheck) sessionCheck = checkSession();
+  return sessionCheck;
+};
 
 const Navbar = () => {
   const { t } = useTranslation(); 
@@ -37,6 +45,17 @@ const Navbar = () => {
     if (storedName) {
       setUserName(storedName);
     }
+
+    // The saved name alone doesn't mean the session is alive: check once per page load and drop
+    // the name if the server says the session has ended (expired cookie, signed out elsewhere).
+    const onSessionEnded = () => setUserName("");
+    window.addEventListener(SESSION_ENDED_EVENT, onSessionEnded);
+    if (storedName) {
+      checkSessionOnce().then((result) => {
+        if (result === "expired") clearSession();
+      });
+    }
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, onSessionEnded);
   }, []);
 
   const handleLogout = async () => {
@@ -45,11 +64,8 @@ const Navbar = () => {
         method: "POST",
         credentials: "include",
       });
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userName");
-      localStorage.removeItem("userData");
-      setUserName("");
+      clearSession();
+      sessionCheck = null;
       navigate("/login");
     } catch (err) {
       console.error("Logout error:", err);

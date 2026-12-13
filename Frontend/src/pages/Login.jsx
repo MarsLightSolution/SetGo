@@ -6,7 +6,8 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { safeReturnPath } from "../utils/authFetch";
 import {
   showSuccessToast,
   showErrorToast,
@@ -23,6 +24,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -62,7 +64,8 @@ const Login = () => {
 
         showSuccessToast(t("login.successMessage")); // Translated
         setTimeout(() => {
-          window.location.href = "/";
+          // Back to the page that asked for a login (e.g. Advertise), else home.
+          window.location.href = safeReturnPath(location.state?.from);
         }, 1000);
       } else {
         showErrorToast(data?.error || data?.message || t("login.failedMessage")); // Translated fallback
