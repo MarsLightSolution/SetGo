@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const asyncHandler = require("../utils/asyncHandler");
 const User = require("../models/user");
 const logger = require('../utils/logger');
+const { setUserId } = require('../utils/requestContext');
 const { ERRORS } = require('../config/errors');
 
 const verifyToken = asyncHandler(async (req, res, next) => {
@@ -39,6 +40,7 @@ const verifyToken = asyncHandler(async (req, res, next) => {
   req.user = user.toObject();
   delete req.user.password;
   delete req.user.refreshTokens;
+  setUserId(req.user._id);
 
   logger.debug('[verifyToken] authenticated', { userId: req.user._id });
   next();

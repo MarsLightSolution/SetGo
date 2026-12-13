@@ -6,25 +6,8 @@ const Review = require("../models/review"); // ⚠️ CREATE THIS MODEL (schema 
 
 
 
-const winston = require("winston");
 
-const logger = winston.createLogger({
-  level: process.env.NODE_ENV === "production" ? "info" : "debug",
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.json()
-  ),
-  transports: [
-    new winston.transports.File({ filename: "logs/review-error.log", level: "error" }),
-    new winston.transports.File({ filename: "logs/review-combined.log" }),
-    new winston.transports.Console({
-      format: winston.format.combine(
-        winston.format.colorize(),
-        winston.format.simple()
-      ),
-    }),
-  ],
-});
+const logger = require('../utils/logger').child({ module: 'reviews' });
 
 
 // ============================================
@@ -242,7 +225,7 @@ exports.submitReview = async (req, res) => {
 
     // Validation
     if (!orderId || !rating || !buyerId) {
-      logger.warn(`${endpoint}: Missing required fields`, { body: req.body });
+      logger.warn(`${endpoint}: Missing required fields`, { orderId, hasRating: Boolean(rating), buyerId });
       return res.status(400).json({
         success: false,
         message: "Order ID, rating, and buyer ID are required",

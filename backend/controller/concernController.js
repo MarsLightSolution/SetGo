@@ -1,28 +1,11 @@
 const Concern = require("../models/concern");
 const Order = require("../models/Order");
 const User = require("../models/user"); // ✅ Make sure you have User model to fetch email
-const winston = require("winston");
 const nodemailer = require("nodemailer");
 const { emitToUser } = require('../utils/ioInstance');
 
 // ========= Winston Logger Setup =========
-const logger = winston.createLogger({
-  level: process.env.NODE_ENV === "production" ? "info" : "debug",
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.json()
-  ),
-  transports: [
-    new winston.transports.File({ filename: "logs/error.log", level: "error" }),
-    new winston.transports.File({ filename: "logs/combined.log" }),
-    new winston.transports.Console({
-      format: winston.format.combine(
-        winston.format.colorize(),
-        winston.format.simple()
-      ),
-    }),
-  ],
-});
+const logger = require('../utils/logger').child({ module: 'concerns' });
 
 // ========= Mail Transporter (for future use) =========
 const transporter = nodemailer.createTransport({

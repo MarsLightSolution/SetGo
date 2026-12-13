@@ -21,7 +21,7 @@ const sameId = (a, b) => a != null && b != null && String(a._id || a) === String
 const forbidden = (res) => res.status(403).json({ success: false, error: "Not allowed to access this order" });
 
 const placeOrder = async (req, res) => {
-  logger.debug('placeOrder called', { body: req.body });
+  logger.debug('placeOrder called', { fields: Object.keys(req.body || {}) });
   
   try {
     // Legacy flow (still used by the mobile app): the client pays via
