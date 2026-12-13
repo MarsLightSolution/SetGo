@@ -1,7 +1,7 @@
 // Refunds are started by an admin only (buyers and sellers ask through support).
 //   wallet order : money goes back seller -> buyer at once (REFUND_<order>), item restocked
-//   card / mixed : a reversal is sent to Azericard; the order is refunded when the bank confirms
-//                  (see requestCardReversal / applyReversalResult in cardPayments.js)
+//   card / mixed : a reversal is sent to Azericard; its answer "0" means reversed, and the order is
+//                  refunded at once (see requestCardReversal in cardPayments.js)
 // Buyer and seller are notified at every step.
 const Order = require('../models/Order');
 const Product = require('../models/product.model');
@@ -21,8 +21,11 @@ async function refundOrder(orderId, { reason = 'Refunded by SATGO', adminId } = 
 
   if (order.onlineAmount > 0) {
     const out = await requestCardReversal(String(order._id), { reason });
-    logger.info(`[Refund] Card reversal started by admin ${adminId} for order ${order._id}: ${reason}`);
-    return { orderId: String(order._id), mode: 'card', status: 'waiting_for_bank', bankResponse: out.response };
+    // The gateway answers at once (0 = reversed); see requestCardReversal.
+    const status = out.outcome === 'reversal_declined' ? 'declined'
+      : ['reversed', 'already_processed'].includes(out.outcome) ? 'refunded' : 'review';
+    logger.info(`[Refund] Card reversal by admin ${adminId} for order ${order._id}: ${out.outcome} (${reason})`);
+    return { orderId: String(order._id), mode: 'card', status, bankResponse: out.response };
   }
 
   const refundAmount = order.paidAmount || order.total;

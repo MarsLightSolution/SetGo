@@ -8,7 +8,8 @@ function AdminRoute({ children }) {
     return <Navigate to="/login" />;
   }
 
-  if (user.Role !== "admin") {
+  // The profile API returns `role`; `Role` is kept for older saved sessions.
+  if ((user.role || user.Role) !== "admin") {
     return <Navigate to="/" />; // send non-admins to home
   }
 

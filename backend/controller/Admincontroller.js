@@ -229,7 +229,9 @@ const refundOrder = async (req, res) => {
 };
 
 function messageFor(result) {
-  if (result.mode === "card") return "Card refund sent to the bank. The order is refunded once the bank confirms; buyer and seller are notified.";
+  if (result.mode === "card" && result.status === "refunded") return "Card payment reversed by the bank. The order is refunded; buyer and seller notified.";
+  if (result.mode === "card" && result.status === "declined") return "The bank did not accept the card refund. The order is still paid; you can try again.";
+  if (result.mode === "card") return "Card refund reversed at the bank but needs a manual check (see the order's review note).";
   if (result.mode === "wallet") return "Refunded to the buyer's wallet. Buyer and seller notified.";
   return "Order cancelled. Buyer and seller notified.";
 }
