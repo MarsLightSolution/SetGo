@@ -1,31 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import axiosInstance from './axiosInstance';
+import { checkSession, clearSession, hasSavedSession } from '../utils/authFetch';
 
+// Login / register: a logged-in user is sent home. With nothing saved there is no session to check.
 const PublicRoute = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(null);
+  const [status, setStatus] = useState(() => (hasSavedSession() ? null : 'expired'));
 
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const response = await axiosInstance.get('/protected'); // Endpoint to verify token
-        if (response.status === 200) {
-          setIsAuthenticated(true);
-        }
-      } catch (error) {
-        console.log(error);
-        setIsAuthenticated(false);
-      }
+    if (status !== null) return undefined;
+    let active = true;
+    checkSession().then((result) => {
+      if (!active) return;
+      if (result === 'expired') clearSession();
+      setStatus(result);
+    });
+    return () => {
+      active = false;
     };
+  }, [status]);
 
-    checkAuth();
-  }, []);
-
-  if (isAuthenticated === null) {
-    return <div>Loading...</div>; // Show a loader while checking
+  if (status === null) {
+    return <div>Loading...</div>;
   }
 
-  return isAuthenticated ? <Navigate to="/" /> : children;
+  return status === 'valid' ? <Navigate to="/" replace /> : children;
 };
 
 export default PublicRoute;
