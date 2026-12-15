@@ -18,6 +18,7 @@ import imageCompression from "browser-image-compression";
 
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n'; // Import i18n instance
+import { validateTitle, validatePrice, validatePostalCode } from '../../utils/adValidation';
 
 const EditForm = () => {
   const { t, i18n } = useTranslation();
@@ -155,28 +156,18 @@ const EditForm = () => {
     let updatedValue = type === "checkbox" ? checked : value;
     let newErrors = { ...errors };
 
-    if (name === "title") {
-      if (!updatedValue.trim()) newErrors.title = t("form.titleRequired");
-      else if (updatedValue.length > 24) newErrors.title = t("form.titleLengthError");
-      else delete newErrors.title;
-    }
-
-    if (name === "price") {
-      if (!updatedValue.trim()) newErrors.price = t("form.priceRequired");
-      else if (!/^\d+$/.test(updatedValue)) newErrors.price = t("form.priceNumbersOnly");
-      else delete newErrors.price;
-    }
-
-    if (name === "postalCode") {
-      if (!updatedValue.trim()) newErrors.postalCode = t("form.postalCodeRequired");
-      else if (!/^\d{4}$/.test(updatedValue)) newErrors.postalCode = t("form.postalCodeFormatError");
-      else delete newErrors.postalCode;
-    }
-
-    if (name === "name") {
-      if (!updatedValue.trim()) newErrors.name = t("form.nameRequired");
-      else if (!/^[A-Za-z\s]+$/.test(updatedValue)) newErrors.name = t("form.nameAlphabetOnly");
-      else delete newErrors.name;
+    // Same rules as the new-ad form and the server (utils/adValidation.js).
+    const check = {
+      title: () => validateTitle(updatedValue, t, 24),
+      price: () => validatePrice(updatedValue, t),
+      postalCode: () => validatePostalCode(updatedValue, t),
+      // Any letters, digits and spaces: usernames such as "rahul123" are valid names.
+      name: () => (String(updatedValue).trim() ? null : t("form.nameRequired")),
+    }[name];
+    if (check) {
+      const message = check();
+      if (message) newErrors[name] = message;
+      else delete newErrors[name];
     }
 
     setErrors(newErrors);
@@ -249,6 +240,20 @@ const EditForm = () => {
 const handleSubmit = async (e) => {
   e.preventDefault();
 
+  const submitErrors = {};
+  const titleError = validateTitle(formData.title, t, 24);
+  const priceError = validatePrice(formData.price, t);
+  const postalError = validatePostalCode(formData.postalCode, t);
+  if (titleError) submitErrors.title = titleError;
+  if (priceError) submitErrors.price = priceError;
+  if (postalError) submitErrors.postalCode = postalError;
+  if (!String(formData.name || "").trim()) submitErrors.name = t("form.nameRequired");
+  if (Object.keys(submitErrors).length) {
+    setErrors(submitErrors);
+    showErrorToast(t("form.fixFormErrors"));
+    return;
+  }
+
   try {
     const updatedData = new FormData();
 
@@ -302,7 +307,16 @@ const handleSubmit = async (e) => {
     navigate('/userinfo');
   } catch (err) {
     console.error("❌ Update error:", err);
-    showErrorToast(t("editForm.adUpdateError"));
+    // The server lists problems per field; show each next to its input.
+    const data = err.response?.data;
+    if (data?.errors && typeof data.errors === "object" && !Array.isArray(data.errors)) {
+      const serverErrors = {};
+      for (const [field, message] of Object.entries(data.errors)) {
+        serverErrors[field === "street" ? "streetNo" : field] = message;
+      }
+      setErrors(serverErrors);
+    }
+    showErrorToast(data?.message || t("editForm.adUpdateError"));
   }
 };
 

@@ -10,6 +10,14 @@ const logger = require("../utils/logger");
 const fs = require("fs");
 const path = require("path");
 const axios = require("axios");
+const {
+  validateProductInput,
+  uploadedPictures,
+  checkPictures,
+  removeUploadedFiles,
+  lookupPostalCode,
+  DEFAULT_COORDINATES,
+} = require("../utils/productValidation");
 require("dotenv").config();
 
 // SECURITY: who may change a product — its owner, or an admin.
@@ -32,151 +40,38 @@ const assertOwnShop = async (shopId, ownerId, req) => {
 };
 const escapeRegexText = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const addProduct = asyncHandler(async (req, res) => {
-  const {
-    user,
-    title,
-    category,
-    price,
-    condition,
-    description,
-    postalCode,
-    streetNo,
-    name,
-    termsAccepted,
-    offerType,
-    showFullAddress,
-    subscribe,
-    isBuy,
-    isSell,
-    quantity,
-    latitude,
-    longitude,
-    inputLanguage,
-    shop,           // ✅ NEW: Shop ID (optional)
-    listingType,    // ✅ NEW: "individual" or "shop"
-  } = req.body;
+// Reply 400 with every field problem at once; uploaded files are removed by the caller.
+const rejectInvalid = (errors) => {
+  const fields = Object.keys(errors);
+  throw new ApiError(400, errors[fields[0]], errors);
+};
 
-  logger.info(`[AddProduct] Request body received`, { body: req.body });
-
-  logger.debug('AddProduct request body', { body: req.body });
-  
-  if (!termsAccepted) {
-    logger.warn(`[AddProduct] Terms not accepted`);
-    throw new ApiError(400, "You must accept the terms and conditions.");
+// Removes the files multer saved when the request fails, so rejected posts leave
+// nothing behind in uploads/.
+const withUploadCleanup = (handler) => asyncHandler(async (req, res, next) => {
+  try {
+    await handler(req, res, next);
+  } catch (error) {
+    removeUploadedFiles(req);
+    throw error;
   }
+});
 
-  // if (!req.user?._id) throw new ApiError(401, "User authentication required.");
-  // console.log(req.files);
-  
-  const picturesRaw = Array.isArray(req.files?.pictures)
-    ? req.files.pictures
-    : req.files?.pictures
-    ? [req.files.pictures]
-    : [];
+// Text sent as "Lamp" or { en: "Lamp" } -> "Lamp".
+const plainText = (value) => (typeof value === "string" ? value.trim() : String(value?.en || Object.values(value || {})[0] || "").trim());
 
-  if (!picturesRaw.length)
-    throw new ApiError(400, "At least one picture is required.");
+const addProduct = withUploadCleanup(async (req, res) => {
+  const { user, shop, listingType, showFullAddress, subscribe, isBuy, isSell, offerType } = req.body;
 
-  if (picturesRaw.length > 20)
-    throw new ApiError(400, "You can upload a maximum of 20 pictures.");
+  logger.info("[AddProduct] Request received", { fields: Object.keys(req.body || {}), files: uploadedPictures(req).length });
 
-  // if (!latitude || !longitude) {
-  //   logger.warn(`[AddProduct] Missing latitude or longitude`);
-  //   throw new ApiError(400, "Location coordinates are required.");
-  // }
-
-  // Azerbaijan postal codes are 4 digits (e.g. 1000 or AZ1000)
-  const normalizedPostalCode = String(postalCode || "").trim().toUpperCase().replace(/^AZ[\s-]*/, "");
-  if (!/^\d{4}$/.test(normalizedPostalCode)) {
-    throw new ApiError(400, "Postal code must be a 4-digit Azerbaijan postal code.");
-  }
-
-  const validatePostalCodeWithGoogle = async (postalCode) => {
-    try {
-      const response = await axios.get("https://maps.googleapis.com/maps/api/geocode/json", {
-        params: {
-          address: postalCode,
-          // Azerbaijan only
-          components: "country:AZ",
-          region: "az",
-          key: process.env.GOOGLE_MAPS_API_KEY,
-        },
-      });
-
-      const results = response.data.results || [];
-      // Double-check every accepted result really is in Azerbaijan
-      // Google falls back to a country-level result for unknown codes, so
-      // require an actual postal_code match inside Azerbaijan.
-      return results.some(
-        (r) =>
-          r.types?.includes("postal_code") &&
-          (r.address_components || []).some(
-            (c) => c.types?.includes("country") && c.short_name === "AZ"
-          )
-      );
-    } catch (error) {
-      logger.error("[PostalCodeValidation] Failed to validate postal code", { error: error.message });
-      return false;
-    }
-  };
-
-  const isPostalValid = await validatePostalCodeWithGoogle(normalizedPostalCode);
-  if (!isPostalValid) {
-    logger.warn(`[AddProduct] Invalid or unknown postal code: ${postalCode}`);
-    throw new ApiError(400, "Invalid or unknown postal code.");
-  }
-
-  const pictures = picturesRaw.map(f => f.path.replace(/\\/g, "/"));
-  logger.info(`[AddProduct] Pictures processed`, { count: pictures.length });
-
-  const targetLanguages = ["en", "az", "ru"];
-  const sourceLanguage = targetLanguages.includes(inputLanguage) ? inputLanguage : "en";
-
-
-  const translateText = async (text, targetLang) => {
-    if (targetLang === sourceLanguage) {
-      return text;
-    }
-    try {
-      const response = await axios.post(
-        "https://translation.googleapis.com/language/translate/v2",
-        {
-          q: text,
-          target: targetLang,
-          format: "text",
-          source: sourceLanguage,
-        },
-        {
-          params: {
-            key: process.env.GOOGLE_MAPS_API_KEY,
-          },
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      const translated = response.data.data.translations[0].translatedText;
-      return translated;
-    } catch (error) {
-      logger.warn(
-        `[Translation] Failed to translate "${text}" from ${sourceLanguage} to ${targetLang}. Using fallback (original text).`,
-        { error: error.message }
-      );
-      return text;
-    }
-  };
-
-  const productTitle = {};
-  const productCategory = {};
-  const productDescription = {};
-  const productName = {};
-
-  for (const lang of targetLanguages) {
-    productTitle[lang] = await translateText(title, lang);
-    productCategory[lang] = await translateText(category, lang);
-    productDescription[lang] = await translateText(description, lang);
-    productName[lang] = await translateText(name, lang);
+  // 1. Check everything before any paid Google call.
+  const { errors, value } = validateProductInput(req.body);
+  const picturesRaw = uploadedPictures(req);
+  checkPictures(errors, picturesRaw, { required: true });
+  if (Object.keys(errors).length) {
+    logger.warn("[AddProduct] Rejected", { errors });
+    rejectInvalid(errors);
   }
 
   // SECURITY: the owner is the logged-in user, never a "user" id from the body.
@@ -192,33 +87,81 @@ const addProduct = asyncHandler(async (req, res) => {
     validShopId = shop;
   }
 
+  // 2. Postal code: format is already checked. Google is only used to place the ad
+  // on the map when the browser sent no location; an unknown code is accepted.
+  let coordinates = value.coordinates;
+  if (!coordinates) {
+    const postal = await lookupPostalCode(value.postalCode);
+    coordinates = postal.coordinates || DEFAULT_COORDINATES;
+  }
+
+  const pictures = picturesRaw.map((f) => f.path.replace(/\\/g, "/"));
+
+  // 3. Translate the text fields into all languages (in parallel).
+  const targetLanguages = ["en", "az", "ru"];
+  const sourceLanguage = value.inputLanguage;
+
+  const translateText = async (text, targetLang) => {
+    if (targetLang === sourceLanguage) {
+      return text;
+    }
+    try {
+      const response = await axios.post(
+        "https://translation.googleapis.com/language/translate/v2",
+        { q: text, target: targetLang, format: "text", source: sourceLanguage },
+        { params: { key: process.env.GOOGLE_MAPS_API_KEY }, headers: { "Content-Type": "application/json" }, timeout: 10000 }
+      );
+      return response.data.data.translations[0].translatedText;
+    } catch (error) {
+      logger.warn(
+        `[Translation] Failed to translate from ${sourceLanguage} to ${targetLang}. Using the original text.`,
+        { error: error.message }
+      );
+      return text;
+    }
+  };
+  const translateAll = async (text) => {
+    const translated = await Promise.all(targetLanguages.map((lang) => translateText(text, lang)));
+    return Object.fromEntries(targetLanguages.map((lang, i) => [lang, translated[i]]));
+  };
+
+  const [productTitle, productCategory, productDescription] = await Promise.all([
+    translateAll(plainText(req.body.title)),
+    translateAll(plainText(req.body.category)),
+    translateAll(plainText(req.body.description)),
+  ]);
+  // A person's name is not translated.
+  const sellerName = plainText(req.body.name || "") || req.user.username || "Seller";
+  const productName = { en: sellerName, az: sellerName, ru: sellerName };
+
+  const quantity = value.quantity;
   const product = await Product.create({
     title: productTitle,
     category: productCategory,
-    price: Number(price),
+    price: value.price,
     description: productDescription,
-    condition: condition || "",
+    condition: value.condition,
     pictures,
     location: {
       type: "Point",
-      coordinates: [Number(longitude), Number(latitude)],
+      coordinates: [coordinates.longitude, coordinates.latitude],
     },
-    postalCode: normalizedPostalCode,
-    street: streetNo || "",
+    postalCode: value.postalCode,
+    street: value.street || "",
     name: productName,
-    termsAccepted: termsAccepted === "true" || termsAccepted === true,
+    termsAccepted: true,
     offerType,
     showFullAddress: showFullAddress === "true" || showFullAddress === true,
     subscribe: subscribe === "true" || subscribe === true,
     isBuy: isBuy === "true" || isBuy === true,
     isSell: isSell === "true" || isSell === true,
-    quantity: Number(quantity) || 1, // ✅ NEW: Default to 1 if not provided
+    quantity,
     owner: ownerId,
-    shop: validShopId,                                // ✅ NEW: Add shop reference
-    listingType: validShopId ? "shop" : "individual", // ✅ NEW: Set listing type
+    shop: validShopId,
+    listingType: validShopId ? "shop" : "individual",
   });
+  logger.info("[AddProduct] Created", { productId: product._id, pictures: pictures.length, shopId: validShopId });
 
-  // ✅ NEW: Update shop's totalProducts count
   if (validShopId) {
     await Shop.findByIdAndUpdate(validShopId, {
       $inc: { totalProducts: 1 }
@@ -226,15 +169,14 @@ const addProduct = asyncHandler(async (req, res) => {
     logger.info(`[AddProduct] Updated shop totalProducts`, { shopId: validShopId });
   }
 
-  const userId = req.user;
   const pushObject = {};
 
   if (product.isBuy) {
     pushObject.buy = {
       productId: product._id,
       purchasedAt: new Date(),
-      quantity: Number(quantity || 1),
-      price: Number(price),
+      quantity,
+      price: value.price,
     };
   }
 
@@ -242,14 +184,14 @@ const addProduct = asyncHandler(async (req, res) => {
     pushObject.sell = {
       productId: product._id,
       listedAt: new Date(),
-      quantity: Number(quantity || 1),
-      price: Number(price),
+      quantity,
+      price: value.price,
       isSold: false,
     };
   }
 
   if (Object.keys(pushObject).length) {
-    await User.findByIdAndUpdate(userId, { $push: pushObject }, { new: true });
+    await User.findByIdAndUpdate(ownerId, { $push: pushObject }, { new: true });
   }
 
   res
@@ -597,7 +539,7 @@ const deleteProduct = asyncHandler(async (req, res) => {
     product.pictures.forEach((imgPath) => {
       const fullPath = path.join(__dirname, "..", imgPath);
       fs.unlink(fullPath, (err) => {
-        if (err) console.error("Failed to delete image:", fullPath, err);
+        if (err) logger.warn('Failed to delete image', { path: fullPath, error: err.message });
       });
     });
   }
@@ -609,7 +551,7 @@ const deleteProduct = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, null, "Product deleted successfully."));
 });
 
-const updateProduct = asyncHandler(async (req, res) => {
+const updateProduct = withUploadCleanup(async (req, res) => {
   const { id } = req.params;
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -625,29 +567,33 @@ const updateProduct = asyncHandler(async (req, res) => {
   const {
     title,
     category,
-    price,
-    condition,
     description,
-    postalCode,
-    street,
     name,
     isBuy,
     isSell,
-    quantity,
-    latitude,
-    longitude,
-    termsAccepted,
     shop,           // ✅ NEW: Allow updating shop
-    listingType,    // ✅ NEW: Allow updating listing type
   } = req.body;
 
+  // Only the fields that were sent are checked.
+  const { errors, value } = validateProductInput(req.body, { partial: true });
+  const picturesRaw = uploadedPictures(req);
+  checkPictures(errors, picturesRaw, { required: false });
+  if (Object.keys(errors).length) {
+    logger.warn("[UpdateProduct] Rejected", { productId: id, errors });
+    rejectInvalid(errors);
+  }
+
   // ✅ Multilingual fields (merge or update en)
-  const updateMultilingual = (field, value) => {
-    if (value !== undefined) {
-      if (typeof value === "string") {
-        product[field].en = value;
-      } else if (typeof value === "object") {
-        product[field] = { ...product[field].toObject?.() || product[field], ...value };
+  const updateMultilingual = (field, input) => {
+    if (input !== undefined && input !== "") {
+      if (typeof input === "string") {
+        product[field].en = input.trim();
+      } else if (typeof input === "object") {
+        const allowed = {};
+        for (const lang of ["en", "az", "ru"]) {
+          if (typeof input[lang] === "string") allowed[lang] = input[lang].trim();
+        }
+        product[field] = { ...product[field].toObject?.() || product[field], ...allowed };
       }
     }
   };
@@ -657,60 +603,31 @@ const updateProduct = asyncHandler(async (req, res) => {
   updateMultilingual("description", description);
   updateMultilingual("name", name);
 
-  // ✅ Scalars
-  if (price !== undefined && !isNaN(price)) {
-    product.price = Number(price);
-  }
-  if (condition) {
-    product.condition = condition;
-  }
+  // ✅ Scalars (already parsed and checked)
+  if (value.price !== undefined) product.price = value.price;
+  if (value.condition !== undefined) product.condition = value.condition;
+  if (value.quantity !== undefined) product.quantity = value.quantity;
 
-  // ✅ Quantity
-  if (quantity !== undefined && !isNaN(quantity)) {
-    product.quantity = Number(quantity);
-  }
-
-  // ✅ Pictures
-  const picturesRaw = Array.isArray(req.files?.pictures)
-    ? req.files.pictures
-    : req.files?.pictures
-    ? [req.files.pictures]
-    : [];
-
+  // ✅ Pictures: replace the set; old files are removed only after the save succeeds.
+  let oldPictures = [];
   if (picturesRaw.length > 0) {
-    if (picturesRaw.length > 8) {
-      throw new ApiError(400, "You can upload a maximum of 8 pictures.");
-    }
-
-    // delete old images
-    if (product.pictures?.length) {
-      product.pictures.forEach((imgPath) => {
-        const fullPath = path.join(__dirname, "..", imgPath);
-        fs.unlink(fullPath, (err) => {
-          if (err) console.error("Error deleting old image:", fullPath, err);
-        });
-      });
-    }
-
+    oldPictures = product.pictures || [];
     product.pictures = picturesRaw.map((file) =>
       file.path.replace(/\\/g, "/")
     );
   }
 
   // ✅ Location
-  if (latitude && longitude) {
+  if (value.coordinates) {
     product.location = {
       type: "Point",
-      coordinates: [Number(longitude), Number(latitude)],
+      coordinates: [value.coordinates.longitude, value.coordinates.latitude],
     };
   }
-  if (postalCode) product.postalCode = postalCode;
-  if (street) product.street = street;
+  if (value.postalCode !== undefined) product.postalCode = value.postalCode;
+  if (value.street !== undefined) product.street = value.street;
 
   // ✅ Flags (convert to boolean properly)
-  if (termsAccepted !== undefined) {
-    product.termsAccepted = termsAccepted === "true" || termsAccepted === true;
-  }
   if (isBuy !== undefined) {
     product.isBuy = isBuy === "true" || isBuy === true;
   }
@@ -746,8 +663,17 @@ const updateProduct = asyncHandler(async (req, res) => {
   try {
     product = await product.save();
   } catch (err) {
-    console.error("Mongoose Save Error:", err);
-    throw new ApiError(400, err.message || "Failed to update product");
+    if (err.name !== "ValidationError") throw err;
+    const fieldErrors = Object.fromEntries(Object.entries(err.errors || {}).map(([field, e]) => [field.split(".")[0], e.message]));
+    logger.warn("[UpdateProduct] Save rejected", { productId: id, errors: fieldErrors });
+    rejectInvalid(Object.keys(fieldErrors).length ? fieldErrors : { product: "Failed to update product." });
+  }
+
+  for (const imgPath of oldPictures) {
+    const fullPath = path.join(__dirname, "..", imgPath);
+    fs.unlink(fullPath, (err) => {
+      if (err) logger.warn("Failed to delete old image", { path: fullPath, error: err.message });
+    });
   }
 
   res

@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { uploadPictures } = require("../middlewares/multer.middleware.js");
+const { uploadPictures, handleUpload } = require("../middlewares/multer.middleware.js");
 const verifyJWT = require("../middlewares/auth.middlewares.js");
 const { createProductLimiter, uploadLimiter } = require("../middlewares/rateLimiter.middleware");
 const {
@@ -22,9 +22,9 @@ router.post("/add",
   verifyJWT,
   createProductLimiter,
   uploadLimiter,
-  uploadPictures.fields([
+  handleUpload(uploadPictures.fields([
     { name: "pictures", maxCount: 8 }
-  ]),
+  ])),
   addProduct
 );
 
@@ -50,7 +50,7 @@ router.put(
   "/product/:id",
   verifyJWT,
   uploadLimiter,
-  uploadPictures.fields([{ name: "pictures", maxCount: 8}]),
+  handleUpload(uploadPictures.fields([{ name: "pictures", maxCount: 8 }])),
   updateProduct
 );
 
