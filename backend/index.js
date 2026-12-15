@@ -185,13 +185,21 @@ app.use((err, req, res, next) => {
 
   // Default error response
   const statusCode = err.statusCode || err.status || 500;
-  const message = process.env.NODE_ENV === 'production'
-    ? 'Internal Server Error'
-    : err.message;
+  // 4xx messages are written for the user (e.g. "Postal code must be 4 digits"), so
+  // they are always sent. Only 5xx details are hidden in production.
+  const isClientError = statusCode >= 400 && statusCode < 500;
+  const message = isClientError || process.env.NODE_ENV !== 'production'
+    ? err.message
+    : 'Internal Server Error';
+  const fieldErrors = isClientError && err.errors && typeof err.errors === 'object' && !Array.isArray(err.errors)
+    ? err.errors
+    : undefined;
 
   res.status(statusCode).json({
-    error: 'Server Error',
+    success: false,
+    error: isClientError ? 'Request Error' : 'Server Error',
     message: message,
+    ...(fieldErrors && { errors: fieldErrors }),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 });

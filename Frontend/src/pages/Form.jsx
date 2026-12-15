@@ -25,11 +25,13 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import imageCompression from "browser-image-compression";
 import heic2any from "heic2any";
+import { validateAdForm } from "../utils/adValidation";
 
 const Form = () => {
   const { t } = useTranslation();
 
   const maxDescriptionLength = 1000;
+  const maxTitleLength = 24;
   const fileInputRef = useRef(null);
 
   const username = localStorage.getItem("userName");
@@ -143,6 +145,8 @@ const Form = () => {
     const updatedValue =
       type === "checkbox" ? checked : type === "file" ? files : value;
     let newErrors = { ...errors };
+    // Editing a field clears its old error (shown again on submit if still wrong).
+    delete newErrors[name];
 
     if (name === "pictures" && files) {
       const filesArray = Array.from(files);
@@ -253,54 +257,19 @@ const Form = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Validation
-    const currentErrors = {};
-    if (!formData.title.trim()) currentErrors.title = t("Title is required");
-    if (formData.title.length > 24)
-      currentErrors.title = t("Title cannot exceed 24 characters");
-    if (!formData.category.trim())
-      currentErrors.category = t("Category is required");
-    if (!formData.price.trim()) currentErrors.price = t("Price is required");
-    else if (!/^\d+$/.test(formData.price))
-      currentErrors.price = t("Price must be a number");
-    if (!formData.description.trim())
-      currentErrors.description = t("Description is required");
-    if (!formData.postalCode.trim())
-      currentErrors.postalCode = t("Postal Code is required");
-    else if (!/^\d{4}$/.test(formData.postalCode))
-      currentErrors.postalCode = t("Invalid Postal Code format");
-    if (formData.location.length > 50)
-      currentErrors.location = t("Location cannot exceed 50 characters");
-    if (!/^[A-Za-z\s]+$/.test(formData.name))
-      currentErrors.name = t("Name must contain only alphabets");
-
-    // ✅ NEW: Quantity validation
-    if (!formData.quantity || formData.quantity < 1) {
-      currentErrors.quantity = t("Quantity must be at least 1") || "Quantity must be at least 1";
-    } else if (formData.quantity > 10000) {
-      currentErrors.quantity = t("Quantity cannot exceed 10,000 units") || "Quantity cannot exceed 10,000 units";
-    }
-
-    // Quantity validation
-    if (!formData.quantity || formData.quantity < 1) {
-      currentErrors.quantity = t("form.quantityMinError");
-    } else if (formData.quantity > 10000) {
-      currentErrors.quantity = t("form.quantityMaxError");
-    }
+    // Validation (same rules as the server: backend/utils/productValidation.js)
+    const currentErrors = validateAdForm(formData, t, {
+      maxTitle: maxTitleLength,
+      maxDescription: maxDescriptionLength,
+    });
 
     setErrors(currentErrors);
     if (Object.keys(currentErrors).length > 0) {
-      showErrorToast(t("Please fix the errors in the form"));
-      return;
-    }
-
-    if (!formData.termsAccepted) {
-      showErrorToast(t("Please accept the terms and conditions"));
-      return;
-    }
-
-    if (formData.pictures.length === 0) {
-      showErrorToast(t("Please upload at least one picture"));
+      showErrorToast(
+        currentErrors.termsAccepted ||
+          currentErrors.pictures ||
+          t("form.fixFormErrors")
+      );
       return;
     }
 
@@ -375,6 +344,14 @@ const Form = () => {
         setIsBulkListing(false); // ✅ NEW: Reset bulk listing toggle
         if (fileInputRef.current) fileInputRef.current.value = null;
       } else {
+        // The server lists problems per field; show each next to its input.
+        if (data.errors && typeof data.errors === "object" && !Array.isArray(data.errors)) {
+          const serverErrors = {};
+          for (const [field, message] of Object.entries(data.errors)) {
+            serverErrors[field === "street" ? "streetNo" : field] = message;
+          }
+          setErrors(serverErrors);
+        }
         showErrorToast(data.message || t("Something went wrong"));
       }
     } catch (error) {
@@ -582,6 +559,8 @@ const Form = () => {
                 name="condition"
                 value={formData.condition}
                 onChange={handleChange}
+                error={!!errors.condition}
+                helperText={errors.condition}
                 fullWidth
               >
                 <MenuItem value="New">{t("form.conditionNew")}</MenuItem>
@@ -643,6 +622,9 @@ const Form = () => {
                     </span>
                   </label>
                 </div>
+                {errors.pictures && (
+                  <p className="text-sm text-red-600 mt-2">{errors.pictures}</p>
+                )}
 
                 {loading && (
                   <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/10 rounded-lg">
@@ -722,7 +704,8 @@ const Form = () => {
               name="streetNo"
               value={formData.streetNo}
               onChange={handleChange}
-              helperText={t("Enter street number")}
+              error={!!errors.streetNo}
+              helperText={errors.streetNo || t("Enter street number")}
               fullWidth
             />
             <FormControlLabel
