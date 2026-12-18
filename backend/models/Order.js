@@ -157,6 +157,17 @@ const orderSchema = new mongoose.Schema(
       callbackAt: { type: Date, default: null },
     },
 
+    // Escrow: the buyer's money sits in the platform wallet until it is released to the seller
+    // after delivery (see services/escrow.js). null = paid before escrow existed (seller paid at once).
+    escrow: {
+      status: { type: String, enum: ['held', 'released', 'refunded', null], default: null },
+      heldAt: { type: Date, default: null },
+      releasedAt: { type: Date, default: null },
+      refundedAt: { type: Date, default: null },
+    },
+    deliveryApprovedAt: { type: Date, default: null },
+    fundsReleasedAt: { type: Date, default: null },
+
     // ⭐ NEW: Cancellation tracking
     cancelledAt: {
       type: Date,

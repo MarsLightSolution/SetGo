@@ -731,6 +731,7 @@
   },
   "payment": {
     "onlinePaymentUnavailable": "Card payments are not available yet. Please pay the full amount from your wallet balance.",
+    "priceChanged": "The price of this item has changed to ₼{{price}}. Please check the new price and try again.",
     "incompleteCheckoutDetails": "Please complete your name, email, address, city and postal code in your profile before checking out.",
     "processingPayment": "Processing payment...",
     "paymentSuccessful": "Payment Successful!",

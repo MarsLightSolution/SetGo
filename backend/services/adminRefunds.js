@@ -1,5 +1,7 @@
 // Refunds are started by an admin only (buyers and sellers ask through support).
-//   wallet order : money goes back seller -> buyer at once (REFUND_<order>), item restocked
+//   wallet order : money goes back to the buyer at once (REFUND_<order>) from the wallet holding it:
+//                  the platform while in escrow, the seller for orders paid before escrow.
+//                  The item is restocked only if it had not been shipped yet.
 //   card / mixed : a reversal is sent to Azericard; its answer "0" means reversed, and the order is
 //                  refunded at once (see requestCardReversal in cardPayments.js)
 // Buyer and seller are notified at every step.
@@ -9,6 +11,7 @@ const logger = require('../utils/logger');
 const { WalletError, withTransaction, transfer } = require('./walletLedger');
 const { requestCardReversal } = require('./cardPayments');
 const { notifyOrderEvent } = require('./orderNotifications');
+const { fundsHolder, isHeld, wasShipped } = require('./escrow');
 
 async function refundOrder(orderId, { reason = 'Refunded by SATGO', adminId } = {}) {
   const order = await Order.findById(orderId);
@@ -29,6 +32,7 @@ async function refundOrder(orderId, { reason = 'Refunded by SATGO', adminId } = 
   }
 
   const refundAmount = order.paidAmount || order.total;
+  const holder = fundsHolder(order);
   try {
     await withTransaction(async (session) => {
       const updated = await Order.updateOne(
@@ -37,20 +41,31 @@ async function refundOrder(orderId, { reason = 'Refunded by SATGO', adminId } = 
           $set: {
             paymentStatus: 'refunded', status: 'cancelled', cancelledAt: new Date(), cancellationReason: reason,
             'paymentMetadata.refund': { by: adminId ? String(adminId) : null, reason, amount: refundAmount, at: new Date() },
+            ...(isHeld(order) && { 'escrow.status': 'refunded', 'escrow.refundedAt': new Date() }),
           },
         },
         { session }
       );
       if (updated.modifiedCount !== 1) throw new WalletError('ALREADY_REFUNDED', 'This order was already refunded', 409);
-      await transfer({
-        senderId: order.sellerId, receiverId: order.buyerId, amount: refundAmount,
-        transactionId: `REFUND_${order._id}`, description: `Refund for order ${order._id}`,
-        referenceId: String(order._id), type: 'refund', source: 'purchase',
-      }, session);
-      await Product.updateOne({ _id: order.productId }, { $inc: { quantity: 1 } }, { session });
+      // The platform account buying its own listing: nothing moved, so nothing to move back.
+      if (String(holder) !== String(order.buyerId)) {
+        await transfer({
+          senderId: holder, receiverId: order.buyerId, amount: refundAmount,
+          transactionId: `REFUND_${order._id}`, description: `Refund for order ${order._id}`,
+          referenceId: String(order._id), type: 'refund', source: 'purchase',
+        }, session);
+      }
+      if (!wasShipped(order)) {
+        await Product.updateOne({ _id: order.productId }, { $inc: { quantity: 1 } }, { session });
+      }
     });
   } catch (err) {
     if (err instanceof WalletError && err.code === 'INSUFFICIENT_BALANCE') {
+      if (isHeld(order)) {
+        // Escrowed money missing from the platform wallet: something moved it; needs a person.
+        logger.error(`[Refund] Platform (escrow) wallet cannot cover the refund of order ${order._id} (₼${refundAmount})`);
+        throw new WalletError('PLATFORM_BALANCE_TOO_LOW', 'The platform wallet does not hold enough to refund this order. Check the escrow balance.', 409);
+      }
       throw new WalletError('SELLER_BALANCE_TOO_LOW', 'The seller wallet does not hold enough to refund this order', 409);
     }
     throw err;

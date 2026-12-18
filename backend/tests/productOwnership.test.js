@@ -20,6 +20,7 @@ process.env.ACCESS_TOKEN_SECRET = 'test-access-secret-'.repeat(3);
 const User = require('../models/user');
 const Product = require('../models/product.model');
 const Shop = require('../models/Shop');
+const Order = require('../models/Order');
 
 let replSet;
 let app;
@@ -69,6 +70,28 @@ describe('changing an ad', () => {
     expect(await Product.exists({ _id: p._id })).toBeTruthy();
     expect((await request(app).delete(`/api/products/product/${p._id}`).set('Authorization', tokenFor(owner))).status).toBe(200);
     expect(await Product.exists({ _id: p._id })).toBeFalsy();
+  });
+
+  test('delete: refused while an order for the item is in progress, allowed once it is closed', async () => {
+    const owner = await makeUser();
+    const buyer = await makeUser();
+    const p = await makeProduct(owner);
+    const order = await Order.create({
+      buyerId: buyer._id, sellerId: owner._id, productId: p._id, total: 10, status: 'paid', paymentStatus: 'completed',
+      checkoutDetails: { name: 'B', email: 'b@example.com', address: 'a', city: 'Baku', pincode: '1000' },
+    });
+    const del = () => request(app).delete(`/api/products/product/${p._id}`).set('Authorization', tokenFor(owner));
+
+    for (const state of [{ status: 'paid' }, { status: 'shipped' }, { status: 'pending', paymentStatus: 'processing' }]) {
+      await Order.updateOne({ _id: order._id }, { $set: { paymentStatus: 'completed', ...state } });
+      const res = await del();
+      expect(res.status).toBe(409);
+      expect(res.body.message).toMatch(/order in progress/);
+    }
+    expect(await Product.exists({ _id: p._id })).toBeTruthy();
+
+    await Order.updateOne({ _id: order._id }, { $set: { status: 'released', paymentStatus: 'completed' } });
+    expect((await del()).status).toBe(200);
   });
 
   test('update: stranger cannot change the price', async () => {

@@ -156,6 +156,8 @@ const PaymentDialog = ({
     const payload = {
       productId: product._id,
       walletDeduction: walletAmountToUse,
+      // The server refuses if the seller changed the price since this screen was opened.
+      expectedPrice: price,
       lang: i18n.language,
       checkoutDetails: {
         name: user.fullName,
@@ -188,6 +190,8 @@ const PaymentDialog = ({
         setErrorMessage(
           data.code === "ONLINE_PAYMENT_UNAVAILABLE"
             ? t("payment.onlinePaymentUnavailable")
+            : data.code === "PRICE_CHANGED"
+              ? t("payment.priceChanged", { price: data.price })
             : data.code === "INCOMPLETE_CHECKOUT_DETAILS"
               ? t("payment.incompleteCheckoutDetails")
               : data.message || t("payment.paymentFailed")

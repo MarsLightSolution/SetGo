@@ -19,6 +19,7 @@ const Notification = require('../models/Notification');
 
 let replSet;
 let app;
+let platform;
 
 const checkoutDetails = { name: 'Buyer', email: 'buyer@example.com', address: '1 Main St', city: 'Baku', pincode: 'AZ1000' };
 
@@ -48,6 +49,11 @@ beforeAll(async () => {
   app.use('/api/transaction', require('../Routes/transaction.route'));
   app.use('/Orders', require('../Routes/Order'));
   app.use('/', require('../Routes/Admin'));
+
+  // Escrow wallet: buyers' money waits here until delivery.
+  platform = await User.create({
+    _id: process.env.Admin_Id, email: 'platform@example.com', username: 'platform', password: 'x'.repeat(12), walletBalance: 0,
+  });
 }, 120000);
 
 afterAll(async () => {
@@ -56,10 +62,11 @@ afterAll(async () => {
 });
 
 describe('POST /api/payments/initiate', () => {
-  test('wallet checkout moves money, creates a paid order, ledgers it and reserves the item', async () => {
+  test('wallet checkout: money held in escrow (not paid to the seller yet), paid order, ledgered, item reserved', async () => {
     const seller = await makeUser(0);
     const buyer = await makeUser(100);
     const product = await makeProduct(seller, 50);
+    const platformBefore = await balance(platform);
 
     const res = await request(app).post('/api/payments/initiate').set('Authorization', tokenFor(buyer))
       .send({ productId: product._id, walletDeduction: 50, checkoutDetails });
@@ -68,11 +75,14 @@ describe('POST /api/payments/initiate', () => {
     expect(res.body.completed).toBe(true);
     const order = await Order.findById(res.body.data.orderId);
     expect(order).toMatchObject({ status: 'paid', paymentStatus: 'completed', paymentMethod: 'wallet', paidAmount: 50 });
+    expect(order.escrow.status).toBe('held');
     expect(await balance(buyer)).toBe(50);
-    expect(await balance(seller)).toBe(50);
+    expect(await balance(seller)).toBe(0);
+    expect(await balance(platform)).toBe(platformBefore + 50);
     const txn = await Transaction.findOne({ transactionId: order.transactionId });
     expect(txn).toMatchObject({ amount: 50, paymentMode: 'Wallet', status: 'success' });
     expect(String(txn.senderId)).toBe(String(buyer._id));
+    expect(String(txn.receiverId)).toBe(String(platform._id));
     expect((await Product.findById(product._id)).quantity).toBe(0);
   });
 
@@ -124,14 +134,45 @@ describe('POST /api/payments/initiate', () => {
     const a = await makeUser(100);
     const b = await makeUser(100);
     const product = await makeProduct(seller, 50, 1);
+    const platformBefore = await balance(platform);
 
     const results = await Promise.all([a, b].map((u) =>
       request(app).post('/api/payments/initiate').set('Authorization', tokenFor(u))
         .send({ productId: product._id, walletDeduction: 50, checkoutDetails })));
 
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
-    expect(await balance(seller)).toBe(50);
+    expect(await balance(platform)).toBe(platformBefore + 50);
     expect((await balance(a)) + (await balance(b))).toBe(150);
+  });
+
+  test('the price changed since the buyer saw it: refused with the new price, nothing written', async () => {
+    const seller = await makeUser(0);
+    const buyer = await makeUser(100);
+    const product = await makeProduct(seller, 50);
+
+    const res = await request(app).post('/api/payments/initiate').set('Authorization', tokenFor(buyer))
+      .send({ productId: product._id, walletDeduction: 45, expectedPrice: 45, checkoutDetails });
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: 'PRICE_CHANGED', price: 50 });
+    expect(await balance(buyer)).toBe(100);
+    expect((await Product.findById(product._id)).quantity).toBe(1);
+
+    const ok = await request(app).post('/api/payments/initiate').set('Authorization', tokenFor(buyer))
+      .send({ productId: product._id, walletDeduction: 50, expectedPrice: '50.00', checkoutDetails });
+    expect(ok.status).toBe(200);
+  });
+
+  test('the platform (escrow) account cannot pay from its wallet', async () => {
+    const seller = await makeUser(0);
+    const product = await makeProduct(seller, 5);
+    await User.updateOne({ _id: platform._id }, { $inc: { walletBalance: 5 } });
+    const before = await balance(platform);
+    const res = await request(app).post('/api/payments/initiate').set('Authorization', tokenFor(platform))
+      .send({ productId: product._id, walletDeduction: 5, checkoutDetails });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('PLATFORM_WALLET');
+    expect(await balance(platform)).toBe(before);
+    expect((await Product.findById(product._id)).quantity).toBe(1);
   });
 
   test('cannot buy your own product', async () => {
@@ -161,7 +202,7 @@ describe('POST /api/payments/order/:id/cancel (buyer)', () => {
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('REFUND_ADMIN_ONLY');
     expect(await balance(buyer)).toBe(0);
-    expect(await balance(seller)).toBe(50);
+    expect(await balance(seller)).toBe(0);
     expect(await Order.findById(orderId)).toMatchObject({ status: 'paid', paymentStatus: 'completed' });
   });
 
@@ -191,15 +232,18 @@ describe('admin order actions', () => {
     expect(await Order.findById(orderId)).toMatchObject({ status: 'paid', paymentStatus: 'completed' });
   });
 
-  test('refund of a wallet order: money back seller -> buyer, restocked, both notified, only once', async () => {
+  test('refund of a wallet order before shipping: money back from escrow, restocked, both notified, only once', async () => {
     const { seller, buyer, product, orderId } = await payWithWallet(50);
+    const platformBefore = await balance(platform);
 
     const res = await asAdmin('post', `/${orderId}/refund`, { reason: 'Item not as described' });
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ mode: 'wallet', status: 'refunded', amount: 50 });
     expect(await balance(buyer)).toBe(50);
     expect(await balance(seller)).toBe(0);
+    expect(await balance(platform)).toBe(platformBefore - 50);
     expect(await Order.findById(orderId)).toMatchObject({ status: 'cancelled', paymentStatus: 'refunded', cancellationReason: 'Item not as described' });
+    expect((await Order.findById(orderId)).escrow.status).toBe('refunded');
     expect(await Transaction.exists({ transactionId: `REFUND_${orderId}`, type: 'refund' })).toBeTruthy();
     expect((await Product.findById(product._id)).quantity).toBe(1);
 
@@ -223,8 +267,10 @@ describe('admin order actions', () => {
     expect(await Order.findById(orderId)).toMatchObject({ status: 'cancelled', paymentStatus: 'refunded' });
   });
 
-  test('refund fails cleanly when the seller wallet no longer holds the money', async () => {
+  test('order paid before escrow: refund comes from the seller, and fails cleanly if they no longer hold it', async () => {
     const { buyer, seller, orderId } = await payWithWallet(40);
+    // Shape of an order paid before escrow existed: the seller was credited at checkout.
+    await Order.updateOne({ _id: orderId }, { $set: { 'escrow.status': null } });
     await User.updateOne({ _id: seller._id }, { $set: { walletBalance: 10 } });
     const res = await asAdmin('post', `/${orderId}/refund`);
     expect(res.status).toBe(409);
@@ -233,19 +279,51 @@ describe('admin order actions', () => {
     expect(await Order.findById(orderId)).toMatchObject({ status: 'paid', paymentStatus: 'completed' });
   });
 
-  test('approve delivery and release funds notify buyer and seller', async () => {
-    const { buyer, seller, orderId } = await payWithWallet(25);
-    await Order.updateOne({ _id: orderId }, { $set: { status: 'shipped' } });
+  test('payout only after delivery: escrow -> seller once, both notified; a later refund comes from the seller, no restock', async () => {
+    const { buyer, seller, product, orderId } = await payWithWallet(25);
+    const platformBefore = await balance(platform);
 
+    const early = await asAdmin('put', `/${orderId}/release`);
+    expect(early.status).toBe(409);
+    expect(early.body.code).toBe('NOT_DELIVERED');
+    expect(await balance(seller)).toBe(0);
+
+    await Order.updateOne({ _id: orderId }, { $set: { status: 'shipped' } });
     expect((await asAdmin('post', `/${orderId}/approve-delivery`)).status).toBe(200);
-    expect((await asAdmin('put', `/${orderId}/release`)).status).toBe(200);
-    expect(await Order.findById(orderId)).toMatchObject({ status: 'released' });
+    expect((await Order.findById(orderId)).deliveryApprovedAt).toBeTruthy();
+
+    const released = await asAdmin('put', `/${orderId}/release`);
+    expect(released.status).toBe(200);
+    expect(released.body.data).toMatchObject({ amount: 25, mode: 'escrow' });
+    const order = await Order.findById(orderId);
+    expect(order).toMatchObject({ status: 'released' });
+    expect(order.escrow.status).toBe('released');
+    expect(order.fundsReleasedAt).toBeTruthy();
+    expect(await balance(seller)).toBe(25);
+    expect(await balance(platform)).toBe(platformBefore - 25);
+    expect(await Transaction.exists({ transactionId: `PAYOUT_${orderId}` })).toBeTruthy();
+
+    const twice = await asAdmin('put', `/${orderId}/release`);
+    expect(twice.status).toBe(409);
+    expect(await balance(seller)).toBe(25);
 
     await new Promise((r) => setTimeout(r, 50));
     expect((await notesFor(buyer, orderId)).map((n) => n.title)).toContain('Delivery confirmed');
     expect((await notesFor(seller, orderId)).map((n) => n.title)).toEqual(expect.arrayContaining(['Delivery confirmed', 'Funds released']));
 
+    // After the payout the money is the seller's; the item is with the buyer, so no restock.
     expect((await asAdmin('post', `/${orderId}/refund`)).status).toBe(200);
+    expect(await balance(seller)).toBe(0);
+    expect(await balance(buyer)).toBe(25);
+    expect((await Product.findById(product._id)).quantity).toBe(0);
+  });
+
+  test('refund of a shipped order returns the money from escrow but does not put the item back on sale', async () => {
+    const { buyer, product, orderId } = await payWithWallet(20);
+    await Order.updateOne({ _id: orderId }, { $set: { status: 'shipped' } });
+    expect((await asAdmin('post', `/${orderId}/refund`)).status).toBe(200);
+    expect(await balance(buyer)).toBe(20);
+    expect((await Product.findById(product._id)).quantity).toBe(0);
   });
 
   test('dashboard lists orders with payment and refund status', async () => {
@@ -309,9 +387,7 @@ describe('POST /api/transaction/transferFund', () => {
   });
 
   test('an admin may send from the platform wallet; a non-admin may not', async () => {
-    const platform = await User.create({
-      _id: process.env.Admin_Id, email: 'platform@example.com', username: 'platform', password: 'x'.repeat(12), walletBalance: 100,
-    });
+    await User.updateOne({ _id: platform._id }, { $inc: { walletBalance: 100 } });
     const admin = await makeUser(0, { role: 'admin' });
     const user = await makeUser(0);
     const seller = await makeUser(0);

@@ -37,6 +37,8 @@ const tokenFor = (user) => `Bearer ${jwt.sign({ id: user._id }, process.env.ACCE
 const balance = async (user) => (await User.findById(user._id)).walletBalance;
 const quantity = async (product) => (await Product.findById(product._id)).quantity;
 const later = () => new Date(Date.now() + 24 * 60 * 60 * 1000);
+// Escrow: an approved payment waits in the platform wallet until delivery.
+const escrowOf = async (orderId) => (await Order.findById(orderId)).escrow?.status;
 
 let n = 0;
 const makeUser = (walletBalance = 0) => {
@@ -159,7 +161,7 @@ describe('protocol (per Azericard docs and samples)', () => {
 });
 
 describe('card checkout against the mock bank', () => {
-  test('card only, approved: order paid, seller credited from the gateway, item reserved', async () => {
+  test('card only, approved: order paid, money held in escrow on the platform, item reserved', async () => {
     const { seller, buyer, product } = await setup(50);
 
     const res = await initiate(buyer, product, 0);
@@ -182,11 +184,14 @@ describe('card checkout against the mock bank', () => {
     const order = await Order.findById(orderId);
     expect(order).toMatchObject({ paymentStatus: 'completed', status: 'paid', paymentMethod: 'card', paidAmount: 50 });
     expect(order.gateway.approvalCode).toBeTruthy();
-    expect(await balance(seller)).toBe(50);
-    expect(await Transaction.findOne({ transactionId: `CARD_${orderId}` })).toMatchObject({ paymentMode: 'online', amount: 50 });
+    expect(order.escrow.status).toBe('held');
+    expect(await balance(seller)).toBe(0);
+    const card = await Transaction.findOne({ transactionId: `CARD_${orderId}` });
+    expect(card).toMatchObject({ paymentMode: 'online', amount: 50 });
+    expect(String(card.receiverId)).toBe(String(platform._id));
   });
 
-  test('wallet + card, approved: wallet part held on the platform, then settled to the seller', async () => {
+  test('wallet + card, approved: wallet part held on the platform, card part joins it there (escrow)', async () => {
     const { seller, buyer, product } = await setup(50, 30);
     const platformBefore = await balance(platform);
 
@@ -198,8 +203,9 @@ describe('card checkout against the mock bank', () => {
 
     await payAtBank(res.body.data.gateway, 'approve');
 
-    expect(await balance(platform)).toBe(platformBefore);
-    expect(await balance(seller)).toBe(50);
+    expect(await balance(platform)).toBe(platformBefore + 50);
+    expect(await balance(seller)).toBe(0);
+    expect(await escrowOf(res.body.data.orderId)).toBe('held');
     expect(await Order.findById(res.body.data.orderId)).toMatchObject({ paymentStatus: 'completed', paymentMethod: 'mixed', paidAmount: 50 });
   });
 
@@ -224,17 +230,19 @@ describe('card checkout against the mock bank', () => {
       .send(bankSigned(res.body.data.gateway.fields));
     expect(back.status).toBe(303);
     expect((await Order.findById(res.body.data.orderId)).paymentStatus).toBe('completed');
-    expect(await balance(seller)).toBe(40);
+    expect(await escrowOf(res.body.data.orderId)).toBe('held');
+    expect(await balance(seller)).toBe(0);
   });
 
   test('a replayed result changes nothing', async () => {
-    const { seller, buyer, product } = await setup(40);
+    const { buyer, product } = await setup(40);
     const res = await initiate(buyer, product, 0);
     await payAtBank(res.body.data.gateway, 'approve');
+    const platformAfterPayment = await balance(platform);
 
     const sent = mockBank.payments.get(res.body.data.gateway.fields.ORDER).result;
     expect((await postCallback(sent)).status).toBe(200);
-    expect(await balance(seller)).toBe(40);
+    expect(await balance(platform)).toBe(platformAfterPayment);
     expect(await Transaction.countDocuments({ referenceId: res.body.data.orderId })).toBe(1);
   });
 
@@ -339,12 +347,51 @@ describe('card checkout against the mock bank', () => {
     expect(new Set(orders.map((o) => o.slice(-6))).size).toBe(5);
   });
 
-  test('the buyer cannot cancel while the bank is still confirming', async () => {
-    const { buyer, product } = await setup(40);
-    const res = await initiate(buyer, product, 0);
+  test('the buyer can cancel an unfinished card checkout: item and wallet hold released at once', async () => {
+    const { buyer, product } = await setup(40, 15);
+    const res = await initiate(buyer, product, 15);
+    expect(await quantity(product)).toBe(0);
+
     const cancel = await request(app).post(`/api/payments/order/${res.body.data.orderId}/cancel`).set('Authorization', tokenFor(buyer)).send({});
-    expect(cancel.status).toBe(409);
-    expect(cancel.body.code).toBe('PAYMENT_IN_PROGRESS');
+    expect(cancel.status).toBe(200);
+    expect(await Order.findById(res.body.data.orderId)).toMatchObject({ paymentStatus: 'failed', status: 'cancelled' });
+    expect(await quantity(product)).toBe(1);
+    expect(await balance(buyer)).toBe(15);
+
+    // If the bank approves it after all, nothing is applied: an admin is asked to refund the card.
+    await postCallback(bankSigned(res.body.data.gateway.fields));
+    const order = await Order.findById(res.body.data.orderId);
+    expect(order.paymentStatus).toBe('failed');
+    expect(order.paymentMetadata.needsReview).toBe(true);
+    expect(await quantity(product)).toBe(1);
+  });
+
+  test('paying again for the same item replaces the unfinished checkout instead of "out of stock"', async () => {
+    const { buyer, product } = await setup(40, 10);
+    const first = await initiate(buyer, product, 10);
+    expect(await quantity(product)).toBe(0);
+
+    const second = await initiate(buyer, product, 10);
+    expect(second.status).toBe(200);
+    expect(second.body.data.orderId).not.toBe(first.body.data.orderId);
+    expect(await Order.findById(first.body.data.orderId)).toMatchObject({
+      paymentStatus: 'failed', status: 'cancelled', cancellationReason: 'Replaced by a new payment attempt',
+    });
+    expect(await quantity(product)).toBe(0);
+    expect(await balance(buyer)).toBe(0);
+
+    await payAtBank(second.body.data.gateway, 'approve');
+    expect((await Order.findById(second.body.data.orderId)).paymentStatus).toBe('completed');
+  });
+
+  test("another buyer's unfinished checkout still holds the item", async () => {
+    const { seller, buyer, product } = await setup(40);
+    await initiate(buyer, product, 0);
+    const other = await makeUser(0);
+    const res = await initiate(other, product, 0);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('OUT_OF_STOCK');
+    expect(await balance(seller)).toBe(0);
   });
 
   test('allowlist: only listed accounts (by email or id) may pay by card', async () => {
@@ -415,9 +462,10 @@ describe('reversal (TRTYPE 22 / 24) of an approved card payment', () => {
     return { ...ctx, orderId: res.body.data.orderId, gateway: res.body.data.gateway };
   };
 
-  test('card only: signed reversal sent, bank callback refunds the order, seller debited, item restocked', async () => {
+  test('card only: signed reversal sent, refunds the order out of escrow, item restocked', async () => {
+    const platformBefore = await balance(platform);
     const { seller, product, orderId, gateway } = await paidOrder(50, 0, 0);
-    expect(await balance(seller)).toBe(50);
+    expect(await balance(platform)).toBe(platformBefore + 50);
     const before = await Order.findById(orderId);
 
     const out = await requestCardReversal(orderId);
@@ -431,7 +479,9 @@ describe('reversal (TRTYPE 22 / 24) of an approved card payment', () => {
     expect(order).toMatchObject({ paymentStatus: 'refunded', status: 'cancelled' });
     expect(order.paymentMetadata.reversal).toMatchObject({ status: 'approved', trtype: '22' });
     expect(order.paymentMetadata.reversal.result.rrn).toBe(before.gateway.rrn);
+    expect(order.escrow.status).toBe('refunded');
     expect(await balance(seller)).toBe(0);
+    expect(await balance(platform)).toBe(platformBefore);
     expect(await quantity(product)).toBe(1);
     expect(await Transaction.findOne({ transactionId: `REVERSAL_${orderId}` })).toMatchObject({ amount: 50, paymentMode: 'online', type: 'refund' });
   });
@@ -489,7 +539,8 @@ describe('reversal (TRTYPE 22 / 24) of an approved card payment', () => {
     const order = await Order.findById(orderId);
     expect(order).toMatchObject({ paymentStatus: 'completed', status: 'paid' });
     expect(order.paymentMetadata.reversal.status).toBe('declined');
-    expect(await balance(seller)).toBe(30);
+    expect(order.escrow.status).toBe('held');
+    expect(await balance(seller)).toBe(0);
 
     // Retry against the mock bank, which also sends a callback: whichever lands first refunds, once.
     await requestCardReversal(orderId);
@@ -512,7 +563,8 @@ describe('reversal (TRTYPE 22 / 24) of an approved card payment', () => {
     const after = await Order.findById(orderId);
     expect(after).toMatchObject({ paymentStatus: 'completed', status: 'paid' });
     expect(after.paymentMetadata.reversal.status).toBe('declined');
-    expect(await balance(seller)).toBe(25);
+    expect(after.escrow.status).toBe('held');
+    expect(await balance(seller)).toBe(0);
   });
 });
 
@@ -525,7 +577,8 @@ describe('reconciliation of payments with no result', () => {
 
     await reconcileStaleCardOrders({ now: later() });
     expect((await Order.findById(res.body.data.orderId)).paymentStatus).toBe('completed');
-    expect(await balance(seller)).toBe(60);
+    expect(await escrowOf(res.body.data.orderId)).toBe('held');
+    expect(await balance(seller)).toBe(0);
   });
 
   test('mock: buyer never reached the bank -> failed, wallet hold released, item restocked', async () => {

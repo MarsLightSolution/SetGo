@@ -80,10 +80,10 @@ export default function AdminDashboard() {
     await fetchDashboardData()
   }
 
-  // Sellers are paid when the order is paid; "release" marks the order released and notifies
-  // the seller. (It used to send the amount again from the admin wallet.)
+  // Escrow: the buyer's payment waits in the platform wallet; after delivery, "release" pays it
+  // out to the seller's wallet (once) and notifies them.
   const handleReleaseFunds = async (orderId) => {
-    if (!window.confirm("Mark this order's funds as released to the seller? The seller will be notified.")) return
+    if (!window.confirm("Pay this order's amount out of escrow to the seller's wallet? The seller will be notified.")) return
     try {
       const data = await adminAction(`/${orderId}/release`, "PUT")
       alert(data.message || "Funds released")

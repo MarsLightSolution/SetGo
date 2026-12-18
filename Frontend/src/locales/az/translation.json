@@ -731,6 +731,7 @@
   },
   "payment": {
     "onlinePaymentUnavailable": "Kartla ödəniş hələ mövcud deyil. Zəhmət olmasa, tam məbləği pul kisəsi balansınızdan ödəyin.",
+    "priceChanged": "Bu məhsulun qiyməti ₼{{price}} olaraq dəyişib. Zəhmət olmasa, yeni qiyməti yoxlayın və yenidən cəhd edin.",
     "incompleteCheckoutDetails": "Sifarişdən əvvəl profilinizdə ad, e-poçt, ünvan, şəhər və poçt indeksini tamamlayın.",
     "processingPayment": "Ödəniş emal edilir...",
     "paymentSuccessful": "Ödəniş Uğurlu Oldu!",

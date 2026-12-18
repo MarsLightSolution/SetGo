@@ -11,7 +11,8 @@ const Product = require('../models/product.model');
 const logger = require('../utils/logger');
 const { WalletError, withTransaction, transfer } = require('../services/walletLedger');
 const { notifyOrderPlaced } = require('../services/orderNotifications');
-const { startCardCheckout } = require('../services/cardPayments');
+const { startCardCheckout, abandonCardCheckout } = require('../services/cardPayments');
+const { platformWalletId, heldEscrow } = require('../services/escrow');
 const { cardPaymentsAllowedFor } = require('../services/azericard/config');
 
 function cardPaymentsEnabled(user) {
@@ -58,6 +59,16 @@ router.post('/initiate', authenticateUser, async (req, res) => {
       });
     }
 
+    // Paying again for the same item replaces an unfinished card checkout (closed bank tab, back
+    // button): its reservation and any wallet hold are released first, so the item is not "sold out"
+    // to the very buyer who reserved it.
+    const unfinished = await Order.find({ buyerId, productId, paymentStatus: 'processing' });
+    for (const previous of unfinished) {
+      if (await abandonCardCheckout(previous, 'Replaced by a new payment attempt')) {
+        logger.info(`[Checkout] Order ${previous._id} replaced by a new payment attempt from the same buyer`);
+      }
+    }
+
     const product = await Product.findById(productId).populate('owner', 'username email');
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found' });
@@ -71,10 +82,36 @@ router.post('/initiate', authenticateUser, async (req, res) => {
     }
 
     const total = product.price;
+    // The buyer agreed to the price on their screen; if the seller changed it since, say so.
+    if (req.body.expectedPrice !== undefined && round2(Number(req.body.expectedPrice)) !== round2(total)) {
+      return res.status(409).json({
+        success: false,
+        code: 'PRICE_CHANGED',
+        message: `The price of this item has changed to ₼${total}. Please review the new price and try again.`,
+        price: total,
+      });
+    }
     if (walletDeduction > total) {
       return res.status(400).json({ success: false, message: 'Wallet deduction exceeds the product price' });
     }
     const onlineAmount = round2(total - walletDeduction);
+
+    // Buyers' money is held in the platform wallet until delivery (escrow), so that wallet cannot
+    // also be spent from: the platform account may pay by card only.
+    let platformId;
+    try {
+      platformId = platformWalletId();
+    } catch (err) {
+      logger.error('[Checkout] Admin_Id (platform wallet) is not configured');
+      return sendWalletError(res, err);
+    }
+    if (walletDeduction > 0 && buyerId === platformId) {
+      return res.status(400).json({
+        success: false,
+        code: 'PLATFORM_WALLET',
+        message: 'The platform account holds buyers\' money and cannot pay from its wallet. Please pay by card.',
+      });
+    }
 
     if (onlineAmount > 0) {
       if (!cardPaymentsEnabled(req.user)) {
@@ -116,13 +153,14 @@ router.post('/initiate', authenticateUser, async (req, res) => {
         throw new WalletError('OUT_OF_STOCK', 'Product is out of stock', 409);
       }
 
+      // Escrow: held on the platform until delivery, then paid out to the seller.
       if (total > 0) {
         await transfer({
           senderId: buyerId,
-          receiverId: sellerId,
+          receiverId: platformId,
           amount: total,
           transactionId,
-          description: `Purchase: ${productTitle}`,
+          description: `Purchase: ${productTitle} (held until delivery)`,
           referenceId: String(orderId),
           type: 'transfer',
           source: 'purchase',
@@ -144,6 +182,7 @@ router.post('/initiate', authenticateUser, async (req, res) => {
         transactionId,
         checkoutDetails: Object.fromEntries(CHECKOUT_FIELDS.map((f) => [f, String(checkoutDetails[f])])),
         paymentMetadata: { productTitle, productPrice: total },
+        escrow: heldEscrow(),
       }], { session });
       return created;
     });
@@ -264,6 +303,8 @@ router.get('/orders', authenticateUser, async (req, res) => {
           paymentMethod: order.paymentMethod,
           status: order.status,
           paymentStatus: order.paymentStatus,
+          // Seller view: "held" = paid, waiting for delivery before the payout.
+          payoutStatus: order.escrow?.status || null,
           checkoutDetails: order.checkoutDetails,
           createdAt: order.createdAt,
           paidAt: order.paidAt,
@@ -280,7 +321,8 @@ router.get('/orders', authenticateUser, async (req, res) => {
 /**
  * POST /api/payments/order/:orderId/cancel — buyer only.
  * Refunds are started by SATGO admins only: a paid order cannot be cancelled here — the buyer
- * raises a support query and an admin refunds it. An unpaid order can still be withdrawn.
+ * raises a support query and an admin refunds it. An unpaid order can still be withdrawn,
+ * including a card payment left unfinished at the bank (the item is released at once).
  */
 router.post('/order/:orderId/cancel', orderActionLimiter, authenticateUser, async (req, res) => {
   try {
@@ -299,10 +341,14 @@ router.post('/order/:orderId/cancel', orderActionLimiter, authenticateUser, asyn
       return res.status(403).json({ success: false, message: 'Only buyer can cancel order' });
     }
     if (order.paymentStatus === 'processing') {
-      return res.status(409).json({
-        success: false,
-        code: 'PAYMENT_IN_PROGRESS',
-        message: 'This payment is still being confirmed by the bank. Please try again in a few minutes.',
+      if (!(await abandonCardCheckout(order, reason))) {
+        return res.status(409).json({ success: false, code: 'ALREADY_CANCELLED', message: 'Order was already cancelled or has moved on' });
+      }
+      logger.info(`[Payments] Unfinished card order ${order._id} cancelled by buyer`);
+      return res.json({
+        success: true,
+        message: 'Order cancelled successfully',
+        data: { orderId: order._id, status: 'cancelled', refundedAmount: order.walletDeduction || 0 },
       });
     }
     if (order.paymentStatus === 'completed' || order.paymentStatus === 'refunded') {
