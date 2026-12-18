@@ -103,6 +103,8 @@ export default function OrdersTab({ orders, renderText, onApproveDelivery, onRel
 
                           if (order.paymentStatus === "processing")
                             out.push(tag("text-amber-700 bg-amber-50 border-amber-200", Clock, "Payment being confirmed"))
+                          if (order.escrowStatus === "held")
+                            out.push(tag("text-indigo-700 bg-indigo-50 border-indigo-200", Clock, "Payment held (escrow)"))
                           if (order.needsReview)
                             out.push(tag("text-red-700 bg-red-50 border-red-200", AlertTriangle, "Needs review"))
                           if (refundAtBank)

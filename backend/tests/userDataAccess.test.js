@@ -59,6 +59,9 @@ beforeAll(async () => {
   app.use('/users', require('../Routes/userRouter'));
   app.use('/reviews', require('../Routes/reviewRoutes'));
   app.use('/api/payments', require('../Routes/payment-proxy.routes'));
+
+  // Escrow wallet that wallet checkouts pay into.
+  await User.create({ _id: process.env.Admin_Id, email: 'platform@example.com', username: 'platform', password: 'x'.repeat(12), walletBalance: 0 });
 }, 120000);
 
 afterAll(async () => {

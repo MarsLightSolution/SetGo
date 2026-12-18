@@ -2,8 +2,8 @@
 //
 // Money flow for an order of `total` = walletDeduction + onlineAmount:
 //   start    : reserve the item; hold walletDeduction  buyer    -> platform (HOLD_<order>)
-//   approved :                 settle walletDeduction  platform -> seller   (SETTLE_<order>)
-//              card money onlineAmount credited to seller, paymentMode online  (CARD_<order>)
+//   approved : card money onlineAmount credited to the platform (escrow), paymentMode online (CARD_<order>);
+//              the whole total is paid out to the seller after delivery (PAYOUT_<order>, services/escrow.js)
 //   declined : release walletDeduction                 platform -> buyer    (RELEASE_<order>), restock
 //
 // Results arrive signed, but Azericard's signature covers only AMOUNT, TERMINAL, APPROVAL, RRN and
@@ -16,6 +16,7 @@ const Product = require('../models/product.model');
 const logger = require('../utils/logger');
 const { WalletError, withTransaction, transfer, creditFromGateway, debitToGateway } = require('./walletLedger');
 const { notifyOrderPlaced, notifyOrderEvent } = require('./orderNotifications');
+const { platformWalletId, fundsHolder, wasShipped, isHeld, heldEscrow } = require('./escrow');
 const { getConfig } = require('./azericard/config');
 const { buildPurchaseForm, buildReversalFields, sendReversal, queryStatus, StatusCheckUnsupported } = require('./azericard/gateway');
 const { gatewayOrderId, sameAmount, CURRENCY_AZN, TRTYPE } = require('./azericard/protocol');
@@ -23,12 +24,6 @@ const { gatewayOrderId, sameAmount, CURRENCY_AZN, TRTYPE } = require('./azericar
 const REVERSAL_TRTYPES = [TRTYPE.REVERSAL, TRTYPE.OFFLINE_REVERSAL];
 
 class AlreadyProcessed extends Error {}
-
-function platformWalletId() {
-  const id = process.env.Admin_Id;
-  if (!id) throw new WalletError('PLATFORM_WALLET_MISSING', 'Card payments are temporarily unavailable', 503);
-  return id;
-}
 
 async function nextGatewayOrderId() {
   const res = await mongoose.connection.collection('counters').findOneAndUpdate(
@@ -46,7 +41,8 @@ async function startCardCheckout({ buyerId, product, total, walletDeduction, onl
   const gatewayOrder = await nextGatewayOrderId();
   const productTitle = product.title?.en || String(product._id);
   const sellerId = String(product.owner._id || product.owner);
-  const platformId = walletDeduction > 0 ? platformWalletId() : null;
+  // Checked up front: an approved payment is credited to the platform wallet (escrow).
+  const platformId = platformWalletId();
 
   const order = await withTransaction(async (session) => {
     const reserved = await Product.updateOne(
@@ -134,22 +130,16 @@ async function completeOrder(order, result) {
       {
         $set: {
           paymentStatus: 'completed', status: 'paid', paidAmount: order.total, paidAt: new Date(),
-          transactionId: `CARD_${order._id}`, gateway: gatewayFields(result),
+          transactionId: `CARD_${order._id}`, gateway: gatewayFields(result), escrow: heldEscrow(),
         },
       },
       { session }
     );
     if (!updated) throw new AlreadyProcessed();
 
-    if (order.walletDeduction > 0) {
-      await transfer({
-        senderId: platformWalletId(), receiverId: order.sellerId, amount: order.walletDeduction,
-        transactionId: `SETTLE_${order._id}`, description: `Wallet part of order ${order._id}`,
-        referenceId: String(order._id), type: 'transfer', source: 'purchase',
-      }, session);
-    }
+    // Escrow: the wallet part is already on the platform (HOLD_); the card part joins it there.
     await creditFromGateway({
-      senderId: order.buyerId, receiverId: order.sellerId, amount: order.onlineAmount,
+      senderId: order.buyerId, receiverId: platformWalletId(), amount: order.onlineAmount,
       transactionId: `CARD_${order._id}`, description: `Card payment for order ${order._id}`,
       referenceId: String(order._id),
     }, session);
@@ -164,7 +154,7 @@ async function completeOrder(order, result) {
   }
 }
 
-async function failOrder(order, reason, result = null, { expired = false } = {}) {
+async function failOrder(order, reason, result = null, { expired = false, clearReview = expired } = {}) {
   await withTransaction(async (session) => {
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, paymentStatus: 'processing' },
@@ -173,8 +163,9 @@ async function failOrder(order, reason, result = null, { expired = false } = {})
           paymentStatus: 'failed', status: 'cancelled', cancelledAt: new Date(), cancellationReason: reason,
           'paymentMetadata.failureReason': reason, 'paymentMetadata.failedAt': new Date(),
           ...(result && { gateway: gatewayFields(result) }),
-          // A hold that ran out settles the "no result from the bank" review flag.
-          ...(expired && { 'paymentMetadata.needsReview': false, 'paymentMetadata.holdExpiredAt': new Date() }),
+          // A hold that ran out (or a checkout the buyer abandoned) settles the "no result" review flag.
+          ...(clearReview && { 'paymentMetadata.needsReview': false }),
+          ...(expired && { 'paymentMetadata.holdExpiredAt': new Date() }),
         },
       },
       { session }
@@ -192,6 +183,19 @@ async function failOrder(order, reason, result = null, { expired = false } = {})
   });
   logger.info(`[Card] Order ${order._id} failed: ${reason}`);
   notifyOrderEvent(order, 'payment_failed');
+}
+
+// The buyer gave up on a card checkout (cancelled it, or started a new one for the same item):
+// release the item and any wallet hold now. If the bank approves it after all, applyGatewayResult
+// flags the late approval for an admin, as for an expired hold.
+async function abandonCardCheckout(order, reason) {
+  try {
+    await failOrder(order, reason, null, { clearReview: true });
+    return true;
+  } catch (err) {
+    if (err instanceof AlreadyProcessed) return false;
+    throw err;
+  }
 }
 
 // Apply a signature-verified gateway result (from the callback, the browser return, or a status
@@ -345,8 +349,9 @@ async function applyReversalResult(order, result) {
   return completeApprovedReversal(order, record);
 }
 
-// The bank has reversed the card payment: cancel the order, take the card amount back from the
-// seller's wallet, return any wallet part to the buyer, restock, notify. Safe to call twice.
+// The bank has reversed the card payment: cancel the order, take the card amount back from the wallet
+// holding it (platform while in escrow, seller for orders paid before escrow), return any wallet part
+// to the buyer, restock unless it was already shipped, notify. Safe to call twice.
 async function completeApprovedReversal(order, record) {
   if (order.paymentStatus === 'refunded') return { outcome: 'already_processed', order };
   if (order.paymentStatus !== 'completed') {
@@ -360,31 +365,35 @@ async function completeApprovedReversal(order, record) {
     'paymentMetadata.reversal.status': 'approved',
     'paymentMetadata.reversal.result': record,
     'paymentMetadata.reversal.approvedAt': new Date(),
+    ...(isHeld(order) && { 'escrow.status': 'refunded', 'escrow.refundedAt': new Date() }),
   };
+  const holder = fundsHolder(order);
   try {
     await withTransaction(async (session) => {
       const updated = await Order.findOneAndUpdate({ _id: order._id, paymentStatus: 'completed' }, { $set: reversedFields }, { session });
       if (!updated) throw new AlreadyProcessed();
       await debitToGateway({
-        senderId: order.sellerId, receiverId: order.buyerId, amount: order.onlineAmount,
+        senderId: holder, receiverId: order.buyerId, amount: order.onlineAmount,
         transactionId: `REVERSAL_${order._id}`, description: `Card payment reversed for order ${order._id}`,
         referenceId: String(order._id),
       }, session);
       if (order.walletDeduction > 0) {
         await transfer({
-          senderId: order.sellerId, receiverId: order.buyerId, amount: order.walletDeduction,
+          senderId: holder, receiverId: order.buyerId, amount: order.walletDeduction,
           transactionId: `REFUND_${order._id}`, description: `Wallet part refunded for order ${order._id}`,
           referenceId: String(order._id), type: 'refund', source: 'purchase',
         }, session);
       }
-      await Product.updateOne({ _id: order.productId }, { $inc: { quantity: 1 } }, { session });
+      if (!wasShipped(order)) {
+        await Product.updateOne({ _id: order.productId }, { $inc: { quantity: 1 } }, { session });
+      }
     });
   } catch (err) {
     if (err instanceof AlreadyProcessed) return { outcome: 'already_processed', order };
     if (err instanceof WalletError && err.code === 'INSUFFICIENT_BALANCE') {
       // The bank has already returned the money: record that, and leave the wallets to a person.
       await Order.updateOne({ _id: order._id, paymentStatus: 'completed' }, { $set: reversedFields });
-      await flagForReview(order, 'Card payment reversed at the bank, but the seller wallet could not cover it', record);
+      await flagForReview(order, 'Card payment reversed at the bank, but the wallet holding the money could not cover it', record);
       notifyOrderEvent(order, 'refund_completed');
       return { outcome: 'review', order };
     }
@@ -470,4 +479,6 @@ function startReconciliationLoop(intervalMs = 60 * 1000) {
   logger.info(`[Card] Reconciliation loop started (every ${intervalMs / 1000}s, stale after ${getConfig().staleAfterMinutes} min)`);
 }
 
-module.exports = { startCardCheckout, applyGatewayResult, requestCardReversal, reconcileStaleCardOrders, startReconciliationLoop };
+module.exports = {
+  startCardCheckout, applyGatewayResult, requestCardReversal, reconcileStaleCardOrders, startReconciliationLoop, abandonCardCheckout,
+};

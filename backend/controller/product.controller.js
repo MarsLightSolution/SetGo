@@ -5,6 +5,7 @@ const ApiResponse = require("../utils/ApiResponse");
 const Product = require("../models/product.model");
 const User = require("../models/user");
 const Shop = require("../models/Shop"); // ✅ NEW: Import Shop model
+const Order = require("../models/Order");
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
 const fs = require("fs");
@@ -583,6 +584,16 @@ const deleteProduct = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Product not found");
   }
   assertCanModify(product, req);
+
+  // Orders keep pointing at their product (order pages, refunds, restocking), so a listing with an
+  // order still in progress cannot be deleted.
+  const openOrder = await Order.exists({
+    productId: product._id,
+    $or: [{ paymentStatus: 'processing' }, { status: { $in: ['paid', 'shipped', 'delivered'] } }],
+  });
+  if (openOrder) {
+    throw new ApiError(409, "This item has an order in progress. You can delete it once the order is completed or cancelled.");
+  }
 
   // ✅ NEW: Update shop totalProducts if product belongs to a shop (and not already sold)
   if (product.shop && !product.isSell) {

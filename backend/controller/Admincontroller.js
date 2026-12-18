@@ -5,6 +5,7 @@ const Product = require("../models/product.model.js");
 const { WalletError } = require("../services/walletLedger");
 const { refundOrder: refundOrderService, cancelOrderByAdmin } = require("../services/adminRefunds");
 const { notifyOrderEvent } = require("../services/orderNotifications");
+const { releaseToSeller } = require("../services/escrow");
 const logger = require('../utils/logger');
 
 const getAdminDashboardData = async (req, res) => {
@@ -54,9 +55,10 @@ const getAdminDashboardData = async (req, res) => {
     const totalWalletBalance = allUsers.reduce((sum, u) => sum + (u.walletBalance || 0), 0);
     const pendingOrders = orders.filter((o) => ["pending", "paid"].includes(o.status)).length;
     const deliveredOrders = orders.filter((o) => o.status === "delivered").length;
+    // Buyers' money waiting in escrow for delivery + payout.
     const fundsHeld = orders
-      .filter((o) => !["delivered", "cancelled"].includes(o.status))
-      .reduce((sum, o) => sum + (o.total || 0), 0);
+      .filter((o) => o.escrow?.status === "held")
+      .reduce((sum, o) => sum + (o.paidAmount || o.total || 0), 0);
 
     /** -----------------------------
      *  Transactions
@@ -157,6 +159,7 @@ const getAdminDashboardData = async (req, res) => {
       cardAmount: o.onlineAmount || 0,
       refundStatus: o.paymentMetadata?.reversal?.status || (o.paymentStatus === "refunded" ? "refunded" : null),
       needsReview: Boolean(o.paymentMetadata?.needsReview),
+      escrowStatus: o.escrow?.status || null,
       trackingId: o.trackingId,
       orderDate: o.createdAt,
       shippingAddress: o.checkoutDetails,
@@ -259,26 +262,14 @@ const approveDelivery = async (req, res) => {
   }
 };
 
-// Release funds (admin only). Refunds no longer go through here: use /:orderId/refund.
+// Release funds (admin only, after delivery): the escrowed payment moves platform -> seller.
+// Refunds do not go through here: use /:orderId/refund.
 const releaseFunds = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.orderId);
-    if (!order) {
-      return res.status(404).json({ error: "Order not found" });
-    }
-    if (["released", "cancelled"].includes(order.status) || order.paymentStatus !== "completed") {
-      return res.status(400).json({ error: `Order is ${order.status} / ${order.paymentStatus}, funds cannot be released` });
-    }
-
-    order.status = "released";
-    order.fundsReleasedAt = new Date();
-    await order.save();
-
-    notifyOrderEvent(order, "funds_released");
-    return res.json({ success: true, message: "Funds released to seller. Seller notified.", order });
+    const result = await releaseToSeller(req.params.orderId, { adminId: req.user._id });
+    return res.json({ success: true, message: `₼${result.amount} released to the seller. Seller notified.`, data: result });
   } catch (err) {
-    logger.error('Release funds error', { message: err.message, stack: err.stack });
-    res.status(500).json({ error: "Server error releasing funds" });
+    return sendRefundError(res, err, "Failed to release funds");
   }
 };
 
