@@ -546,10 +546,8 @@ describe('reconciliation of payments with no result', () => {
     expect(await balance(seller)).toBe(0);
   });
 
-  test('test/live (no status check yet): a stuck order is flagged for review, never auto-failed', async () => {
-    const { buyer, product } = await setup(60, 25);
-    const res = await initiate(buyer, product, 25);
-
+  // test/live: Azericard has no status check we can call yet, so a hold timer releases the item.
+  const withLiveLikeMode = async (fn) => {
     const saved = { ...process.env };
     const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     Object.assign(process.env, {
@@ -560,15 +558,103 @@ describe('reconciliation of payments with no result', () => {
       AZERICARD_BANK_PUBLIC_KEY: mockBankKeyPair().publicKey.export({ type: 'spki', format: 'pem' }),
     });
     try {
-      const summary = await reconcileStaleCardOrders({ now: later() });
-      expect(summary.review).toBeGreaterThanOrEqual(1);
-      const order = await Order.findById(res.body.data.orderId);
-      expect(order.paymentStatus).toBe('processing');
-      expect(order.paymentMetadata.needsReview).toBe(true);
-      expect(await balance(buyer)).toBe(0);
+      return await fn();
     } finally {
       process.env = saved;
     }
+  };
+  const minutesAfter = (order, minutes) => new Date(order.createdAt.getTime() + minutes * 60 * 1000);
+
+  test('test/live: within the hold the item stays reserved and the order is not flagged', async () => {
+    const { buyer, product } = await setup(60, 25);
+    const res = await initiate(buyer, product, 25);
+    const created = await Order.findById(res.body.data.orderId);
+
+    const summary = await withLiveLikeMode(() => reconcileStaleCardOrders({ now: minutesAfter(created, 25) }));
+    expect(summary.pending).toBeGreaterThanOrEqual(1);
+    const order = await Order.findById(created._id);
+    expect(order.paymentStatus).toBe('processing');
+    expect(order.paymentMetadata.needsReview).not.toBe(true);
+    expect(await quantity(product)).toBe(0);
+    expect(await balance(buyer)).toBe(0);
+  });
+
+  test('test/live: after the hold (default 30 min) the order is cancelled, wallet hold returned, item restocked', async () => {
+    const { buyer, product } = await setup(60, 25);
+    const res = await initiate(buyer, product, 25);
+    const created = await Order.findById(res.body.data.orderId);
+
+    const summary = await withLiveLikeMode(() => reconcileStaleCardOrders({ now: minutesAfter(created, 31) }));
+    expect(summary.expired).toBeGreaterThanOrEqual(1);
+    const order = await Order.findById(created._id);
+    expect(order).toMatchObject({ paymentStatus: 'failed', status: 'cancelled' });
+    expect(order.cancellationReason).toBe('Payment not completed within 30 minutes');
+    expect(order.paymentMetadata.holdExpiredAt).toBeTruthy();
+    expect(await quantity(product)).toBe(1);
+    expect(await balance(buyer)).toBe(25);
+
+    // A second run does not restock twice.
+    await withLiveLikeMode(() => reconcileStaleCardOrders({ now: later() }));
+    expect(await quantity(product)).toBe(1);
+    expect(await balance(buyer)).toBe(25);
+  });
+
+  test('test/live: AZERICARD_HOLD_MINUTES changes the hold', async () => {
+    const { product, buyer } = await setup(60);
+    const res = await initiate(buyer, product, 0);
+    const created = await Order.findById(res.body.data.orderId);
+    process.env.AZERICARD_HOLD_MINUTES = '45';
+    try {
+      await withLiveLikeMode(() => reconcileStaleCardOrders({ now: minutesAfter(created, 40) }));
+      expect((await Order.findById(created._id)).paymentStatus).toBe('processing');
+      await withLiveLikeMode(() => reconcileStaleCardOrders({ now: minutesAfter(created, 46) }));
+      expect((await Order.findById(created._id)).paymentStatus).toBe('failed');
+    } finally {
+      delete process.env.AZERICARD_HOLD_MINUTES;
+    }
+  });
+
+  test('test/live: orders flagged "no result from the bank" by older builds are released too', async () => {
+    const { buyer, product } = await setup(60);
+    const res = await initiate(buyer, product, 0);
+    await Order.updateOne({ _id: res.body.data.orderId }, {
+      $set: { 'paymentMetadata.needsReview': true, 'paymentMetadata.reviewReason': 'No result from the bank; status check not available yet' },
+    });
+
+    await withLiveLikeMode(() => reconcileStaleCardOrders({ now: later() }));
+    const order = await Order.findById(res.body.data.orderId);
+    expect(order.paymentStatus).toBe('failed');
+    expect(order.paymentMetadata.needsReview).toBe(false);
+    expect(await quantity(product)).toBe(1);
+  });
+
+  test('test/live: orders under review for another reason are left for an admin', async () => {
+    const { buyer, product } = await setup(60);
+    const res = await initiate(buyer, product, 0);
+    await Order.updateOne({ _id: res.body.data.orderId }, {
+      $set: { 'paymentMetadata.needsReview': true, 'paymentMetadata.reviewReason': 'Gateway result does not match the order' },
+    });
+
+    await withLiveLikeMode(() => reconcileStaleCardOrders({ now: later() }));
+    expect((await Order.findById(res.body.data.orderId)).paymentStatus).toBe('processing');
+    expect(await quantity(product)).toBe(0);
+  });
+
+  test('a bank approval arriving after the hold ran out is flagged for an admin, not applied', async () => {
+    const { seller, buyer, product } = await setup(60);
+    const res = await initiate(buyer, product, 0);
+    await withLiveLikeMode(() => reconcileStaleCardOrders({ now: later() }));
+    expect(await quantity(product)).toBe(1);
+
+    const cb = await postCallback(bankSigned(res.body.data.gateway.fields));
+    expect(cb.status).toBe(200);
+    const order = await Order.findById(res.body.data.orderId);
+    expect(order.paymentStatus).toBe('failed');
+    expect(order.paymentMetadata.needsReview).toBe(true);
+    expect(order.paymentMetadata.reviewReason).toBe('Approval received after the order was marked failed');
+    expect(order.paymentMetadata.reviewGatewayResult.rrn).toBeTruthy();
+    expect(await balance(seller)).toBe(0);
+    expect(await quantity(product)).toBe(1);
   });
 
   test('recent orders are left alone', async () => {

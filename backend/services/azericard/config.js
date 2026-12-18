@@ -37,6 +37,9 @@ function getConfig() {
     resultPageUrl: (orderId) => `${frontend}/payment/result/${orderId}`,
     frontendOrigin: new URL(frontend).origin,
     staleAfterMinutes: Number(process.env.AZERICARD_STALE_MINUTES || 20),
+    // Without a bank status check, how long an unanswered card payment keeps the item reserved
+    // before the order is cancelled and the item goes back on sale.
+    holdMinutes: Math.max(Number(process.env.AZERICARD_HOLD_MINUTES) || 30, 5),
     // Comma-separated user ids or emails allowed to pay by card; unset = everyone.
     allowedUsers: process.env.AZERICARD_ALLOWED_USERS
       ? new Set(process.env.AZERICARD_ALLOWED_USERS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))
