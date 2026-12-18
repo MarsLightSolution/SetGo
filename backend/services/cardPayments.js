@@ -164,7 +164,7 @@ async function completeOrder(order, result) {
   }
 }
 
-async function failOrder(order, reason, result = null) {
+async function failOrder(order, reason, result = null, { expired = false } = {}) {
   await withTransaction(async (session) => {
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, paymentStatus: 'processing' },
@@ -173,6 +173,8 @@ async function failOrder(order, reason, result = null) {
           paymentStatus: 'failed', status: 'cancelled', cancelledAt: new Date(), cancellationReason: reason,
           'paymentMetadata.failureReason': reason, 'paymentMetadata.failedAt': new Date(),
           ...(result && { gateway: gatewayFields(result) }),
+          // A hold that ran out settles the "no result from the bank" review flag.
+          ...(expired && { 'paymentMetadata.needsReview': false, 'paymentMetadata.holdExpiredAt': new Date() }),
         },
       },
       { session }
@@ -393,18 +395,26 @@ async function completeApprovedReversal(order, record) {
   return { outcome: 'reversed', order };
 }
 
-// For orders stuck in "processing" (lost callback, closed tab): ask the gateway what happened, or —
-// where no status check exists yet — flag them for a person to resolve. Never auto-fail an order the
-// bank may have charged.
+// Older builds flagged unanswered payments with this reason instead of expiring them.
+const NO_RESULT_REASON = 'No result from the bank; status check not available yet';
+
+// For orders stuck in "processing" (lost callback, closed tab): ask the gateway what happened. Where
+// no status check exists yet (test/live), the item stays reserved for cfg.holdMinutes, then the order
+// is cancelled and the item restocked, like WooCommerce's "hold stock" and Magento's "pending payment
+// lifetime". If the bank approves it after all, applyGatewayResult flags it for an admin to refund.
 async function reconcileStaleCardOrders({ now = new Date() } = {}) {
   const cfg = getConfig();
   const cutoff = new Date(now.getTime() - cfg.staleAfterMinutes * 60 * 1000);
+  const holdCutoff = new Date(now.getTime() - cfg.holdMinutes * 60 * 1000);
   const stale = await Order.find({
     paymentStatus: 'processing',
     createdAt: { $lt: cutoff },
-    'paymentMetadata.needsReview': { $ne: true },
+    $or: [
+      { 'paymentMetadata.needsReview': { $ne: true } },
+      { 'paymentMetadata.reviewReason': NO_RESULT_REASON },
+    ],
   });
-  const summary = { checked: stale.length, completed: 0, failed: 0, pending: 0, review: 0, errors: 0 };
+  const summary = { checked: stale.length, completed: 0, failed: 0, expired: 0, pending: 0, review: 0, errors: 0 };
 
   for (const order of stale) {
     try {
@@ -421,9 +431,18 @@ async function reconcileStaleCardOrders({ now = new Date() } = {}) {
     } catch (err) {
       if (err instanceof AlreadyProcessed) continue;
       if (err instanceof StatusCheckUnsupported) {
-        await flagForReview(order, 'No result from the bank; status check not available yet');
-        notifyOrderEvent(order, 'payment_review');
-        summary.review += 1;
+        if (order.createdAt >= holdCutoff) {
+          summary.pending += 1;
+          continue;
+        }
+        try {
+          await failOrder(order, `Payment not completed within ${cfg.holdMinutes} minutes`, null, { expired: true });
+          summary.expired += 1;
+        } catch (failErr) {
+          if (failErr instanceof AlreadyProcessed) continue;
+          summary.errors += 1;
+          logger.error('[Card] Could not release an expired card order', { orderId: order._id, message: failErr.message });
+        }
         continue;
       }
       summary.errors += 1;
